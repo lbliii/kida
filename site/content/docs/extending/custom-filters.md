@@ -31,6 +31,8 @@ def double(value):
 env.add_filter("double", double)
 ```
 
+Registration checks the callable before it is stored. Kida calls filters as `func(value, *args, **kwargs)`, so the piped value must be a positional parameter. Extra parameters are fine (`def truncate(value, length=80)` or `def qs(value, **params)`). A non-callable, a zero-argument function, or a keyword-only value raises `TypeError` and names the fix. The same check runs for `update_filters()`, `env.filters[name] = func`, `@env.filter`, and filters returned by an extension. A callable whose signature Python cannot inspect, such as `int`, is accepted. Rendering does not check the filter again.
+
 Template usage:
 
 ```kida

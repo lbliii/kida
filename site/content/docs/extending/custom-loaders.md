@@ -46,6 +46,8 @@ For complex loaders with state, implement the Loader protocol.
 
 ### Loader Protocol
 
+`Environment(loader=...)` and `env.loader = ...` check the loader before it is stored. Both methods below must be callable. `get_source` must accept the template name as its only required argument, because Kida calls `loader.get_source(name)`. `list_templates` must be callable with no arguments; return `[]` when the source cannot be enumerated. A missing method or a signature that cannot be called that way raises `TypeError` and names the method. Pass an instance, not the class. `FunctionLoader` checks that its function can be called as `load_func(name)`.
+
 Implement two methods:
 
 ```python

@@ -228,7 +228,7 @@ html = template.render(name="World")
 
 ## Custom Loaders
 
-Implement the Loader protocol:
+Implement the Loader protocol. Kida checks it when the loader is passed to `Environment` or assigned to `env.loader`: `get_source(name)` and `list_templates()` must both be callable in that shape, or registration raises `TypeError`.
 
 ```python
 from kida import Environment, TemplateNotFoundError

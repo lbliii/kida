@@ -12,7 +12,9 @@ Built-in Loaders:
 - `FunctionLoader`: Wrap a callable as a loader (quick one-offs)
 
 Custom Loaders:
-Implement the Loader protocol:
+Implement the Loader protocol. ``Environment`` checks ``get_source(name)`` and
+``list_templates()`` when the loader is set and raises ``TypeError`` if either
+call would fail:
     ```python
     class DatabaseLoader:
         def get_source(self, name: str) -> tuple[str, str | None]:
@@ -42,6 +44,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from kida.environment.protocols import validate_load_func
 from kida.exceptions import TemplateNotFoundError
 from kida.utils.template_keys import normalize_template_name
 
@@ -480,6 +483,8 @@ class FunctionLoader:
             string, ``(source, filename)`` tuple, or ``None``.
 
     Raises:
+        TypeError: If ``load_func`` is not callable or cannot be called as
+            ``load_func(name)``.
         TemplateNotFoundError: If ``load_func`` returns ``None``
 
     Thread-Safety:
@@ -492,6 +497,7 @@ class FunctionLoader:
         self,
         load_func: Callable[[str], str | tuple[str, str | None] | None],
     ):
+        validate_load_func(load_func)
         self._load_func = load_func
 
     def get_source(self, name: str) -> tuple[str, str | None]:
