@@ -1,0 +1,9 @@
+positional arguments:
+  template_dir       Root directory passed to FileSystemLoader
+
+options:
+  -h, --help         show this help message and exit
+  -o, --output FILE  Write manifest to FILE instead of stdout
+  --data FILE        JSON file mapping template names to context dicts
+  --search           Output a search manifest instead of a raw capture
+                     manifest

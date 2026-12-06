@@ -1,0 +1,8 @@
+positional arguments:
+  template_dir       Root directory to scan for templates
+
+options:
+  -h, --help         show this help message and exit
+  -o, --output FILE  Write output to FILE instead of stdout
+  --ext .EXT         File extensions to scan (default: .html .kida .txt .xml).
+                     Repeatable.

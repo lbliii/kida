@@ -1,0 +1,11 @@
+positional arguments:
+  template_dir          Root directory passed to FileSystemLoader
+
+options:
+  -h, --help            show this help message and exit
+  --root NAMESPACE=PATH
+                        Explicit namespaced template root; repeat for multi-
+                        root inspection
+  --json                Output as JSON for machine consumption
+  --filter NAME         Filter components by name (case-insensitive substring
+                        match)

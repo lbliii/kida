@@ -1,4 +1,10 @@
-"""Argument parsing for the public ``kida`` command."""
+"""Argument parsing for the public ``kida`` command.
+
+``ArgumentParser.add_subparsers`` returns CPython's private subparser action.
+This module never names or subclasses that type. It calls the public
+``add_parser`` method and configures each command on the
+``ArgumentParser`` that method returns.
+"""
 
 from __future__ import annotations
 
@@ -6,11 +12,7 @@ import argparse
 from pathlib import Path
 
 
-def _add_check(sub: argparse._SubParsersAction) -> None:
-    parser = sub.add_parser(
-        "check",
-        help="Parse all templates under a directory (syntax + loader resolution)",
-    )
+def _add_check(parser: argparse.ArgumentParser) -> None:
     locations = parser.add_mutually_exclusive_group(required=True)
     locations.add_argument(
         "template_dir",
@@ -66,8 +68,7 @@ def _add_check(sub: argparse._SubParsersAction) -> None:
     )
 
 
-def _add_render(sub: argparse._SubParsersAction) -> None:
-    parser = sub.add_parser("render", help="Render a template to stdout")
+def _add_render(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("template", type=Path, help="Path to the template file to render")
     parser.add_argument(
         "--data",
@@ -135,11 +136,7 @@ def _add_render(sub: argparse._SubParsersAction) -> None:
     )
 
 
-def _add_extract(sub: argparse._SubParsersAction) -> None:
-    parser = sub.add_parser(
-        "extract",
-        help="Extract translatable messages from templates into a .pot file",
-    )
+def _add_extract(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "template_dir",
         type=Path,
@@ -162,11 +159,7 @@ def _add_extract(sub: argparse._SubParsersAction) -> None:
     )
 
 
-def _add_readme(sub: argparse._SubParsersAction) -> None:
-    parser = sub.add_parser(
-        "readme",
-        help="Generate a README from auto-detected project metadata",
-    )
+def _add_readme(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "root",
         nargs="?",
@@ -216,11 +209,7 @@ def _add_readme(sub: argparse._SubParsersAction) -> None:
     )
 
 
-def _add_components(sub: argparse._SubParsersAction) -> None:
-    parser = sub.add_parser(
-        "components",
-        help="List all def components across templates",
-    )
+def _add_components(parser: argparse.ArgumentParser) -> None:
     locations = parser.add_mutually_exclusive_group(required=True)
     locations.add_argument(
         "template_dir",
@@ -253,11 +242,7 @@ def _add_components(sub: argparse._SubParsersAction) -> None:
     )
 
 
-def _add_manifest(sub: argparse._SubParsersAction) -> None:
-    parser = sub.add_parser(
-        "manifest",
-        help="Render templates and output a capture manifest as JSON",
-    )
+def _add_manifest(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "template_dir",
         type=Path,
@@ -285,8 +270,7 @@ def _add_manifest(sub: argparse._SubParsersAction) -> None:
     )
 
 
-def _add_diff(sub: argparse._SubParsersAction) -> None:
-    parser = sub.add_parser("diff", help="Semantic diff between two render manifests")
+def _add_diff(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "old_manifest",
         type=Path,
@@ -299,8 +283,7 @@ def _add_diff(sub: argparse._SubParsersAction) -> None:
     )
 
 
-def _add_fmt(sub: argparse._SubParsersAction) -> None:
-    parser = sub.add_parser("fmt", help="Auto-format Kida template files")
+def _add_fmt(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "paths",
         nargs="+",
@@ -320,21 +303,25 @@ def _add_fmt(sub: argparse._SubParsersAction) -> None:
     )
 
 
+# (command name, one-line help, argument configurator)
+_COMMANDS = (
+    ("check", "Parse all templates under a directory (syntax + loader resolution)", _add_check),
+    ("render", "Render a template to stdout", _add_render),
+    ("extract", "Extract translatable messages from templates into a .pot file", _add_extract),
+    ("readme", "Generate a README from auto-detected project metadata", _add_readme),
+    ("components", "List all def components across templates", _add_components),
+    ("manifest", "Render templates and output a capture manifest as JSON", _add_manifest),
+    ("diff", "Semantic diff between two render manifests", _add_diff),
+    ("fmt", "Auto-format Kida template files", _add_fmt),
+)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the stable public command and flag tree."""
     parser = argparse.ArgumentParser(prog="kida", description="Kida template engine CLI")
-    sub = parser.add_subparsers(dest="command", required=True)
-    for configure in (
-        _add_check,
-        _add_render,
-        _add_extract,
-        _add_readme,
-        _add_components,
-        _add_manifest,
-        _add_diff,
-        _add_fmt,
-    ):
-        configure(sub)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, help_text, configure in _COMMANDS:
+        configure(commands.add_parser(name, help=help_text))
     return parser
 
 

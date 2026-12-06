@@ -33,7 +33,7 @@ There is no module-level or package-level import cycle in `src/kida`.
 | 4 | Fixed. `import kida.diagnostics` no longer constructs `Environment` | Medium | Low | Guarded by `tests/test_diagnostics_import_boundary.py` |
 | 5 | Cross-package sentinels and regexes | Medium | Low | Replace four private imports with public helpers |
 | 6 | `Loader`, `Filter`, and `Test` are unchecked protocols | Medium | Medium | Check registration against the protocol |
-| 7 | CLI uses `argparse._SubParsersAction` | Low | Low | Subclass the public parser action |
+| 7 | CLI used `argparse._SubParsersAction` | Low | Low | **Resolved.** Commands are configured on the public `ArgumentParser` returned by `add_parser` |
 
 ## 1. The compiled tree is a private analysis API
 
@@ -143,10 +143,19 @@ missing attribute. That is separate from making the mixin protocols stricter.
 
 ## 7. The CLI subclasses a private argparse type
 
-`src/kida/_cli/parser.py` imports `argparse._SubParsersAction`. That is
-CPython's private class. A small public `argparse.Action` subclass, or the
-supported subparser API, removes the dependency on an underscore name that
-can move between Python releases.
+Status: resolved.
+
+`src/kida/_cli/parser.py` named `argparse._SubParsersAction` on every
+subcommand registrar. That class is private to CPython. The CLI did not
+override subparser dispatch; the annotation was the only dependency, and a
+later Python can rename or reshape it.
+
+Command setup now uses the public `ArgumentParser.add_subparsers` and
+`add_parser` methods. Each configurator accepts the public `ArgumentParser`
+that `add_parser` returns, so the private action is neither named nor
+subclassed. Help text, command names, flags, and exit codes are unchanged.
+`tests/test_cli_command_modules.py` locks that surface and rejects a private
+`argparse` name in the parser module.
 
 ## What this pass did not treat as debt
 

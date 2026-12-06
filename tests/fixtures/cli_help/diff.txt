@@ -1,0 +1,6 @@
+positional arguments:
+  old_manifest  Path to the old manifest JSON file
+  new_manifest  Path to the new manifest JSON file
+
+options:
+  -h, --help    show this help message and exit
