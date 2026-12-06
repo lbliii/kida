@@ -7,19 +7,78 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-06
+
+### Added
+
+- Added a runnable app-owned local-component example with typed controls, a
+  product-specific scoped-slot pattern, accessible server-rendered state,
+  ordinary semantic CSS, static failure proofs, and machine-readable inspection. (`#279`)
+- Added a pinned Chirp downstream pilot for explicit framework and application
+  component roots. The minimal pilot environment verifies CLI validation,
+  deterministic discovery, source ownership, adapter rendering, and the absence
+  of an ambient `chirp-ui` dependency. (`#280`)
+- Added opt-in multi-root encapsulation advice with conservative `K-MOD-103`
+  findings for exact single-caller pass-through components. (`#283`)
+- Add a reproducible, machine-readable encapsulation-advice replay that proves
+  before/after render and call parity, downstream response-boundary handling,
+  false-positive/false-negative calibration, and analysis cost. (`#285`)
+- Add immutable, framework-neutral adapter context to opt-in multi-root
+  encapsulation advice so adapters can preserve response or public boundaries
+  while exposing nested extraction candidates. (`#286`)
+- Add opt-in single-template extraction-candidate diagnostics with exact spans,
+  conservative contributing signals, and tentative prop and slot interfaces.
+  (`#287`)
+- Added opt-in, policy-neutral template shape profiles under `kida.analysis`.
+  Immutable records and source/template entry points expose deterministic volume,
+  depth, control-flow, loop, dynamic-expression, component-call, slot, literal
+  attribute, dependency, repetition, fingerprint, and exact ownership-span facts
+  without adding advice, a score, CLI behavior, or top-level exports. (`#288`)
+- Add explicit namespaced multi-root inspection for `kida check`,
+  `kida components`, and programmatic adapters, with deterministic ownership,
+  source metadata, cross-root validation, and actionable `K-TPL-005`
+  configuration diagnostics. (`#292`)
+- `Template.source`, `Template.optimized_ast`, and `Template.environment` are
+  read-only inspection properties. `kida check` and analysis read them instead
+  of private template fields. Rendering is unchanged.
+  `estimate_template_weight()` applies its documented source-size factor for
+  templates larger than 5KB.
+
+### Changed
+
+- Cross-package sentinels and helpers now have public names in their owning
+  modules (`Undefined`, `MISSING`, coverage accessors, `STYLES`,
+  `html.spaceless`, and `identity_gettext`). The previous private names still
+  refer to the same objects.
+- PyPI Trusted Publishing keeps ``PYTHON_GIL=0`` on free-threaded gate/build
+  jobs only, never on the ``pypa/gh-action-pypi-publish`` upload job.
+- `Loader`, `Filter`, and `Test` are checked when a loader is configured and when
+  a filter or test is registered. A missing method, a non-callable, or a
+  signature that cannot accept the value Kida passes raises `TypeError` naming
+  what to change. Callables with no inspectable signature stay accepted, and
+  rendering does not repeat the check. (`#373`)
+- `FileSystemLoader.list_templates()` now includes `.kida` files alongside
+  `.html` and `.xml`, returning recursively discovered, sorted, deduplicated
+  relative POSIX paths across search paths. (`#360`)
+- ``Token`` and ``TokenType`` are defined in ``kida.tokens`` and remain
+  exported from ``kida``. ``kida._types`` re-exports the same objects.
+
 ### Fixed
 
+- Preserve compiler and component-validation warning parity across bytecode-cache
+  hits, including stable warning fields, ordering, Python warning categories, and
+  automatic replacement of malformed or incompatible warning metadata. (`#290`)
 - Streaming a `{% call %}` / `{% slot %}` component, including one imported
   from another template, now matches `render()` on `render_stream()`,
   `render_stream_async()`, and `render_block_stream_async()`. Slot callbacks
   stay string builders when the surrounding template is lowered to a
-  generator. (#305)
+  generator. (`#305`)
 
-### Changed
+### Security
 
-- `FileSystemLoader.list_templates()` now includes `.kida` files alongside
-  `.html` and `.xml`, returning recursively discovered, sorted, deduplicated
-  relative POSIX paths across search paths. (#360)
+- Enforce sandbox callable trust and cumulative output limits consistently across
+  full, block, sync-stream, and async-stream render surfaces. Applications using
+  `SandboxedEnvironment` should upgrade promptly. (`#304`)
 
 ## [0.12.0] - 2026-07-13
 
