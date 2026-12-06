@@ -164,6 +164,33 @@ def test_kida_def_import_and_call_block_remain_trusted() -> None:
     assert template.render() == expected
     assert template.render_block("content") == expected
     assert template.render_with_blocks({}) == expected
+    assert "".join(template.render_stream()) == expected
+
+
+@pytest.mark.asyncio
+async def test_imported_call_slot_streams_under_sandbox() -> None:
+    """Sandbox streaming keeps imported call/slot output identical to render()."""
+    env = SandboxedEnvironment(
+        loader=DictLoader(
+            {
+                "components": ("{% def wrap(value) %}<b>{{ value }}:{% slot %}</b>{% end %}"),
+                "page": (
+                    '{% from "components" import wrap %}'
+                    "{% block content %}"
+                    "{% call wrap('imported') %}slot{% end %}"
+                    "{% endblock %}"
+                ),
+            }
+        )
+    )
+    template = env.get_template("page")
+    expected = "<b>imported:slot</b>"
+
+    assert template.render() == expected
+    assert "".join(template.render_stream()) == expected
+    assert "".join([chunk async for chunk in template.render_stream_async()]) == expected
+    block_stream = template.render_block_stream_async("content")
+    assert "".join([chunk async for chunk in block_stream]) == expected
 
 
 def test_kida_compiled_function_trust_is_scoped_to_its_environment() -> None:

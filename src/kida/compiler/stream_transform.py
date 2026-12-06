@@ -9,6 +9,11 @@ streaming variant. The transform replaces:
     _append(expr)  →  yield expr
     return ''.join(buf)  →  (removed)
 
+Nested functions are left untouched. Call-slot callbacks and other nested
+callables append into their own buffer and return a string. Rewriting those
+``_append`` calls into ``yield`` makes the callback a generator, which the
+component then fails to join.
+
 The transformed block builders preserve preamble/cache ordering and append the
 return/generator sentinel required by the runtime dispatch contract.
 
@@ -178,6 +183,14 @@ class _AppendToYield(ast.NodeTransformer):
     whose children actually changed are shallow-copied.  Unchanged subtrees
     are returned as-is (identity), so the original AST is never mutated.
     """
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.FunctionDef:
+        """Keep nested callables as string-building scopes."""
+        return node
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> ast.AsyncFunctionDef:
+        """Keep nested async callables out of the sync-to-stream rewrite."""
+        return node
 
     def visit_Expr(self, node: ast.Expr) -> ast.Expr:
         """Transform _append(x) expression statements to yield x."""

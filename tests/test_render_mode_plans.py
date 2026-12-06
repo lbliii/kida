@@ -139,6 +139,18 @@ class _FailingChildCompiler(Compiler):
         raise RuntimeError(f"stop on {type(node).__name__}")
 
 
+class _RecordingChildCompiler(_FailingChildCompiler):
+    def __init__(self, env: Environment) -> None:
+        super().__init__(env)
+        self.seen_streaming: list[bool] = []
+        self.seen_async: list[bool] = []
+
+    def _compile_node(self, node: Node) -> list[ast.stmt]:
+        self.seen_streaming.append(self._streaming)
+        self.seen_async.append(self._async_mode)
+        return super()._compile_node(node)
+
+
 class _FailingExpressionCompiler(Compiler):
     def _compile_expr(self, node: Node, store: bool = False) -> ast.expr:
         raise RuntimeError(f"stop on {type(node).__name__}")
@@ -359,7 +371,7 @@ def test_error_boundary_body_failure_restores_streaming_mode() -> None:
 
 
 def test_slot_callback_body_failure_restores_async_mode_and_cleanup() -> None:
-    compiler = _FailingChildCompiler(Environment())
+    compiler = _RecordingChildCompiler(Environment())
     compiler._streaming = True
     compiler._async_mode = True
     compiler._cached_vars = {"cached"}
@@ -375,6 +387,8 @@ def test_slot_callback_body_failure_restores_async_mode_and_cleanup() -> None:
     with pytest.raises(RuntimeError, match="stop on Data"):
         compiler._compile_call_block(node)
 
+    assert compiler.seen_streaming == [False]
+    assert compiler.seen_async == [False]
     assert compiler._streaming is True
     assert compiler._async_mode is True
     assert compiler._cached_vars == {"cached"}
@@ -439,6 +453,91 @@ def test_region_body_failure_restores_lowering_mode_and_bound_locals() -> None:
     assert compiler._streaming is True
     assert compiler._async_mode is True
     assert compiler._locals == {"existing"}
+
+
+def _walk_nested(
+    function: ast.FunctionDef | ast.AsyncFunctionDef,
+) -> tuple[list[ast.Yield], int]:
+    """Return yields and ``_append`` calls that live inside nested callables."""
+    yields: list[ast.Yield] = []
+    append_calls = 0
+
+    def walk(node: ast.AST, *, nested: bool) -> None:
+        nonlocal append_calls
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda):
+                walk(child, nested=True)
+                continue
+            if nested and isinstance(child, ast.Yield):
+                yields.append(child)
+            if (
+                nested
+                and isinstance(child, ast.Call)
+                and isinstance(child.func, ast.Name)
+                and child.func.id == "_append"
+            ):
+                append_calls += 1
+            walk(child, nested=nested)
+
+    walk(function, nested=False)
+    return yields, append_calls
+
+
+def _compile_page(source: str) -> ast.Module:
+    env = Environment(loader=DictLoader({"page": source}))
+    tokens = list(Lexer(source, env._lexer_config).tokenize())
+    tree = Parser(tokens, "page", source=source, autoescape=True).parse()
+    return Compiler(env)._compile_template(tree)
+
+
+def _outer_yield_values(
+    function: ast.FunctionDef | ast.AsyncFunctionDef,
+) -> list[ast.expr | None]:
+    """Return yield values that belong to *function* itself, not nested callables."""
+    values: list[ast.expr | None] = []
+
+    def walk(node: ast.AST, *, nested: bool) -> None:
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda):
+                walk(child, nested=True)
+                continue
+            if not nested and isinstance(child, ast.Yield):
+                values.append(child.value)
+            walk(child, nested=nested)
+
+    walk(function, nested=False)
+    return values
+
+
+def _assert_slot_callback_stays_a_string_builder(
+    function: ast.FunctionDef | ast.AsyncFunctionDef,
+) -> None:
+    nested_yields, append_calls = _walk_nested(function)
+    assert nested_yields == []
+    assert append_calls > 0
+    assert any(isinstance(value, ast.Call) for value in _outer_yield_values(function))
+
+
+def test_streaming_slot_callbacks_stay_string_builders() -> None:
+    """Direct and transformed stream functions yield the call, not the slot body."""
+    block_source = (
+        '{% from "components" import wrap %}'
+        '{% block content %}{% call wrap("imported") %}slot{% end %}{% endblock %}'
+    )
+    root_source = '{% from "components" import wrap %}{% call wrap("imported") %}slot{% end %}'
+
+    def functions_of(source: str) -> dict[str, ast.FunctionDef | ast.AsyncFunctionDef]:
+        return {
+            node.name: node
+            for node in _compile_page(source).body
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        }
+
+    block_functions = functions_of(block_source)
+    root_functions = functions_of(root_source)
+    for name in ("_block_content_stream", "_block_content_stream_async"):
+        _assert_slot_callback_stays_a_string_builder(block_functions[name])
+    _assert_slot_callback_stays_a_string_builder(root_functions["render_stream"])
 
 
 def _generated_ast_hash(

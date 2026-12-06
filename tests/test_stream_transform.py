@@ -137,6 +137,78 @@ log("done")
         assert result[2] is body[2]  # log() call unchanged (identity)
 
 
+def _is_append_of(stmt: ast.stmt, expected_name: str) -> bool:
+    return (
+        isinstance(stmt, ast.Expr)
+        and isinstance(stmt.value, ast.Call)
+        and isinstance(stmt.value.func, ast.Name)
+        and stmt.value.func.id == "_append"
+        and len(stmt.value.args) == 1
+        and isinstance(stmt.value.args[0], ast.Name)
+        and stmt.value.args[0].id == expected_name
+    )
+
+
+class TestNestedCallableScopes:
+    """Slot callbacks stay string builders when the outer body becomes a generator."""
+
+    def test_append_inside_nested_function_is_not_transformed(self) -> None:
+        body = _parse_body(
+            """
+def slot():
+    _append(slot_text)
+_append(call_result)
+"""
+        )
+
+        result = sync_body_to_stream(body)
+
+        assert result[0] is body[0]
+        assert isinstance(result[0], ast.FunctionDef)
+        assert _is_append_of(result[0].body[0], "slot_text")
+        assert _is_yield_of(result[1], "call_result")
+
+    def test_append_inside_nested_async_function_is_not_transformed(self) -> None:
+        body = _parse_body(
+            """
+async def slot():
+    _append(slot_text)
+_append(call_result)
+"""
+        )
+
+        result = sync_body_to_stream(body)
+
+        assert result[0] is body[0]
+        assert isinstance(result[0], ast.AsyncFunctionDef)
+        assert _is_append_of(result[0].body[0], "slot_text")
+        assert _is_yield_of(result[1], "call_result")
+
+    def test_nested_function_inside_changed_parent_keeps_identity(self) -> None:
+        body = _parse_body(
+            """
+if cond:
+    def slot():
+        _append(slot_text)
+    _append(call_result)
+"""
+        )
+        original_if = body[0]
+        assert isinstance(original_if, ast.If)
+        original_slot = original_if.body[0]
+
+        result = sync_body_to_stream(body)
+
+        new_if = result[0]
+        assert isinstance(new_if, ast.If)
+        assert new_if is not original_if
+        slot = new_if.body[0]
+        assert isinstance(slot, ast.FunctionDef)
+        assert slot is original_slot
+        assert _is_append_of(slot.body[0], "slot_text")
+        assert _is_yield_of(new_if.body[1], "call_result")
+
+
 class TestTransformedBlockBuilders:
     def test_sync_stream_builder_preserves_contract_order(self) -> None:
         preamble = _parse_body("setup = 1")
