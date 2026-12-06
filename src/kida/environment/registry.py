@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from kida.environment.protocols import validate_filter, validate_test
+
 if TYPE_CHECKING:
     from collections.abc import Callable, ItemsView, KeysView, ValuesView
 
@@ -43,6 +45,7 @@ class FilterRegistry:
         return self._get_dict()[name]
 
     def __setitem__(self, name: str, func: Callable[..., Any]) -> None:
+        self._validate(name, func)
         new = self._get_dict().copy()
         new[name] = func
         self._set_dict(new)
@@ -60,10 +63,22 @@ class FilterRegistry:
         return self._get_dict().get(name, default)
 
     def update(self, mapping: dict[str, Callable[..., Any]]) -> None:
-        """Batch update filters."""
+        """Batch update filters or tests.
+
+        Every callable is checked before the registry is replaced, so a
+        rejected entry leaves the previous mapping in place.
+        """
+        for name, func in mapping.items():
+            self._validate(name, func)
         new = self._get_dict().copy()
         new.update(mapping)
         self._set_dict(new)
+
+    def _validate(self, name: str, func: Callable[..., Any]) -> None:
+        if self._attr == "_filters":
+            validate_filter(name, func)
+            return
+        validate_test(name, func)
 
     def copy(self) -> dict[str, Callable[..., Any]]:
         """Return a copy of the underlying dict."""

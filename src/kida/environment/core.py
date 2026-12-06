@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from kida.environment.filters import DEFAULT_FILTERS
+from kida.environment.protocols import validate_filter, validate_loader, validate_test
 from kida.environment.registry import FilterRegistry
 from kida.environment.tests import DEFAULT_TESTS
 from kida.exceptions import (
@@ -420,6 +421,13 @@ class Environment:
     _filtered_globals: dict[str, Any] | None = field(init=False, default=None, repr=False)
     _filtered_globals_source: dict[str, Any] | None = field(init=False, default=None, repr=False)
 
+    def __setattr__(self, name: str, value: Any) -> None:
+        # Registration only. The name compare stays off the render path;
+        # signature inspection runs when a loader is configured.
+        if name == "loader" and value is not None:
+            validate_loader(value)
+        object.__setattr__(self, name, value)
+
     def __post_init__(self) -> None:
         """Initialize derived configuration."""
         self._lexer_config = LexerConfig(
@@ -539,9 +547,12 @@ class Environment:
                 diagnostic_namespaces[namespace] = type(ext).__name__
 
             # Register filters, tests, globals
+            owner = type(ext).__name__
             for name, func in ext.get_filters().items():
+                validate_filter(name, func, owner=owner)
                 self._filters[name] = func
             for name, func in ext.get_tests().items():
+                validate_test(name, func, owner=owner)
                 self._tests[name] = func
             self.globals.update(ext.get_globals())
 
@@ -695,7 +706,13 @@ class Environment:
         If *func* was decorated with :func:`kida.pure`, the filter is
         automatically registered as pure, enabling compile-time evaluation
         when all inputs are statically known.
+
+        Raises:
+            TypeError: If ``func`` is not callable or cannot accept the piped
+                value as its first positional argument. Callables whose
+                signature cannot be inspected are accepted.
         """
+        validate_filter(name, func)
         new_filters = self._filters.copy()
         new_filters[name] = func
         self._filters = new_filters
@@ -710,7 +727,13 @@ class Environment:
         Args:
             name: Test name (used in templates as {% if x is name %})
             func: Test function returning bool
+
+        Raises:
+            TypeError: If ``func`` is not callable or cannot accept the tested
+                value as its first positional argument. Callables whose
+                signature cannot be inspected are accepted.
         """
+        validate_test(name, func)
         new_tests = self._tests.copy()
         new_tests[name] = func
         self._tests = new_tests
@@ -750,7 +773,13 @@ class Environment:
 
         Example:
             >>> env.update_filters({"double": lambda x: x * 2, "triple": lambda x: x * 3})
+
+        Raises:
+            TypeError: If any filter is not callable or cannot accept the piped
+                value. No filter from this batch is published when one is rejected.
         """
+        for filter_name, func in filters.items():
+            validate_filter(filter_name, func)
         new_filters = self._filters.copy()
         new_filters.update(filters)
         self._filters = new_filters
@@ -763,7 +792,13 @@ class Environment:
 
         Example:
             >>> env.update_tests({"positive": lambda x: x > 0, "negative": lambda x: x < 0})
+
+        Raises:
+            TypeError: If any test is not callable or cannot accept the tested
+                value. No test from this batch is published when one is rejected.
         """
+        for test_name, func in tests.items():
+            validate_test(test_name, func)
         new_tests = self._tests.copy()
         new_tests.update(tests)
         self._tests = new_tests

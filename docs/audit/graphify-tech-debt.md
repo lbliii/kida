@@ -32,7 +32,7 @@ There is no module-level or package-level import cycle in `src/kida`.
 | 3 | Diagnostics and inspection call private `_check` and analysis helpers | Medium | Medium | Give `kida.diagnostics` the public collection it already wraps |
 | 4 | Fixed. `import kida.diagnostics` no longer constructs `Environment` | Medium | Low | Guarded by `tests/test_diagnostics_import_boundary.py` |
 | 5 | Cross-package sentinels and regexes | Medium | Low | Replace four private imports with public helpers |
-| 6 | `Loader`, `Filter`, and `Test` are unchecked protocols | Medium | Medium | Check registration against the protocol |
+| 6 | `Loader`, `Filter`, and `Test` are unchecked protocols | Medium | Medium | Fixed: registration checks the call shape |
 | 7 | CLI used `argparse._SubParsersAction` | Low | Low | **Resolved.** Commands are configured on the public `ArgumentParser` returned by `add_parser` |
 
 ## 1. The compiled tree is a private analysis API
@@ -152,15 +152,35 @@ intended cleanup signal.
 
 ## 6. Protocols describe the extension points and nothing checks them
 
+Status: **fixed**. `Loader`, `Filter`, and `Test` are `@runtime_checkable`.
+Configuring a loader (`Environment(loader=...)` or `env.loader = ...`) and
+registering a filter or test (`add_filter` / `add_test`, `update_filters` /
+`update_tests`, `env.filters` / `env.tests` item assignment and `update`, the
+decorators, extension `get_filters` / `get_tests`, and `FunctionLoader`)
+raises `TypeError` when the object cannot answer the call Kida makes. The
+message names the missing method or the signature that does not bind.
+Rendering does not repeat the check. A signature `inspect` cannot read is
+accepted so builtins such as `int` keep working. Private `_filters` /
+`_tests` writes are not registration and stay unchecked.
+
+Known consumers (chirp, chirp-ui, furatena, bengal, milo-cli) register
+built-in loaders or classes with both methods, and filters/tests whose first
+parameter is positional (`qs(base, **params)`, `bem(...)`, `_identity(value,
+*args, **kwargs)`, `dateformat(date, format=...)`). Milo assigns cell filters
+on the private `_filters` dict; those callables match the same positional
+rule, and that private path is intentionally not hooked.
+
+The paragraphs below are the original finding.
+
 `src/kida/environment/protocols.py` defines `Loader`, `Filter`, and `Test`.
-The module says they are not `@runtime_checkable` and are not used with
-`isinstance`. `Filter` and `Test` are only `__call__`. A loader registered at
-runtime can omit `get_source` or `list_templates` until the first render.
+The module originally said they are not `@runtime_checkable` and are not used
+with `isinstance`. `Filter` and `Test` are only `__call__`. A loader registered
+at runtime could omit `get_source` or `list_templates` until a later call.
 `CompilerCoreProtocol` and `ParserCoreProtocol` type mixin hosts, and several
 host fields are `Any` (`compiler/_protocols.py` types `_blocks` as
 `dict[str, Any]`). They do not participate in rendering.
 
-The missing check is at `Environment` registration: reject a loader, filter,
+The missing check was at `Environment` registration: reject a loader, filter,
 or test that does not match the protocol, with a diagnostic that names the
 missing attribute. That is separate from making the mixin protocols stricter.
 

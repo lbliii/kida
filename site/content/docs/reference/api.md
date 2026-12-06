@@ -300,6 +300,8 @@ Register a custom test.
 env.add_test("even", lambda x: x % 2 == 0)
 ```
 
+`add_filter`, `add_test`, `update_filters`, `update_tests`, `env.filters[name] = func`, `env.tests[name] = func`, and the `@env.filter` / `@env.test` decorators reject a non-callable or a callable that cannot take the piped value as its first positional argument. The error is `TypeError` and registration does not publish that callable. `Environment(loader=...)` and `env.loader = ...` likewise require `get_source(name)` and `list_templates()`. These checks run only at registration.
+
 #### add_global(name, value)
 
 Add a global variable.

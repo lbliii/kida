@@ -18,7 +18,7 @@ Public API:
 - `FileSystemLoader`: Load templates from directories
 - `DictLoader`: Load templates from memory (testing)
 - `FilterRegistry`: Dict-like interface for filters/tests
-- `Loader`, `Filter`, `Test`: Protocol definitions
+- `Loader`, `Filter`, `Test`: Protocols checked when a loader, filter, or test is registered
 
 Exceptions:
 - `TemplateError`: Base exception for all template errors
