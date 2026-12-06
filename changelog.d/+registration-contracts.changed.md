@@ -1,1 +1,0 @@
-`Loader`, `Filter`, and `Test` are checked when a loader is configured and when a filter or test is registered. A missing method, a non-callable, or a signature that cannot accept the value Kida passes raises `TypeError` naming what to change. Callables with no inspectable signature stay accepted, and rendering does not repeat the check.
