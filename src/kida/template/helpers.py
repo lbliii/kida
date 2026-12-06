@@ -18,7 +18,8 @@ from typing import TYPE_CHECKING, Any, Never, cast
 from kida.render_accumulator import RenderAccumulator
 from kida.render_accumulator import get_accumulator as _get_accumulator
 from kida.render_capture import get_capture as _get_capture
-from kida.utils.html import _SPACELESS_RE, Markup
+from kida.utils.html import Markup
+from kida.utils.html import spaceless as _html_spaceless
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -37,6 +38,9 @@ if TYPE_CHECKING:
 
 class _Undefined:
     """Sentinel for failed attribute access on objects.
+
+    Import the class as ``Undefined``. The class object keeps the name
+    ``_Undefined`` so exception text that includes the type name stays stable.
 
     - ``str(_Undefined())`` returns ``""`` (template output unchanged)
     - ``bool(_Undefined())`` returns ``False`` (falsy guard works)
@@ -95,8 +99,14 @@ class _Undefined:
 
 UNDEFINED = _Undefined()
 
+# Public alias for cross-package ``isinstance`` checks. Same class object.
+Undefined = _Undefined
+
 # Sentinel for dict.get() miss detection — avoids KeyError allocation on miss.
+# ``MISSING`` is the same object. Lookup treats ``value is MISSING`` as absence,
+# so the object identity is the protocol.
 _MISS = object()
+MISSING = _MISS
 
 
 def safe_getattr(obj: object, name: str) -> object:
@@ -632,7 +642,7 @@ def spaceless(html: str) -> str:
         {% end %}
         Output: <ul><li>a</li></ul>
     """
-    return _SPACELESS_RE.sub("><", html).strip()
+    return _html_spaceless(html)
 
 
 def add_polymorphic(left: Any, right: Any) -> str:

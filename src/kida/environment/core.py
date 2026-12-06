@@ -50,6 +50,10 @@ def _identity_gettext(message: str) -> str:
     return message
 
 
+# Same function object. ``{% trans %}`` folding compares it with ``is``.
+identity_gettext = _identity_gettext
+
+
 def _identity_ngettext(singular: str, plural: str, n: int) -> str:
     """Default ngettext: select form by count."""
     return singular if n == 1 else plural
