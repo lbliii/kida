@@ -9,7 +9,7 @@ from kida import __version__
 from kida.diagnostics import Diagnostic, DiagnosticSeverity, SourcePosition, SourceSpan
 
 if TYPE_CHECKING:
-    from kida._check import CheckResult
+    from kida.diagnostic_collection import CheckResult
 
 
 def render_check_text(result: CheckResult) -> str:

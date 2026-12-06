@@ -240,7 +240,7 @@ def diagnose_directory(
     options: DiagnosticOptions = _DEFAULT_OPTIONS,
 ) -> DiagnosticReport:
     """Diagnose templates below *root* with the same collection as ``kida check``."""
-    from kida._check import collect_check_diagnostics
+    from kida.diagnostic_collection import collect_check_diagnostics
 
     if not isinstance(root, (str, PathLike)):
         raise TypeError("root must be a string or path-like object")
@@ -277,7 +277,7 @@ def diagnose_source(
     if environment is not None and not isinstance(environment, Environment):
         raise TypeError("environment must be a kida.Environment")
 
-    from kida._check import collect_source_diagnostics
+    from kida.diagnostic_collection import collect_source_diagnostics
 
     result = collect_source_diagnostics(
         source,
@@ -303,13 +303,13 @@ def diagnostic_from_exception(
     adapters cannot accidentally relabel arbitrary application failures as Kida
     diagnostics.
     """
-    from kida._check import _exception_diagnostic
+    from kida.diagnostic_collection import exception_diagnostic
     from kida.exceptions import TemplateError
     from kida.lexer import LexerError
 
     if not isinstance(error, (TemplateError, LexerError)):
         raise TypeError(f"unsupported diagnostic exception: {type(error).__name__}")
-    return _exception_diagnostic(error, path)
+    return exception_diagnostic(error, path)
 
 
 def _source_offset(source: str, position: SourcePosition, *, path: str) -> int:

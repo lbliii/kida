@@ -260,7 +260,7 @@ def _collect_root_check_result(
     inventory = _build_inventory(roots)
     env = environment or _default_environment(inventory)
 
-    from kida._check import collect_inventory_diagnostics
+    from kida.diagnostic_collection import collect_inventory_diagnostics
 
     result = collect_inventory_diagnostics(
         inventory,
@@ -294,25 +294,25 @@ def inspect_components(
     partial = inventory.partial
     source_names = {str(entry.source_path.resolve()): entry.name for entry in inventory.entries}
 
-    from kida._check import (
-        _exception_diagnostic,
-        _exception_template_path,
-        _loader_ownership_diagnostic,
-        _with_inventory_metadata,
+    from kida.diagnostic_collection import (
+        exception_diagnostic,
+        exception_template_path,
+        loader_ownership_diagnostic,
+        with_inventory_metadata,
     )
 
     for entry in inventory.entries:
         try:
             template = env.get_template(entry.name)
         except Exception as exc:
-            error_path = _exception_template_path(exc, entry.name, source_names)
-            diagnostic = _exception_diagnostic(exc, error_path)
+            error_path = exception_template_path(exc, entry.name, source_names)
+            diagnostic = exception_diagnostic(exc, error_path)
             metadata_entry = next(
                 (candidate for candidate in inventory.entries if candidate.name == error_path),
                 entry,
             )
             diagnostics.append(
-                _with_inventory_metadata(
+                with_inventory_metadata(
                     diagnostic,
                     owner=metadata_entry.owner,
                     source_path=str(metadata_entry.source_path),
@@ -323,8 +323,8 @@ def inspect_components(
         actual_path = template.filename
         if actual_path is None or Path(actual_path).resolve() != entry.source_path.resolve():
             diagnostics.append(
-                _with_inventory_metadata(
-                    _loader_ownership_diagnostic(
+                with_inventory_metadata(
+                    loader_ownership_diagnostic(
                         name=entry.name,
                         expected_path=entry.source_path,
                         actual_path=actual_path,
@@ -369,7 +369,6 @@ def advise_encapsulation_roots(
     context: Iterable[AdviceContext] = _EMPTY_ADVICE_CONTEXT,
 ) -> DiagnosticReport:
     """Return opt-in extraction and flattening advice across owned roots."""
-    from kida.analysis.advice_context import _context_key
     from kida.environment import Environment
 
     if environment is not None and not isinstance(environment, Environment):
@@ -379,36 +378,43 @@ def advise_encapsulation_roots(
     contexts = tuple(context)
     if any(not isinstance(item, AdviceContext) for item in contexts):
         raise TypeError("context must contain only AdviceContext records")
-    contexts = tuple(sorted(contexts, key=_context_key))
+    from kida.analysis.advice import context_key
+
+    contexts = tuple(sorted(contexts, key=context_key))
     inventory = _build_inventory(roots)
     env = environment or _default_environment(inventory)
     diagnostics = list(inventory.diagnostics)
     partial = inventory.partial
     source_names = {str(entry.source_path.resolve()): entry.name for entry in inventory.entries}
 
-    from kida._check import (
-        _exception_diagnostic,
-        _exception_template_path,
-        _loader_ownership_diagnostic,
-        _with_inventory_metadata,
+    from kida.analysis.advice import (
+        OwnedTemplate,
+        advise_flattening,
+        advise_open_extraction,
+        enrich_diagnostic,
+        parse_profiled_source,
+        transparent_spans,
     )
-    from kida.analysis.advice_context import _enrich_diagnostic, _transparent_spans
-    from kida.analysis.encapsulation_advice import _advise_flattening, _OwnedTemplate
-    from kida.analysis.extraction_advice import _advise_extraction_source, _parse
+    from kida.diagnostic_collection import (
+        exception_diagnostic,
+        exception_template_path,
+        loader_ownership_diagnostic,
+        with_inventory_metadata,
+    )
 
-    templates: list[_OwnedTemplate] = []
+    templates: list[OwnedTemplate] = []
     for entry in inventory.entries:
         try:
             template = env.get_template(entry.name)
         except Exception as exc:
-            error_path = _exception_template_path(exc, entry.name, source_names)
-            diagnostic = _exception_diagnostic(exc, error_path)
+            error_path = exception_template_path(exc, entry.name, source_names)
+            diagnostic = exception_diagnostic(exc, error_path)
             metadata_entry = next(
                 (candidate for candidate in inventory.entries if candidate.name == error_path),
                 entry,
             )
             diagnostics.append(
-                _with_inventory_metadata(
+                with_inventory_metadata(
                     diagnostic,
                     owner=metadata_entry.owner,
                     source_path=str(metadata_entry.source_path),
@@ -419,8 +425,8 @@ def advise_encapsulation_roots(
         actual_path = template.filename
         if actual_path is None or Path(actual_path).resolve() != entry.source_path.resolve():
             diagnostics.append(
-                _with_inventory_metadata(
-                    _loader_ownership_diagnostic(
+                with_inventory_metadata(
+                    loader_ownership_diagnostic(
                         name=entry.name,
                         expected_path=entry.source_path,
                         actual_path=actual_path,
@@ -435,9 +441,9 @@ def advise_encapsulation_roots(
         source = template.source
         if source is None:
             source = entry.source_path.read_text(encoding="utf-8")
-        ast, profile_spans = _parse(source, name=entry.name, environment=env)
+        ast, profile_spans = parse_profiled_source(source, name=entry.name, environment=env)
         templates.append(
-            _OwnedTemplate(
+            OwnedTemplate(
                 owner=entry.owner,
                 name=entry.name,
                 source_path=str(entry.source_path),
@@ -445,14 +451,14 @@ def advise_encapsulation_roots(
                 profile_spans=profile_spans,
             )
         )
-        extraction = _advise_extraction_source(
+        extraction = advise_open_extraction(
             source,
             name=entry.name,
             environment=env,
-            transparent_boundaries=_transparent_spans(contexts, path=entry.name),
+            transparent_boundaries=transparent_spans(contexts, path=entry.name),
         )
         diagnostics.extend(
-            _with_inventory_metadata(
+            with_inventory_metadata(
                 diagnostic,
                 owner=entry.owner,
                 source_path=str(entry.source_path),
@@ -461,9 +467,9 @@ def advise_encapsulation_roots(
         )
         partial = partial or extraction.partial
 
-    diagnostics.extend(_advise_flattening(tuple(templates), contexts))
+    diagnostics.extend(advise_flattening(tuple(templates), contexts))
     diagnostics = [
-        _enrich_diagnostic(diagnostic, contexts)
+        enrich_diagnostic(diagnostic, contexts)
         if diagnostic.code.startswith("K-MOD-")
         else diagnostic
         for diagnostic in diagnostics

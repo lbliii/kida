@@ -2,56 +2,6 @@
   "schema": 1,
   "findings": [
     {
-      "path": "src/kida/_check.py",
-      "symbol": "kida._diagnostic_adapters.convert_a11y_issue",
-      "count": 1
-    },
-    {
-      "path": "src/kida/_check.py",
-      "symbol": "kida._diagnostic_adapters.convert_call_validation",
-      "count": 1
-    },
-    {
-      "path": "src/kida/_check.py",
-      "symbol": "kida._diagnostic_adapters.convert_fragile_path_issue",
-      "count": 1
-    },
-    {
-      "path": "src/kida/_check.py",
-      "symbol": "kida._diagnostic_adapters.convert_template_error",
-      "count": 1
-    },
-    {
-      "path": "src/kida/_check.py",
-      "symbol": "kida._diagnostic_adapters.convert_template_warning",
-      "count": 1
-    },
-    {
-      "path": "src/kida/_check.py",
-      "symbol": "kida._diagnostic_adapters.convert_type_issue",
-      "count": 1
-    },
-    {
-      "path": "src/kida/_check.py",
-      "symbol": "kida._diagnostic_adapters.convert_type_mismatch",
-      "count": 1
-    },
-    {
-      "path": "src/kida/_check.py",
-      "symbol": "kida.inspection._RootInventory",
-      "count": 1
-    },
-    {
-      "path": "src/kida/_check.py",
-      "symbol": "kida.template.introspection._collect_def_metadata",
-      "count": 1
-    },
-    {
-      "path": "src/kida/_cli/check.py",
-      "symbol": "kida._check.collect_check_diagnostics",
-      "count": 1
-    },
-    {
       "path": "src/kida/_cli/check.py",
       "symbol": "kida._diagnostic_renderers.render_check_json",
       "count": 1
@@ -77,88 +27,48 @@
       "count": 1
     },
     {
-      "path": "src/kida/_diagnostic_renderers.py",
-      "symbol": "kida._check.CheckResult",
-      "count": 1
-    },
-    {
       "path": "src/kida/cli.py",
       "symbol": "kida._cli.bootstrap.main",
       "count": 1
     },
     {
-      "path": "src/kida/diagnostics.py",
-      "symbol": "kida._check._exception_diagnostic",
+      "path": "src/kida/diagnostic_collection.py",
+      "symbol": "kida._diagnostic_adapters.convert_a11y_issue",
       "count": 1
     },
     {
-      "path": "src/kida/diagnostics.py",
-      "symbol": "kida._check.collect_check_diagnostics",
+      "path": "src/kida/diagnostic_collection.py",
+      "symbol": "kida._diagnostic_adapters.convert_call_validation",
       "count": 1
     },
     {
-      "path": "src/kida/diagnostics.py",
-      "symbol": "kida._check.collect_source_diagnostics",
+      "path": "src/kida/diagnostic_collection.py",
+      "symbol": "kida._diagnostic_adapters.convert_fragile_path_issue",
       "count": 1
     },
     {
-      "path": "src/kida/inspection.py",
-      "symbol": "kida._check._exception_diagnostic",
-      "count": 2
-    },
-    {
-      "path": "src/kida/inspection.py",
-      "symbol": "kida._check._exception_template_path",
-      "count": 2
-    },
-    {
-      "path": "src/kida/inspection.py",
-      "symbol": "kida._check._loader_ownership_diagnostic",
-      "count": 2
-    },
-    {
-      "path": "src/kida/inspection.py",
-      "symbol": "kida._check._with_inventory_metadata",
-      "count": 2
-    },
-    {
-      "path": "src/kida/inspection.py",
-      "symbol": "kida._check.collect_inventory_diagnostics",
+      "path": "src/kida/diagnostic_collection.py",
+      "symbol": "kida._diagnostic_adapters.convert_template_error",
       "count": 1
     },
     {
-      "path": "src/kida/inspection.py",
-      "symbol": "kida.analysis.advice_context._context_key",
+      "path": "src/kida/diagnostic_collection.py",
+      "symbol": "kida._diagnostic_adapters.convert_template_warning",
       "count": 1
     },
     {
-      "path": "src/kida/inspection.py",
-      "symbol": "kida.analysis.advice_context._enrich_diagnostic",
+      "path": "src/kida/diagnostic_collection.py",
+      "symbol": "kida._diagnostic_adapters.convert_type_issue",
       "count": 1
     },
     {
-      "path": "src/kida/inspection.py",
-      "symbol": "kida.analysis.advice_context._transparent_spans",
+      "path": "src/kida/diagnostic_collection.py",
+      "symbol": "kida._diagnostic_adapters.convert_type_mismatch",
       "count": 1
     },
     {
-      "path": "src/kida/inspection.py",
-      "symbol": "kida.analysis.encapsulation_advice._OwnedTemplate",
-      "count": 1
-    },
-    {
-      "path": "src/kida/inspection.py",
-      "symbol": "kida.analysis.encapsulation_advice._advise_flattening",
-      "count": 1
-    },
-    {
-      "path": "src/kida/inspection.py",
-      "symbol": "kida.analysis.extraction_advice._advise_extraction_source",
-      "count": 1
-    },
-    {
-      "path": "src/kida/inspection.py",
-      "symbol": "kida.analysis.extraction_advice._parse",
+      "path": "src/kida/diagnostic_collection.py",
+      "symbol": "kida.template.introspection._collect_def_metadata",
       "count": 1
     },
     {
