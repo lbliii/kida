@@ -1,0 +1,32 @@
+name: Task
+description: One concrete change with a render entry point and two cases that should differ.
+title: "task: "
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: User-visible outcome
+      description: What a caller can render or observe when this is done.
+    validations:
+      required: true
+  - type: input
+    id: entry
+    attributes:
+      label: Entry point
+      description: Public function, template construct, CLI command, or block name.
+    validations:
+      required: true
+  - type: textarea
+    id: cases
+    attributes:
+      label: Two cases
+      description: One input that should succeed and one nearby input that should fail or differ, with the expected output of each.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Contracts and exclusions
+      description: Public API, syntax, sandbox, free-threading, or downstream consumers this must not change. Link a parent saga or epic when one exists.
+    validations:
+      required: false

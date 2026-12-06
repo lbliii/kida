@@ -32,6 +32,19 @@ all tracked Python under `src/kida/`, `tests/`, `examples/`, `benchmarks/`, and
 tool-managed directories remain intentionally excluded by Ruff's standard
 discovery rules.
 
+`make preflight` is the cheap local gate: Ruff lint, Ruff format, `ty`,
+`make check-runtime-imports`, and `make check-internal-imports`. It does not
+run the full suite. The lint CI job runs the same two import checks beside
+the test job, so a private or third-party import fails without waiting for
+pytest.
+
+`make check-runtime-imports` scans `src/kida` for third-party imports.
+Optional framework imports stay inside functions under `src/kida/contrib`,
+and `wcwidth` stays inside an `ImportError` handler.
+`make check-internal-imports` compares cross-package private imports with
+`scripts/internal_import_baseline.json` and fails when a site is added or
+removed. Both checks are part of `make verify-stability`.
+
 The `Type Check (ty)` job in `.github/workflows/tests.yml` is the authoritative
 CI type-check lane. It keeps raw `ty` failure output visible and adds the
 rendered JUnit report; no separate workflow runs the same check.

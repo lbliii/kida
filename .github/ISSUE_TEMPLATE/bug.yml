@@ -1,0 +1,35 @@
+name: Bug
+description: A template, render, diagnostic, or API result that does not match the documented contract.
+title: "bug: "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Kida version
+      description: Package version, commit, or "main".
+      placeholder: 0.12.0
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python
+      description: Include whether the build is free-threaded (3.14t) and the GIL setting.
+      placeholder: CPython 3.14.2 free-threaded, PYTHON_GIL=0
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal template and context
+      description: The smallest template and render call that reproduce the problem, plus the nearby input that still works.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Error or diagnostic
+      description: The complete traceback, diagnostic code, or wrong output. Do not paraphrase it.
+    validations:
+      required: true
