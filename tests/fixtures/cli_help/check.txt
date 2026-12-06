@@ -1,0 +1,26 @@
+usage: kida check [-h] [--root NAMESPACE=PATH] [--strict] [--validate-calls]
+                  [--a11y] [--typed] [--lint-fragile-paths]
+                  [--format {text,json,sarif}]
+                  [template_dir]
+
+positional arguments:
+  template_dir          Root directory passed to FileSystemLoader
+
+options:
+  -h, --help            show this help message and exit
+  --root NAMESPACE=PATH
+                        Explicit namespaced template root; repeat for multi-
+                        root inspection
+  --strict              Fail if bare 'end' closers are used instead of
+                        explicit endif / endcall / endblock / …
+  --validate-calls      Validate macro call sites against def signatures in
+                        each template
+  --a11y                Check templates for accessibility issues (missing alt,
+                        heading order, etc.)
+  --typed               Type-check templates against {% template %}
+                        declarations
+  --lint-fragile-paths  Suggest ./ relative paths for same-folder includes /
+                        extends / embeds / imports so folder moves stay zero-
+                        edit
+  --format {text,json,sarif}
+                        Diagnostic output format (default: text)

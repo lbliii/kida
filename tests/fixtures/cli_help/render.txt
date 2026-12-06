@@ -1,0 +1,33 @@
+usage: kida render [-h] [--data FILE] [--data-str JSON]
+                   [--mode {html,terminal,markdown}] [--width WIDTH]
+                   [--color {none,basic,256,truecolor}]
+                   [--data-format {json,junit-xml,sarif,lcov}] [--stream]
+                   [--stream-delay SECONDS] [--explain] [--set KEY=VALUE]
+                   template
+
+positional arguments:
+  template              Path to the template file to render
+
+options:
+  -h, --help            show this help message and exit
+  --data FILE           JSON file providing template context variables
+  --data-str JSON       Inline JSON string providing template context
+                        variables
+  --mode {html,terminal,markdown}
+                        Rendering mode (default: html)
+  --width WIDTH         Override terminal width (terminal mode only)
+  --color {none,basic,256,truecolor}
+                        Override color depth (terminal mode only)
+  --data-format {json,junit-xml,sarif,lcov}
+                        Format of the data file (default: json)
+  --stream              Progressive output: reveal template chunks with a
+                        brief delay
+  --stream-delay SECONDS
+                        Delay between stream chunks (default: 0.02s, requires
+                        --stream)
+  --explain             Show which compile-time optimizations were applied
+  --set KEY=VALUE       Set template variables (repeatable). Values are parsed
+                        as JSON if valid, otherwise kept as strings. Examples:
+                        --set count=42 (int), --set name=hello (string), --set
+                        items='["a","b"]' (list). To force a string that looks
+                        like JSON: --set x='"42"'.

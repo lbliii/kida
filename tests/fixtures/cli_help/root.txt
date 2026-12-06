@@ -1,0 +1,20 @@
+usage: kida [-h]
+            {check,render,extract,readme,components,manifest,diff,fmt} ...
+
+Kida template engine CLI
+
+positional arguments:
+  {check,render,extract,readme,components,manifest,diff,fmt}
+    check               Parse all templates under a directory (syntax + loader
+                        resolution)
+    render              Render a template to stdout
+    extract             Extract translatable messages from templates into a
+                        .pot file
+    readme              Generate a README from auto-detected project metadata
+    components          List all def components across templates
+    manifest            Render templates and output a capture manifest as JSON
+    diff                Semantic diff between two render manifests
+    fmt                 Auto-format Kida template files
+
+options:
+  -h, --help            show this help message and exit

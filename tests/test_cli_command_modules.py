@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import ast
 import inspect
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -18,7 +20,7 @@ from kida._cli import fmt as fmt_command
 from kida._cli import manifest as manifest_command
 from kida._cli import readme as readme_command
 from kida._cli import render as render_command
-from kida._cli.parser import parse_args
+from kida._cli.parser import build_parser, parse_args
 from kida.cli import main
 
 
@@ -452,3 +454,196 @@ def test_readme_command_failure_boundaries(
         == 1
     )
     assert "kida readme:" in capsys.readouterr().err
+
+
+_CLI_HELP = Path(__file__).resolve().parent / "fixtures" / "cli_help"
+_COMMANDS = ("check", "render", "extract", "readme", "components", "manifest", "diff", "fmt")
+
+
+def _stable_cli_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin help width and disable 3.14 argparse color so snapshots stay exact."""
+    monkeypatch.setenv("COLUMNS", "80")
+    monkeypatch.setenv("PYTHON_COLORS", "0")
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+
+
+def _help_text(command: str) -> str:
+    return (_CLI_HELP / f"{command}.txt").read_text(encoding="utf-8")
+
+
+def test_parser_module_does_not_reference_private_argparse() -> None:
+    source = Path(build_parser.__code__.co_filename).read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    private: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module == "argparse":
+            private.extend(alias.name for alias in node.names if alias.name.startswith("_"))
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            if node.value.id == "argparse" and node.attr.startswith("_"):
+                private.append(node.attr)
+        elif isinstance(node, ast.ClassDef):
+            private.extend(
+                f"subclass {base.attr}"
+                for base in node.bases
+                if isinstance(base, ast.Attribute)
+                and isinstance(base.value, ast.Name)
+                and base.value.id == "argparse"
+            )
+    assert private == []
+    assert "_SubParsersAction" not in source
+
+
+def test_command_names_stay_in_registration_order(monkeypatch: pytest.MonkeyPatch) -> None:
+    _stable_cli_env(monkeypatch)
+    help_text = build_parser().format_help()
+    assert help_text == _help_text("root")
+    assert "{check,render,extract,readme,components,manifest,diff,fmt}" in help_text
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+@pytest.mark.parametrize("command", ["", *_COMMANDS])
+def test_help_exits_zero_and_matches_snapshot(
+    command: str,
+    flag: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _stable_cli_env(monkeypatch)
+    argv = [flag] if command == "" else [command, flag]
+    with pytest.raises(SystemExit) as caught:
+        parse_args(argv)
+    assert caught.value.code == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert captured.out == _help_text("root" if command == "" else command)
+
+
+@pytest.mark.parametrize(
+    ("argv", "message"),
+    [
+        ([], "kida: error: the following arguments are required: command"),
+        (
+            ["nope"],
+            "kida: error: argument command: invalid choice: 'nope' "
+            "(choose from check, render, extract, readme, components, manifest, diff, fmt)",
+        ),
+        (["check"], "kida check: error: one of the arguments template_dir --root is required"),
+        (
+            ["check", "templates", "--root", "app=templates"],
+            "kida check: error: argument --root: not allowed with argument template_dir",
+        ),
+        (["render"], "kida render: error: the following arguments are required: template"),
+        (["extract"], "kida extract: error: the following arguments are required: template_dir"),
+        (
+            ["components"],
+            "kida components: error: one of the arguments template_dir --root is required",
+        ),
+        (
+            ["manifest"],
+            "kida manifest: error: the following arguments are required: template_dir",
+        ),
+        (
+            ["diff"],
+            "kida diff: error: the following arguments are required: old_manifest, new_manifest",
+        ),
+        (
+            ["diff", "old.json"],
+            "kida diff: error: the following arguments are required: new_manifest",
+        ),
+        (["fmt"], "kida fmt: error: the following arguments are required: paths"),
+        (
+            ["check", "--format", "yaml", "templates"],
+            "kida check: error: argument --format: invalid choice: 'yaml' "
+            "(choose from text, json, sarif)",
+        ),
+        (
+            ["render", "page.html", "--mode", "pdf"],
+            "kida render: error: argument --mode: invalid choice: 'pdf' "
+            "(choose from html, terminal, markdown)",
+        ),
+        (
+            ["fmt", "--indent", "nope", "page.html"],
+            "kida fmt: error: argument --indent: invalid int value: 'nope'",
+        ),
+        (
+            ["readme", "--preset", "nope"],
+            "kida readme: error: argument --preset: invalid choice: 'nope' "
+            "(choose from default, minimal, library, cli)",
+        ),
+    ],
+)
+def test_usage_errors_exit_two(
+    argv: list[str],
+    message: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _stable_cli_env(monkeypatch)
+    with pytest.raises(SystemExit) as caught:
+        parse_args(argv)
+    assert caught.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith("usage: ")
+    assert captured.err.endswith(f"{message}\n")
+
+
+@pytest.mark.parametrize(
+    ("argv", "command"),
+    [
+        (["check", "--root", "app=templates"], "check"),
+        (["render", "page.html"], "render"),
+        (["extract", "templates"], "extract"),
+        (["readme"], "readme"),
+        (["components", "--root", "app=templates"], "components"),
+        (["manifest", "templates"], "manifest"),
+        (["diff", "old.json", "new.json"], "diff"),
+        (["fmt", "page.html"], "fmt"),
+    ],
+)
+def test_minimal_command_lines_parse(argv: list[str], command: str) -> None:
+    assert parse_args(argv).command == command
+
+
+def test_public_main_propagates_help_and_usage_exits(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _stable_cli_env(monkeypatch)
+    with pytest.raises(SystemExit) as help_exit:
+        main(["--help"])
+    assert help_exit.value.code == 0
+    with pytest.raises(SystemExit) as usage_exit:
+        main([])
+    assert usage_exit.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == _help_text("root")
+    assert captured.err.endswith("kida: error: the following arguments are required: command\n")
+
+
+def test_module_process_locks_help_and_missing_command_exit_codes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _stable_cli_env(monkeypatch)
+    env = os.environ.copy()
+    help_proc = subprocess.run(
+        [sys.executable, "-m", "kida", "--help"],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert help_proc.returncode == 0
+    assert help_proc.stderr == ""
+    assert help_proc.stdout == _help_text("root")
+
+    missing = subprocess.run(
+        [sys.executable, "-m", "kida"],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert missing.returncode == 2
+    assert missing.stdout == ""
+    assert missing.stderr.endswith("kida: error: the following arguments are required: command\n")

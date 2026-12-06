@@ -1,0 +1,10 @@
+usage: kida fmt [-h] [--indent INDENT] [--check] paths [paths ...]
+
+positional arguments:
+  paths            Files or directories to format
+
+options:
+  -h, --help       show this help message and exit
+  --indent INDENT  Spaces per indentation level (default: 2)
+  --check          Check formatting without modifying files (exit 1 if changes
+                   needed)
