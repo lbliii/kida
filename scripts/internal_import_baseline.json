@@ -1,0 +1,360 @@
+{
+  "schema": 1,
+  "findings": [
+    {
+      "path": "src/kida/__init__.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/__init__.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_check.py",
+      "symbol": "kida._diagnostic_adapters.convert_a11y_issue",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_check.py",
+      "symbol": "kida._diagnostic_adapters.convert_call_validation",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_check.py",
+      "symbol": "kida._diagnostic_adapters.convert_fragile_path_issue",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_check.py",
+      "symbol": "kida._diagnostic_adapters.convert_template_error",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_check.py",
+      "symbol": "kida._diagnostic_adapters.convert_template_warning",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_check.py",
+      "symbol": "kida._diagnostic_adapters.convert_type_issue",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_check.py",
+      "symbol": "kida._diagnostic_adapters.convert_type_mismatch",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_check.py",
+      "symbol": "kida.inspection._RootInventory",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_check.py",
+      "symbol": "kida.template.introspection._collect_def_metadata",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_cli/check.py",
+      "symbol": "kida._check.collect_check_diagnostics",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_cli/check.py",
+      "symbol": "kida._diagnostic_renderers.render_check_json",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_cli/check.py",
+      "symbol": "kida._diagnostic_renderers.render_check_sarif",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_cli/check.py",
+      "symbol": "kida._diagnostic_renderers.render_check_text",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_cli/check.py",
+      "symbol": "kida.inspection._collect_root_check_result",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_cli/components.py",
+      "symbol": "kida._diagnostic_renderers.diagnostic_to_dict",
+      "count": 1
+    },
+    {
+      "path": "src/kida/_diagnostic_renderers.py",
+      "symbol": "kida._check.CheckResult",
+      "count": 1
+    },
+    {
+      "path": "src/kida/analysis/shape_profiles.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/cli.py",
+      "symbol": "kida._cli.bootstrap.main",
+      "count": 1
+    },
+    {
+      "path": "src/kida/compiler/statements/i18n.py",
+      "symbol": "kida.environment.core._identity_gettext",
+      "count": 1
+    },
+    {
+      "path": "src/kida/coverage.py",
+      "symbol": "kida.render_context._coverage_data",
+      "count": 1
+    },
+    {
+      "path": "src/kida/diagnostics.py",
+      "symbol": "kida._check._exception_diagnostic",
+      "count": 1
+    },
+    {
+      "path": "src/kida/diagnostics.py",
+      "symbol": "kida._check.collect_check_diagnostics",
+      "count": 1
+    },
+    {
+      "path": "src/kida/diagnostics.py",
+      "symbol": "kida._check.collect_source_diagnostics",
+      "count": 1
+    },
+    {
+      "path": "src/kida/environment/filters/_terminal.py",
+      "symbol": "kida.utils.terminal_boxes._STYLES",
+      "count": 1
+    },
+    {
+      "path": "src/kida/environment/tests.py",
+      "symbol": "kida.template.helpers._Undefined",
+      "count": 1
+    },
+    {
+      "path": "src/kida/inspection.py",
+      "symbol": "kida._check._exception_diagnostic",
+      "count": 2
+    },
+    {
+      "path": "src/kida/inspection.py",
+      "symbol": "kida._check._exception_template_path",
+      "count": 2
+    },
+    {
+      "path": "src/kida/inspection.py",
+      "symbol": "kida._check._loader_ownership_diagnostic",
+      "count": 2
+    },
+    {
+      "path": "src/kida/inspection.py",
+      "symbol": "kida._check._with_inventory_metadata",
+      "count": 2
+    },
+    {
+      "path": "src/kida/inspection.py",
+      "symbol": "kida._check.collect_inventory_diagnostics",
+      "count": 1
+    },
+    {
+      "path": "src/kida/inspection.py",
+      "symbol": "kida.analysis.advice_context._context_key",
+      "count": 1
+    },
+    {
+      "path": "src/kida/inspection.py",
+      "symbol": "kida.analysis.advice_context._enrich_diagnostic",
+      "count": 1
+    },
+    {
+      "path": "src/kida/inspection.py",
+      "symbol": "kida.analysis.advice_context._transparent_spans",
+      "count": 1
+    },
+    {
+      "path": "src/kida/inspection.py",
+      "symbol": "kida.analysis.encapsulation_advice._OwnedTemplate",
+      "count": 1
+    },
+    {
+      "path": "src/kida/inspection.py",
+      "symbol": "kida.analysis.encapsulation_advice._advise_flattening",
+      "count": 1
+    },
+    {
+      "path": "src/kida/inspection.py",
+      "symbol": "kida.analysis.extraction_advice._advise_extraction_source",
+      "count": 1
+    },
+    {
+      "path": "src/kida/inspection.py",
+      "symbol": "kida.analysis.extraction_advice._parse",
+      "count": 1
+    },
+    {
+      "path": "src/kida/lexer.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/lexer.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/_protocols.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/_protocols.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/control_flow.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/control_flow.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/core.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/core.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/error_handling.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/error_handling.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/functions.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/functions.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/i18n.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/i18n.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/special_blocks.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/special_blocks.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/template_structure.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/template_structure.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/variables.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/blocks/variables.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/core.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/core.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/errors.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/expressions.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/expressions.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/statements.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/statements.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/tokens.py",
+      "symbol": "kida._types.Token",
+      "count": 1
+    },
+    {
+      "path": "src/kida/parser/tokens.py",
+      "symbol": "kida._types.TokenType",
+      "count": 1
+    },
+    {
+      "path": "src/kida/sandbox.py",
+      "symbol": "kida.template.helpers._MISS",
+      "count": 2
+    },
+    {
+      "path": "src/kida/template/core.py",
+      "symbol": "kida.render_context._make_render_context",
+      "count": 1
+    },
+    {
+      "path": "src/kida/template/helpers.py",
+      "symbol": "kida.utils.html._SPACELESS_RE",
+      "count": 1
+    }
+  ]
+}

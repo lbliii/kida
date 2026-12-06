@@ -94,5 +94,8 @@ benchmarks/output/
 # Generated audit reports
 reports/type-baseline.md
 
+# Optional Graphify source map. Rebuild with `make source-map` for the current HEAD.
+.kida-source-map/
+
 # AMP (collected agent output is ephemeral)
 .amp/collected/

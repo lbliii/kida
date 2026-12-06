@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security report
+    url: https://github.com/lbliii/kida/security/advisories/new
+    about: Report a sandbox, escaping, or trust-boundary issue privately.

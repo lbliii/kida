@@ -1,11 +1,14 @@
 # Pre-commit hooks for Kida
-# Install: pip install pre-commit && pre-commit install
+# Install: uv run pre-commit install
+# Also install the pre-push preflight: uv run pre-commit install --hook-type pre-push
 # Run manually: pre-commit run --all-files
 #
 # Note: Kida requires Python 3.14+ (uses t-string syntax from PEP 750)
 
 default_language_version:
   python: python3.14
+
+default_install_hook_types: [pre-commit, pre-push]
 
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -29,6 +32,26 @@ repos:
         entry: uv run ty check src/kida/ action_support/
         language: system
         types: [python]
+        pass_filenames: false
+      - id: runtime-imports
+        name: runtime import check
+        entry: uv run python scripts/check_runtime_imports.py
+        language: system
+        types: [python]
+        files: ^src/kida/
+        pass_filenames: false
+      - id: internal-imports
+        name: internal import ratchet
+        entry: uv run python scripts/check_internal_imports.py
+        language: system
+        types: [python]
+        files: ^src/kida/
+        pass_filenames: false
+      - id: preflight
+        name: preflight (fast whole-repo invariants)
+        entry: make preflight
+        language: system
+        stages: [pre-push]
         pass_filenames: false
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
