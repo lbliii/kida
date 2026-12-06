@@ -20,7 +20,7 @@ from kida.utils.ansi_width import (
     ansi_rjust,
     visible_len,
 )
-from kida.utils.terminal_boxes import _STYLES, BoxChars
+from kida.utils.terminal_boxes import STYLES, BoxChars
 from kida.utils.terminal_escape import Styled, ansi_sanitize
 
 # =============================================================================
@@ -643,8 +643,8 @@ def _highlight_yaml(text: str) -> list[str]:
 def _get_box(style: str, use_unicode: bool) -> BoxChars:
     """Resolve a box style name to a BoxChars instance."""
     if not use_unicode:
-        return _STYLES["ascii"]
-    return _STYLES.get(style, _STYLES["light"])
+        return STYLES["ascii"]
+    return STYLES.get(style, STYLES["light"])
 
 
 # =============================================================================

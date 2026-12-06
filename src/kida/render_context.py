@@ -585,3 +585,33 @@ def reset_render_context(token: Token[RenderContext | None]) -> None:
         token: Token returned from set_render_context()
     """
     _render_context.reset(token)
+
+
+def get_coverage_data() -> dict[str, set[int]] | None:
+    """Return the hit map installed by ``set_coverage_data``, or None.
+
+    ``CoverageCollector`` reads this from its ``RenderContext`` line hook.
+    Storage stays the private ContextVar ``_coverage_data``.
+    """
+    return _coverage_data.get(None)
+
+
+def set_coverage_data(
+    data: dict[str, set[int]],
+) -> Token[dict[str, set[int]] | None]:
+    """Install ``data`` as the coverage hit map for this context.
+
+    Returns the token ``reset_coverage_data`` uses to restore the previous map.
+    ``CoverageCollector.start`` is the caller; the ContextVar name and object
+    stay ``_coverage_data``.
+    """
+    return _coverage_data.set(data)
+
+
+def reset_coverage_data(token: Token[dict[str, set[int]] | None]) -> None:
+    """Restore the coverage hit map selected before ``set_coverage_data``.
+
+    Args:
+        token: Token returned from ``set_coverage_data``.
+    """
+    _coverage_data.reset(token)

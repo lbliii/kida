@@ -282,7 +282,7 @@ def _is_type_blocked(obj: object, policy: SandboxPolicy) -> bool:
 
 def _make_sandboxed_getattr(policy: SandboxPolicy):
     """Create a sandboxed version of safe_getattr."""
-    from kida.template.helpers import _MISS, UNDEFINED
+    from kida.template.helpers import MISSING, UNDEFINED
 
     def sandboxed_getattr(obj: object, name: str) -> object:
         if obj is None:
@@ -304,11 +304,11 @@ def _make_sandboxed_getattr(policy: SandboxPolicy):
         # Delegate to standard resolution, but with checks
         if type(obj) is dict:
             d = cast("dict[str, Any]", obj)
-            val = d.get(name, _MISS)
-            if val is not _MISS:
+            val = d.get(name, MISSING)
+            if val is not MISSING:
                 return "" if val is None else val
-            val = getattr(obj, name, _MISS)
-            if val is not _MISS:
+            val = getattr(obj, name, MISSING)
+            if val is not MISSING:
                 return "" if val is None else val
             return UNDEFINED
         if isinstance(obj, dict):
@@ -322,8 +322,8 @@ def _make_sandboxed_getattr(policy: SandboxPolicy):
                     return "" if val is None else val
                 except AttributeError:
                     return UNDEFINED
-        val = getattr(obj, name, _MISS)
-        if val is not _MISS:
+        val = getattr(obj, name, MISSING)
+        if val is not MISSING:
             return "" if val is None else val
         try:
             val = cast("Mapping[str, Any]", obj)[name]
@@ -336,7 +336,7 @@ def _make_sandboxed_getattr(policy: SandboxPolicy):
 
 def _make_sandboxed_getattr_none(policy: SandboxPolicy):
     """Create a sandboxed version of getattr_preserve_none."""
-    from kida.template.helpers import _MISS
+    from kida.template.helpers import MISSING
 
     def sandboxed_getattr_none(obj: object, name: str) -> object:
         if _is_attr_blocked(name, policy):
@@ -355,11 +355,11 @@ def _make_sandboxed_getattr_none(policy: SandboxPolicy):
             )
         if type(obj) is dict:
             d = cast("dict[str, Any]", obj)
-            val = d.get(name, _MISS)
-            if val is not _MISS:
+            val = d.get(name, MISSING)
+            if val is not MISSING:
                 return val
-            val = getattr(obj, name, _MISS)
-            if val is not _MISS:
+            val = getattr(obj, name, MISSING)
+            if val is not MISSING:
                 return val
             return None
         if isinstance(obj, dict):
@@ -371,8 +371,8 @@ def _make_sandboxed_getattr_none(policy: SandboxPolicy):
                     return getattr(obj, name)
                 except AttributeError:
                     return None
-        val = getattr(obj, name, _MISS)
-        if val is not _MISS:
+        val = getattr(obj, name, MISSING)
+        if val is not MISSING:
             return val
         try:
             return cast("Mapping[str, Any]", obj)[name]

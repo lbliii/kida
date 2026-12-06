@@ -87,16 +87,6 @@
       "count": 1
     },
     {
-      "path": "src/kida/compiler/statements/i18n.py",
-      "symbol": "kida.environment.core._identity_gettext",
-      "count": 1
-    },
-    {
-      "path": "src/kida/coverage.py",
-      "symbol": "kida.render_context._coverage_data",
-      "count": 1
-    },
-    {
       "path": "src/kida/diagnostics.py",
       "symbol": "kida._check._exception_diagnostic",
       "count": 1
@@ -109,16 +99,6 @@
     {
       "path": "src/kida/diagnostics.py",
       "symbol": "kida._check.collect_source_diagnostics",
-      "count": 1
-    },
-    {
-      "path": "src/kida/environment/filters/_terminal.py",
-      "symbol": "kida.utils.terminal_boxes._STYLES",
-      "count": 1
-    },
-    {
-      "path": "src/kida/environment/tests.py",
-      "symbol": "kida.template.helpers._Undefined",
       "count": 1
     },
     {
@@ -182,18 +162,8 @@
       "count": 1
     },
     {
-      "path": "src/kida/sandbox.py",
-      "symbol": "kida.template.helpers._MISS",
-      "count": 2
-    },
-    {
       "path": "src/kida/template/core.py",
       "symbol": "kida.render_context._make_render_context",
-      "count": 1
-    },
-    {
-      "path": "src/kida/template/helpers.py",
-      "symbol": "kida.utils.html._SPACELESS_RE",
       "count": 1
     }
   ]

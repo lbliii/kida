@@ -33,7 +33,12 @@ from io import StringIO
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from kida.render_context import RenderContext, _coverage_data
+from kida.render_context import (
+    RenderContext,
+    get_coverage_data,
+    reset_coverage_data,
+    set_coverage_data,
+)
 
 if TYPE_CHECKING:
     from contextvars import Token
@@ -74,7 +79,7 @@ def _coverage_setattr(self: RenderContext, name: str, value: object) -> None:
     """Patched __setattr__ that records line hits for coverage."""
     object.__setattr__(self, name, value)
     if name == "line" and value is not None:
-        cov = _coverage_data.get(None)
+        cov = get_coverage_data()
         if (
             cov is not None
             and self.template_name
@@ -101,7 +106,7 @@ class CoverageCollector:
         """Start collecting coverage data."""
         if self._token is not None:
             return
-        self._token = _coverage_data.set(self._data)
+        self._token = set_coverage_data(self._data)
         with _patch_lock:
             CoverageCollector._active_count += 1
             if CoverageCollector._active_count == 1:
@@ -110,7 +115,7 @@ class CoverageCollector:
     def stop(self) -> None:
         """Stop collecting coverage data."""
         if self._token is not None:
-            _coverage_data.reset(self._token)
+            reset_coverage_data(self._token)
             self._token = None
             with _patch_lock:
                 CoverageCollector._active_count -= 1

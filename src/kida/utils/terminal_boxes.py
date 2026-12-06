@@ -1,7 +1,8 @@
 """Box-drawing character sets for Kida terminal templates.
 
-Provides ``BoxChars`` (a frozen dataclass of box-drawing characters) and
-``BoxSet`` (a proxy that selects a style by name from templates).
+Provides ``BoxChars`` (a frozen dataclass of box-drawing characters),
+``BoxSet`` (a proxy that selects a style by name from templates), and
+``STYLES`` (a read-only view of the built-in table).
 
 Usage in templates::
 
@@ -15,7 +16,11 @@ Thread-Safety:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import final
+from types import MappingProxyType
+from typing import TYPE_CHECKING, final
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 # =============================================================================
 # BoxChars Dataclass
@@ -119,6 +124,10 @@ _STYLES: dict[str, BoxChars] = {
     ),
 }
 
+# Read-only public view. ``_STYLES`` stays the dict so existing importers
+# keep that object; lookups through either name return the same ``BoxChars``.
+STYLES: Mapping[str, BoxChars] = MappingProxyType(_STYLES)
+
 
 # =============================================================================
 # BoxSet Proxy
@@ -150,12 +159,12 @@ class BoxSet:
         object.__setattr__(self, "_unicode", unicode)
 
     def __getattr__(self, name: str) -> BoxChars:
-        if name not in _STYLES:
-            available = ", ".join(sorted(_STYLES))
+        if name not in STYLES:
+            available = ", ".join(sorted(STYLES))
             raise AttributeError(f"Unknown box style {name!r}; available styles: {available}")
         if not self._unicode:
-            return _STYLES["ascii"]
-        return _STYLES[name]
+            return STYLES["ascii"]
+        return STYLES[name]
 
     def __repr__(self) -> str:
         return f"BoxSet(unicode={self._unicode})"
@@ -166,6 +175,7 @@ class BoxSet:
 # =============================================================================
 
 __all__ = [
+    "STYLES",
     "BoxChars",
     "BoxSet",
 ]

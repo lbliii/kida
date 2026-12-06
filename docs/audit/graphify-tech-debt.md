@@ -32,7 +32,7 @@ There is no module-level or package-level import cycle in `src/kida`.
 | 2 | Private token vocabulary in `kida._types` | High | Medium | Done. `Token` and `TokenType` live in `kida.tokens`; `kida._types` re-exports them |
 | 3 | Diagnostics and inspection call private `_check` and analysis helpers | Medium | Medium | Give `kida.diagnostics` the public collection it already wraps |
 | 4 | Fixed. `import kida.diagnostics` no longer constructs `Environment` | Medium | Low | Guarded by `tests/test_diagnostics_import_boundary.py` |
-| 5 | Cross-package sentinels and regexes | Medium | Low | Replace four private imports with public helpers |
+| 5 | Cross-package sentinels and regexes | Medium | Low | Done for six symbols; `_make_render_context` remains |
 | 6 | `Loader`, `Filter`, and `Test` are unchecked protocols | Medium | Medium | Fixed: registration checks the call shape |
 | 7 | CLI used `argparse._SubParsersAction` | Low | Low | **Resolved.** Commands are configured on the public `ArgumentParser` returned by `add_parser` |
 
@@ -163,24 +163,44 @@ replacement proof: uv run pytest tests/test_diagnostics_import_boundary.py tests
 affected contracts: none.
 ```
 
-## 5. Four private cross-package values are doing public jobs
+## 5. Cross-package sentinels and helpers
 
-These baseline rows are small and user-visible in behavior only if a move
-changes identity or matching:
+Status: done for the six symbols below. `_make_render_context` remains a
+private import from `src/kida/template/core.py` into `kida.render_context`.
+The template steward owns both files, and this pass did not move that
+constructor.
 
-| Site | Private name | Why it leaks |
+Each symbol keeps its original object. Cross-package callers use a public
+name in the owning module. The underscore name stays importable and is that
+same object, so `isinstance`, `is`, and ContextVar identity do not change.
+
+| Former private import | Sanctioned home | Why this shape |
 | --- | --- | --- |
-| `src/kida/environment/tests.py` | `kida.template.helpers._Undefined` | `defined` / `undefined` tests depend on a private sentinel |
-| `src/kida/sandbox.py` | `kida.template.helpers._MISS` | The sandbox looks for a private missing-value marker. The baseline count is 2 |
-| `src/kida/coverage.py` | `kida.render_context._coverage_data` | Coverage reaches into render-context storage and patches `_active_count` |
-| `src/kida/template/core.py` | `kida.render_context._make_render_context` | Template execution constructs a private context. The template steward owns both files; the package split still makes the helper private |
-| `src/kida/environment/filters/_terminal.py` | `kida.utils.terminal_boxes._STYLES` | Terminal filters use a private style table |
-| `src/kida/template/helpers.py` | `kida.utils.html._SPACELESS_RE` | Whitespace stripping depends on a private regular expression |
-| `src/kida/compiler/statements/i18n.py` | `kida.environment.core._identity_gettext` | The compiler calls a private environment helper |
+| `kida.template.helpers._Undefined` | `Undefined` in `kida.template.helpers` | Alias of the class. `__name__` stays `_Undefined`, so exception text is unchanged. `defined` / `undefined` import `Undefined`. |
+| `kida.template.helpers._MISS` | `MISSING` in `kida.template.helpers` | Alias of the miss sentinel. Sandbox lookups use `is MISSING`, the same object helper lookups use. |
+| `kida.render_context._coverage_data` | `get_coverage_data`, `set_coverage_data`, `reset_coverage_data` | The ContextVar stays private. The accessors call `.get(None)`, `.set`, and `.reset` on that same variable. |
+| `kida.utils.terminal_boxes._STYLES` | `STYLES` in `kida.utils.terminal_boxes` | `MappingProxyType` over the private dict. Lookups return the same `BoxChars`. `_STYLES` remains the dict. |
+| `kida.utils.html._SPACELESS_RE` | `kida.utils.html.spaceless` | The template helper calls the existing public function, which already applies this regex and `strip`. The regex stays private. |
+| `kida.environment.core._identity_gettext` | `identity_gettext` in `kida.environment.core` | Alias of the same function, so `Environment._gettext is identity_gettext` and `{% trans %}` folding stay valid. `__name__` stays `_identity_gettext`. |
 
-Give each a public function or constant in the owning package, then delete the
-baseline row. The ratchet fails until that row is removed, which is the
-intended cleanup signal.
+Baseline rows removed:
+
+- `src/kida/compiler/statements/i18n.py` → `kida.environment.core._identity_gettext`
+- `src/kida/coverage.py` → `kida.render_context._coverage_data`
+- `src/kida/environment/filters/_terminal.py` → `kida.utils.terminal_boxes._STYLES`
+- `src/kida/environment/tests.py` → `kida.template.helpers._Undefined`
+- `src/kida/sandbox.py` → `kida.template.helpers._MISS`
+- `src/kida/template/helpers.py` → `kida.utils.html._SPACELESS_RE`
+
+```text
+No downstream pilot: no downstream-observable contract changed;
+replacement proof: uv run pytest tests/test_cross_package_sentinels.py tests/unit/test_environment_tests.py tests/test_i18n.py tests/test_i18n_extraction.py tests/test_internal_imports.py -q;
+affected contracts: none.
+```
+
+Render output, diagnostics, and the private names' object identity are unchanged.
+No site, example, schema, or benchmark change: `{% spaceless %}` still calls the
+same substitution, and the coverage accessors run only while a collector is active.
 
 ## 6. Protocols describe the extension points and nothing checks them
 

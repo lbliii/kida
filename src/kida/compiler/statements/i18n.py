@@ -60,9 +60,9 @@ class I18nStatementMixin:
         # Optimization: constant trans blocks bypass gettext entirely,
         # but only when identity gettext is installed (no real translations).
         if self._env.optimize_translations and not node.variables and node.plural is None:
-            from kida.environment.core import _identity_gettext
+            from kida.environment.core import identity_gettext
 
-            if self._env._gettext is _identity_gettext:
+            if self._env._gettext is identity_gettext:
                 # Preserve escaping semantics: wrap in _escape() like the
                 # normal no-variable path does.
                 result = ast.Call(
