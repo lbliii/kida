@@ -236,3 +236,31 @@ class TestEdgeCases:
                 environment=Environment.LOCAL,
             )
             assert result >= 2  # min_workers is 2
+
+
+def test_small_template_weight_stays_average() -> None:
+    """A short retained source does not change the average weight."""
+    from kida import Environment as KidaEnvironment
+    from kida.utils.workers import estimate_template_weight
+
+    template = KidaEnvironment().from_string("Hello {{ name }}")
+    assert estimate_template_weight(template) == 1.0
+
+
+def test_large_template_applies_documented_source_size_factor() -> None:
+    """Source size adds 0.5 per 5KB above 5KB once Template.source exists."""
+    from kida import Environment as KidaEnvironment
+    from kida.utils.workers import estimate_template_weight
+
+    template = KidaEnvironment().from_string("x" * 6000)
+    assert estimate_template_weight(template) == pytest.approx(1.1)
+
+
+def test_missing_retained_source_adds_no_weight() -> None:
+    """A template with no retained source still estimates as average."""
+    from kida import Environment as KidaEnvironment
+    from kida.utils.workers import estimate_template_weight
+
+    template = KidaEnvironment().from_string("Hello")
+    template._source = None
+    assert estimate_template_weight(template) == 1.0

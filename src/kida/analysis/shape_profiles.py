@@ -430,8 +430,8 @@ def profile_template(template: CompiledTemplate) -> ShapeProfileReport:
     if not isinstance(template, CompiledTemplate):
         raise TypeError("template must be a kida.Template")
     name = template.name or "<string>"
-    source = template._source
-    environment = template._env_ref()
+    source = template.source
+    environment = template.environment
     if source is None or environment is None:
         return ShapeProfileReport(template_name=name, profiles=(), partial=True)
     return profile_source(source, name=name, environment=environment)

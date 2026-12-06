@@ -187,7 +187,7 @@ def recompile_blocks(
         module = pyast.Module(body=module_body, type_ignores=[])
         pyast.fix_missing_locations(module)
 
-        code = compile(module, template._filename or "<template>", "exec")
+        code = compile(module, template.filename or "<template>", "exec")
 
         # Execute in the template's existing namespace so block functions
         # can access all helpers (_escape, _lookup, etc.)

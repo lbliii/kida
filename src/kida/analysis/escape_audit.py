@@ -59,7 +59,7 @@ def audit_escaping(
     escaped output sites, unescaped output sites, ``| safe`` uses and review
     reasons, plus filters that intentionally return trusted markup.
     """
-    ast = getattr(template_or_ast, "_optimized_ast", template_or_ast)
+    ast = getattr(template_or_ast, "optimized_ast", template_or_ast)
     if ast is None:
         return []
     template_name = getattr(template_or_ast, "name", None)

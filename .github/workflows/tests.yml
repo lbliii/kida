@@ -229,6 +229,10 @@ jobs:
         run: |
           uv run python scripts/check_internal_imports.py
 
+      - name: Check Template privacy
+        run: |
+          uv run python scripts/check_template_privacy.py
+
   release-collector:
     name: Release Collector Integration
     if: github.event_name == 'pull_request'

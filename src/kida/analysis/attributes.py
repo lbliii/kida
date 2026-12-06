@@ -64,7 +64,7 @@ def extract_literal_attributes(
     inferred. This helper intentionally reports only facts visible in raw
     template text so framework adapters can layer their own semantics on top.
     """
-    ast = getattr(template_or_ast, "_optimized_ast", template_or_ast)
+    ast = getattr(template_or_ast, "optimized_ast", template_or_ast)
     if ast is None:
         return []
     template_name = getattr(template_or_ast, "name", None)

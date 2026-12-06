@@ -41,7 +41,7 @@ Kida’s installed package has an empty runtime dependency list, and one package
 make preflight
 ```
 
-`make preflight` is the cheap gate. It runs Ruff, both import checks, and `ty`. It does not run the full suite. The same two import checks run in pre-commit and in the lint CI job, which starts beside the test job rather than after it. Install the pre-push hook with `uv run pre-commit install --hook-type pre-push` so `make preflight` also runs before a push.
+`make preflight` is the cheap gate. It runs Ruff, both import checks, the Template privacy check, and `ty`. It does not run the full suite. The same checks run in pre-commit and in the lint CI job, which starts beside the test job rather than after it. Install the pre-push hook with `uv run pre-commit install --hook-type pre-push` so `make preflight` also runs before a push.
 
 `make check-runtime-imports` reads production Python under `src/kida` and rejects a third-party import. Flask, Starlette, and Django may be imported only inside a function under `src/kida/contrib`. `wcwidth` may be imported only inside a function and an `ImportError` handler. A literal `importlib.import_module` of a standard-library or `kida` module is allowed. A dynamic import must be a lookup in a literal map of those modules, as the CLI command table is.
 
@@ -60,7 +60,9 @@ uv run python scripts/source_map.py neighbors src/kida/template/core.py --symbol
 
 The graph can point at a suspicious edge. It can also miss a runtime dispatch or a private attribute reached through an object. A public-looking module can still be outside the supported API. Follow the import to the render the caller actually performs, then replay `import kida` in a fresh interpreter when the question is what startup loads. [Basic-render import boundary](audit/basic-render-import-boundary.md)
 
-Private attribute reads, such as `template._optimized_ast`, do not appear in either import check. Those crossings are recorded in the [tech-debt report](audit/graphify-tech-debt.md). The internal-import ratchet stops a new private import. It does not by itself stop a new attribute read.
+`make check-template-privacy` rejects a new private attribute read or write on `Template` from outside `kida.template`. Names only Template stores, such as `_optimized_ast`, are flagged on any receiver. Names shared with other classes, such as `_source` and `_filename`, are flagged when the receiver looks like a template (`template`, `tpl`, `included`, or a name containing `template`). A non-literal `getattr` on that kind of receiver is recorded as `Template.<dynamic>`. The template package is the owner and is not flagged. The remaining mutations are frozen in [scripts/template_privacy_baseline.json](../scripts/template_privacy_baseline.json): the environment assigns compile warnings, and block recompile updates the compiled namespace. A new site fails. A site that disappears fails until that row is removed. Tests live in [tests/test_template_privacy.py](../tests/test_template_privacy.py).
+
+Private attribute reads on objects other than `Template` still do not appear in these gates. Those crossings stay in the [tech-debt report](audit/graphify-tech-debt.md).
 
 ## Close the review
 

@@ -745,8 +745,8 @@ def advise_extraction_template(template: CompiledTemplate) -> DiagnosticReport:
     """Return extraction candidates from a compiled template's retained source."""
     if not isinstance(template, CompiledTemplate):
         raise TypeError("template must be a kida.Template")
-    source = template._source
-    environment = template._env_ref()
+    source = template.source
+    environment = template.environment
     if source is None or environment is None:
         return DiagnosticReport(diagnostics=(), partial=True)
     return advise_extraction_source(

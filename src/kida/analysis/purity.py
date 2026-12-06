@@ -538,14 +538,11 @@ class PurityAnalyzer:
             if included_template is None:
                 return "unknown"
 
-            # Get AST from included template
-            if (
-                not hasattr(included_template, "_optimized_ast")
-                or included_template._optimized_ast is None
-            ):
+            # Real templates expose the retained tree. Objects without it,
+            # including a preserved-AST miss, cannot be analyzed.
+            included_ast = getattr(included_template, "optimized_ast", None)
+            if included_ast is None:
                 return "unknown"
-
-            included_ast = included_template._optimized_ast
 
             # Analyze included template's body
             visited_templates.add(template_name)

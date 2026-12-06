@@ -1173,9 +1173,9 @@ class Environment:
             if cached_mtime is not None:
                 # Resolve filename from cached template
                 cached_template = self._cache.get(name)
-                if cached_template is not None and cached_template._filename is not None:
+                if cached_template is not None and cached_template.filename is not None:
                     try:
-                        current_mtime = Path(cached_template._filename).stat().st_mtime_ns
+                        current_mtime = Path(cached_template.filename).stat().st_mtime_ns
                         if current_mtime == cached_mtime:
                             return False  # mtime unchanged → not stale
                     except OSError as exc:
@@ -1183,7 +1183,7 @@ class Environment:
                         # correctness by falling through to the source hash.
                         logger.debug(
                             "Template mtime unavailable for %s; falling back to source hash: %s",
-                            cached_template._filename,
+                            cached_template.filename,
                             exc,
                         )
 

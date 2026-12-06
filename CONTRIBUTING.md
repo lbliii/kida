@@ -28,9 +28,12 @@ The package itself must remain dependency-free: `dependencies = []` in
 `pyproject.toml` is a public contract. Optional integrations and performance
 helpers belong in optional extras or development groups, not the runtime
 dependency list. `make preflight` runs the cheap gates before the full suite:
-Ruff, `ty`, `make check-runtime-imports`, and `make check-internal-imports`.
+Ruff, `ty`, `make check-runtime-imports`, `make check-internal-imports`, and
+`make check-template-privacy`.
 The runtime check rejects a third-party import under `src/kida`. The internal
-check rejects a new cross-package private import. The contributor factory in
+check rejects a new cross-package private import. The Template privacy check
+rejects a new private attribute access on `Template` from outside
+`kida.template`. The contributor factory in
 `docs/contributor-factory.md` describes how to pick a render entry point, pair
 a passing and failing case, and review that boundary.
 
@@ -117,9 +120,10 @@ change:
 | `make lint` | Repository-wide Ruff lint |
 | `make format-check` | Verify Ruff formatting |
 | `make ty` | Type-check `src/kida/` and `action_support/` |
-| `make preflight` | Ruff, ty, and both import gates, without the full suite |
+| `make preflight` | Ruff, ty, both import gates, and the Template privacy gate, without the full suite |
 | `make check-runtime-imports` | Reject third-party imports in `src/kida` |
 | `make check-internal-imports` | Reject new cross-package private imports |
+| `make check-template-privacy` | Reject new private attribute access on `Template` |
 | `make source-map` | Build the optional Graphify index of committed source |
 | `make test-thread` | Free-threaded stress tests under `PYTHON_GIL=0` |
 | `make test-safety` | Focused render, sandbox, cache, and concurrency safety tests |

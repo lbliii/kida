@@ -562,8 +562,18 @@ template.is_cacheable()       # True only if all blocks cacheable
 |----------|------|-------------|
 | `name` | `str \| None` | Template name |
 | `filename` | `str \| None` | Source filename |
+| `source` | `str \| None` | Retained template source, or None when it was not stored |
+| `optimized_ast` | tree or None | Compiler tree kept for inspection when `preserve_ast` is true. Rendering does not read it |
+| `environment` | `Environment \| None` | Compiling environment, or None if that environment was collected |
 | `is_async` | `bool` | `True` if template uses `{% async for %}` or `{{ await }}` |
 | `warnings` | `list[TemplateWarning]` | Compile-time warnings (precedence, coercion, migration) |
+
+`source` is the text retained for diagnostics. `optimized_ast` is the
+compiler's preserved tree. Use it when a check needs facts
+`template_metadata()` does not summarize, such as call sites and block
+ancestry. It is an inspection hook, not a second metadata schema.
+`environment` does not raise when the compiling environment has been
+collected. Reading these properties does not change rendering.
 
 > **Note**: Calling `render()` or `render_stream()` on a template where `is_async` is `True` raises `TemplateRuntimeError`. Use `render_stream_async()` instead.
 

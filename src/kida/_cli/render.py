@@ -59,7 +59,7 @@ def render_explanation(env: Environment, template: object) -> str:
     except ImportError:
         lines.append("  [off] free-threading (detection unavailable)")
 
-    optimized_ast = getattr(template, "_optimized_ast", None)
+    optimized_ast = getattr(template, "optimized_ast", None)
     if optimized_ast is not None:
         from kida.nodes import ListComp
 

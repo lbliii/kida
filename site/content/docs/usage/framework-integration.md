@@ -248,6 +248,7 @@ and collapse generated Python traceback frames by default.
 - **Layout composition** — `render_with_blocks()` for programmatic layout assembly
 - **Streaming** — `render_stream()`, `render_stream_async()` for chunked HTTP
 - **Introspection** — `template_metadata()` for composition planning, `validate_block_exists()` before `render_block`
+- **Retained tree** — `template.optimized_ast` when a check needs the compiler's tree. `template_metadata()` stays the stable summary. Adapters that still read `_optimized_ast` keep working
 - **Literal block modifiers** — `BlockMetadata.modifiers` for framework-owned enhancement, fallback, and transport declarations
 - **Adapter** — `KidaAdapter` implements Chirp's `TemplateAdapter` interface
 
