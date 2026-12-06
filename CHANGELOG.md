@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Streaming a `{% call %}` / `{% slot %}` component, including one imported
+  from another template, now matches `render()` on `render_stream()`,
+  `render_stream_async()`, and `render_block_stream_async()`. Slot callbacks
+  stay string builders when the surrounding template is lowered to a
+  generator. (#305)
+
 ### Changed
 
 - `FileSystemLoader.list_templates()` now includes `.kida` files alongside

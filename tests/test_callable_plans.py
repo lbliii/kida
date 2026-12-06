@@ -218,24 +218,26 @@ def test_region_signature_plan_preserves_generated_python_ast() -> None:
 
 
 def test_scoped_call_slot_plans_preserve_generated_python_ast() -> None:
-    assert _generated_ast_hash("scoped_call_slot", SCOPED_CALL_SLOT_SOURCE) == "81877fce9690daf9"
+    # Stream lowering keeps the slot callback on ``_append`` and yields the call.
+    assert _generated_ast_hash("scoped_call_slot", SCOPED_CALL_SLOT_SOURCE) == "f7d1f593fcdef1ee"
     assert (
         _generated_ast_hash(
             "scoped_call_slot",
             SCOPED_CALL_SLOT_SOURCE,
             include_attributes=True,
         )
-        == "a87738b271750427"
+        == "165b0fd2058372f7"
     )
 
 
 def test_nested_call_slot_plans_preserve_generated_python_ast() -> None:
-    assert _generated_ast_hash("nested_call_slot", NESTED_CALL_SLOT_SOURCE) == "7794e434b2ae552f"
+    # Stream lowering keeps the slot callback on ``_append`` and yields the call.
+    assert _generated_ast_hash("nested_call_slot", NESTED_CALL_SLOT_SOURCE) == "c5bdfdcaac22aff7"
     assert (
         _generated_ast_hash(
             "nested_call_slot",
             NESTED_CALL_SLOT_SOURCE,
             include_attributes=True,
         )
-        == "02121ac06a6b375a"
+        == "522923557ec0193c"
     )

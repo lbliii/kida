@@ -423,6 +423,159 @@ CORPUS: list[ParityCase] = [
         "page",
         "gate",
     ),
+    # Imported call/slot components. Streaming must not turn the slot callback
+    # into a generator (#305).
+    _mk(
+        "33.import.call_slot.block.d0",
+        {
+            "components": "{% def wrap(value) %}<b>{{ value }}:{% slot %}</b>{% end %}",
+            "page": (
+                '{% from "components" import wrap %}'
+                '{% block content %}{% call wrap("imported") %}slot{% end %}{% endblock %}'
+            ),
+        },
+        "page",
+        "content",
+    ),
+    _mk(
+        "34.import.named_slot.block.d0",
+        {
+            "components": "{% def wrap(value) %}<b>{{ value }}:{% slot header %}</b>{% end %}",
+            "page": (
+                '{% from "components" import wrap %}'
+                "{% block content %}"
+                '{% call wrap("imported") %}{% slot header %}slot{% end %}{% end %}'
+                "{% endblock %}"
+            ),
+        },
+        "page",
+        "content",
+    ),
+    _mk(
+        "35.import.nested_call.block.d0",
+        {
+            "components": (
+                "{% def outer() %}<div>{% slot %}</div>{% end %}"
+                "{% def inner() %}<b>{% slot %}</b>{% end %}"
+            ),
+            "page": (
+                '{% from "components" import outer, inner %}'
+                "{% block content %}"
+                "{% call outer() %}{% call inner() %}slot{% end %}{% end %}"
+                "{% endblock %}"
+            ),
+        },
+        "page",
+        "content",
+    ),
+    _mk(
+        "36.import.yield_slot.block.d0",
+        {
+            "components": (
+                "{% def inner() %}<i>{% slot %}</i>{% end %}"
+                "{% def wrap(value) %}"
+                "<b>{{ value }}:{% call inner() %}{% yield %}{% end %}</b>"
+                "{% end %}"
+            ),
+            "page": (
+                '{% from "components" import wrap %}'
+                '{% block content %}{% call wrap("imported") %}slot{% end %}{% endblock %}'
+            ),
+        },
+        "page",
+        "content",
+    ),
+    _mk(
+        "37.import.call_slot.root.d0",
+        {
+            "components": "{% def wrap(value) %}<b>{{ value }}:{% slot %}</b>{% end %}",
+            "page": ('{% from "components" import wrap %}{% call wrap("imported") %}slot{% end %}'),
+        },
+        "page",
+        None,
+    ),
+    _mk(
+        "38.import.call_slot.direct_region.d0",
+        {
+            "components": "{% def wrap(value) %}<b>{{ value }}:{% slot %}</b>{% end %}",
+            "page": (
+                '{% from "components" import wrap %}'
+                "{% region sidebar() %}side{% end %}"
+                '{% block content %}{% call wrap("imported") %}slot{% end %}{% endblock %}'
+            ),
+        },
+        "page",
+        "content",
+    ),
+    _mk(
+        "39.import.scoped_slot.block.d0",
+        {
+            "components": (
+                "{% def items(rows) %}"
+                "{% for row in rows %}{% slot cell let:row=row %}{% end %}{% end %}"
+                "{% end %}"
+            ),
+            "page": (
+                '{% from "components" import items %}'
+                "{% block content %}"
+                "{% call items(rows) %}{% slot cell let:row %}[{{ row }}]{% end %}{% end %}"
+                "{% endblock %}"
+            ),
+        },
+        "page",
+        "content",
+        {"rows": ["a", "b"]},
+    ),
+    _mk(
+        "40.local.call_slot.block.d0",
+        {
+            "page": (
+                "{% def wrap(value) %}<b>{{ value }}:{% slot %}</b>{% end %}"
+                '{% block content %}{% call wrap("local") %}slot{% end %}{% endblock %}'
+            )
+        },
+        "page",
+        "content",
+    ),
+    _mk(
+        "41.import.empty_slot.block.d0",
+        {
+            "components": "{% def wrap(value) %}<b>{{ value }}:{% slot %}</b>{% end %}",
+            "page": (
+                '{% from "components" import wrap %}'
+                '{% block content %}{% call wrap("imported") %}{% end %}{% endblock %}'
+            ),
+        },
+        "page",
+        "content",
+    ),
+    _mk(
+        "42.import.call_slot.extends.d1",
+        {
+            "components": "{% def wrap(value) %}<b>{{ value }}:{% slot %}</b>{% end %}",
+            "base": "{% block content %}{% endblock %}",
+            "page": (
+                '{% extends "base" %}'
+                '{% from "components" import wrap %}'
+                '{% block content %}{% call wrap("imported") %}slot{% end %}{% endblock %}'
+            ),
+        },
+        "page",
+        "content",
+    ),
+    _mk(
+        "43.import.call_slot.cache.d0",
+        {
+            "page": (
+                "{% def wrap(value) %}<b>{{ value }}:{% slot %}</b>{% end %}"
+                "{% block content %}"
+                '{% cache "k" %}{% call wrap("imported") %}slot{% end %}{% end %}'
+                "{% endblock %}"
+            )
+        },
+        "page",
+        "content",
+    ),
 ]
 
 
@@ -491,6 +644,87 @@ class TestBlockRenderParity:
         assert async_stream == expected, (
             f"render_block_stream_async diverges from render_block for {case.name}"
         )
+
+
+_IMPORTED_CALL_SLOT = {
+    "components": "{% def wrap(value) %}<b>{{ value }}:{% slot %}</b>{% end %}",
+    "page": (
+        '{% from "components" import wrap %}'
+        '{% block content %}{% call wrap("imported") %}slot{% end %}{% endblock %}'
+    ),
+}
+
+
+class TestImportedCallSlotStreaming:
+    """The #305 generator leak is absent on every streaming surface."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "autoescape",
+        [True, "terminal", "markdown"],
+        ids=["html", "terminal", "markdown"],
+    )
+    async def test_imported_slot_matches_render_on_each_autoescape(
+        self, autoescape: bool | str
+    ) -> None:
+        env = Environment(
+            loader=DictLoader(_IMPORTED_CALL_SLOT),
+            autoescape=autoescape,
+            terminal_color="none",
+        )
+        template = env.get_template("page")
+
+        expected = template.render()
+        assert "imported" in expected
+        assert "slot" in expected
+        sync_chunks = list(template.render_stream())
+        async_chunks = [chunk async for chunk in template.render_stream_async()]
+        block_chunks = [chunk async for chunk in template.render_block_stream_async("content")]
+
+        assert all(isinstance(chunk, str) for chunk in sync_chunks)
+        assert all(isinstance(chunk, str) for chunk in async_chunks)
+        assert all(isinstance(chunk, str) for chunk in block_chunks)
+        assert "".join(sync_chunks) == expected
+        assert "".join(async_chunks) == expected
+        assert "".join(block_chunks) == template.render_block("content")
+        if autoescape is True:
+            assert expected == "<b>imported:slot</b>"
+            assert "".join(block_chunks) == expected
+
+    @pytest.mark.asyncio
+    async def test_async_template_streams_imported_slot(self) -> None:
+        """A template with async syntax uses direct streaming compilation."""
+
+        async def letters():
+            yield "a"
+            yield "b"
+
+        env = Environment(
+            loader=DictLoader(
+                {
+                    "components": "{% def wrap(value) %}<b>{{ value }}:{% slot %}</b>{% end %}",
+                    "page": (
+                        '{% from "components" import wrap %}'
+                        "{% block content %}"
+                        '{% call wrap("imported") %}slot{% end %}'
+                        "{% async for item in items %}{{ item }}{% end %}"
+                        "{% endblock %}"
+                    ),
+                }
+            )
+        )
+        template = env.get_template("page")
+        expected = "<b>imported:slot</b>ab"
+
+        full = "".join([chunk async for chunk in template.render_stream_async(items=letters())])
+        block = "".join(
+            [
+                chunk
+                async for chunk in template.render_block_stream_async("content", items=letters())
+            ]
+        )
+        assert full == expected
+        assert block == expected
 
 
 # ─────────────────────────────────────────────────────────────────────────────

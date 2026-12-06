@@ -50,6 +50,7 @@ class FunctionCompilationMixin:
 
         # From Compiler core
         def _compile_node(self, node: Node) -> list[ast.stmt]: ...
+        def _emit_output(self, value_expr: ast.expr) -> ast.stmt: ...
         def _lowering_mode(
             self,
             *,
@@ -521,10 +522,13 @@ class FunctionCompilationMixin:
 
         # Slot bodies run after scoped bindings are pushed, so they must resolve
         # names through _lookup_scope rather than captured CSE locals.
+        # The callback always returns Markup from its own buffer. Compiling it
+        # while the caller is streaming would yield from the callback and hand
+        # the component a generator.
         saved_cached_vars = self._cached_vars
         self._cached_vars = set()
         try:
-            with self._lowering_mode(async_mode=False):
+            with self._lowering_mode(streaming=False, async_mode=False):
                 for child in slot.body:
                     caller_body.extend(self._compile_node(child))
         finally:
@@ -859,17 +863,9 @@ class FunctionCompilationMixin:
 
         stmts.extend(self._make_call_wrapper_scaffold(plan))
         call_expr = self._compile_call_with_caller(plan.call)
-
-        # _append(result)
-        stmts.append(
-            ast.Expr(
-                value=ast.Call(
-                    func=ast.Name(id="_append", ctx=ast.Load()),
-                    args=[call_expr],
-                    keywords=[],
-                ),
-            )
-        )
+        # The callback returns one string. Sync callers append it; streaming
+        # callers yield it. A streaming function has no ``_append`` binding.
+        stmts.append(self._emit_output(call_expr))
 
         return stmts
 
