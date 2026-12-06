@@ -30,7 +30,7 @@ There is no module-level or package-level import cycle in `src/kida`.
 | 1 | Analysis and `kida check` read `Template._optimized_ast` | High | Medium | Publish the facts Chirp already reconstructs |
 | 2 | Private token vocabulary in `kida._types` | High | Medium | Move `Token` and `TokenType` to a public module |
 | 3 | Diagnostics and inspection call private `_check` and analysis helpers | Medium | Medium | Give `kida.diagnostics` the public collection it already wraps |
-| 4 | `import kida.diagnostics` constructs `Environment` | Medium | Low | Import `Environment` inside `diagnose_source` |
+| 4 | Fixed. `import kida.diagnostics` no longer constructs `Environment` | Medium | Low | Guarded by `tests/test_diagnostics_import_boundary.py` |
 | 5 | Cross-package sentinels and regexes | Medium | Low | Replace four private imports with public helpers |
 | 6 | `Loader`, `Filter`, and `Test` are unchecked protocols | Medium | Medium | Check registration against the protocol |
 | 7 | CLI uses `argparse._SubParsersAction` | Low | Low | Subclass the public parser action |
@@ -79,19 +79,34 @@ and stop exporting the underscore helpers to the other packages.
 
 ## 4. Diagnosing one string imports the renderer
 
-`src/kida/diagnostics.py` imports `Environment` at module level and uses it
-for an `isinstance` check inside `diagnose_source`. That pulls environment,
-filters, the lexer, and the template package into `import kida.diagnostics`.
-The check can import `Environment` inside the function that needs it, or
-accept any object that provides the lexer and loader facts the docstring
-already names.
+Status: fixed.
 
-`import kida` itself still names 42 modules at module level, including
-environment, the lexer, the template package, and `kida.sandbox`. The earlier
-runtime measurement is in
-[basic-render-import-boundary.md](basic-render-import-boundary.md). This scan
-did not find a cycle. It did find that the diagnostics import adds another
-way to pay that cost before a template is parsed.
+`diagnose_source` still checks `environment` with `isinstance` against
+`kida.environment.Environment` and still raises `TypeError` for anything else.
+The class is imported inside that function. The annotation stays
+`Environment | None`. A module-level union stand-in exists only so
+`get_type_hints(diagnose_source)` can resolve that name; evaluating the union
+loads the real class, and importing the module does not.
+
+`tests/test_diagnostics_import_boundary.py` stubs `kida/__init__.py` and
+imports `kida.diagnostics`. The loaded module list must be `kida` and
+`kida.diagnostics`.
+
+`import kida` still loads the renderer through `src/kida/__init__.py`, so a
+normal `import kida.diagnostics` still executes that initializer first. This
+item does not change that path. See
+[basic-render-import-boundary.md](basic-render-import-boundary.md). On
+CPython 3.14.2 free-threaded, with one warmup discarded and ten samples, an
+isolated import of `kida.diagnostics` (initializer stubbed) went from 39
+modules and a 55.4 ms median to 2 modules and a 17.8 ms median. The same
+comparison for a normal `import kida.diagnostics` stayed at 44 modules and
+about 74 ms, because the initializer already imported `Environment`.
+
+```text
+No downstream pilot: no downstream-observable contract changed;
+replacement proof: uv run pytest tests/test_diagnostics_import_boundary.py tests/test_public_diagnostics.py -q;
+affected contracts: none.
+```
 
 ## 5. Four private cross-package values are doing public jobs
 
