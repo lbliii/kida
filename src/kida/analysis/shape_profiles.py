@@ -40,7 +40,7 @@ from kida.parser import Parser
 from kida.template import Template as CompiledTemplate
 
 if TYPE_CHECKING:
-    from kida._types import Token
+    from kida.tokens import Token
 
 ShapeProfileKind = Literal["template", "definition", "region", "block"]
 

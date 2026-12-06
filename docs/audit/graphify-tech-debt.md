@@ -28,7 +28,7 @@ There is no module-level or package-level import cycle in `src/kida`.
 | Priority | Finding | Impact | Effort | Next step |
 | --- | --- | --- | --- | --- |
 | 1 | Analysis and `kida check` read `Template._optimized_ast` | High | Medium | Publish the facts Chirp already reconstructs |
-| 2 | Private token vocabulary in `kida._types` | High | Medium | Move `Token` and `TokenType` to a public module |
+| 2 | Private token vocabulary in `kida._types` | High | Medium | Done. `Token` and `TokenType` live in `kida.tokens`; `kida._types` re-exports them |
 | 3 | Diagnostics and inspection call private `_check` and analysis helpers | Medium | Medium | Give `kida.diagnostics` the public collection it already wraps |
 | 4 | Fixed. `import kida.diagnostics` no longer constructs `Environment` | Medium | Low | Guarded by `tests/test_diagnostics_import_boundary.py` |
 | 5 | Cross-package sentinels and regexes | Medium | Low | Replace four private imports with public helpers |
@@ -52,14 +52,37 @@ adapter. The import ratchet does not see these attribute reads, so a new
 
 ## 2. `Token` lives in a private module and is a public export
 
-`src/kida/__init__.py` imports `Token` and `TokenType` from `kida._types` and
-re-exports them. The lexer and every parser module do the same. The baseline
-contains 32 of its 71 rows for `_types`. Graphify ranks `Token` second (96
-edges) and `TokenType` tenth (40).
+Status: done.
 
-Callers, including this repository, reach a public type through a private
-module. Promoting the types to a public module, and pointing the root export
-at it, removes that whole baseline group without a syntax change.
+`src/kida/__init__.py` used to import `Token` and `TokenType` from `kida._types`
+and re-export them. The lexer and every parser module did the same. That was
+32 of the 71 baseline rows. Graphify ranks `Token` second (96 edges) and
+`TokenType` tenth (40) on the scan recorded above.
+
+`Token` and `TokenType` are now defined in public `kida.tokens`. The package
+root imports them from there. `kida._types` re-exports the same objects, so
+`from kida._types import Token, TokenType` still returns those classes.
+In-repo callers import `kida.tokens`. The 32 `_types` rows are gone from
+`scripts/internal_import_baseline.json`. `KEYWORDS` and `PRECEDENCE` stay in
+`kida._types`. Nothing outside that module imports them, so they were not
+baseline rows and this change does not move them.
+
+`import kida` loads `kida.tokens` and does not load `kida._types`. The class
+`__module__` is `kida.tokens`. Object identity is shared across `kida.Token`,
+`kida.tokens.Token`, and `kida._types.Token`, so a pickle written when the
+class lived in `kida._types` still loads. Rendering and token values are
+unchanged.
+
+Downstream default branches: `lbliii/chirp` `tests/test_debug_page.py` imports
+`Token` and `TokenType` from `kida._types` and keeps working through the
+re-export. `lbliii/furatena`, `lbliii/milo-cli`, and `lbliii/bengal` have no
+`kida._types` import.
+
+```text
+No downstream pilot: no downstream-observable contract changed;
+replacement proof: tests/test_token_public_module.py and the lexer/parser suites;
+affected contracts: none.
+```
 
 ## 3. The diagnostics facade still calls private collectors
 

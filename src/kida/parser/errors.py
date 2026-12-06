@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from kida.exceptions import ErrorCode, TemplateSyntaxError
 
 if TYPE_CHECKING:
-    from kida._types import Token
+    from kida.tokens import Token
 
 
 JINJA2_TRAPS: dict[str, str] = {

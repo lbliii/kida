@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import pytest
 
-from kida._types import TokenType
 from kida.lexer import (
     MAX_TOKENS,
     Lexer,
@@ -22,6 +21,7 @@ from kida.lexer import (
     LexerError,
     tokenize,
 )
+from kida.tokens import TokenType
 
 
 class TestTokenizeBasic:

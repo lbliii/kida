@@ -153,7 +153,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Protocol
 
-from kida._types import Token, TokenType
+from kida.tokens import Token, TokenType
 
 if TYPE_CHECKING:
     from kida.parser.errors import ParseError
@@ -213,7 +213,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from kida._types import Token, TokenType
+from kida.tokens import Token, TokenType
 
 if TYPE_CHECKING:
     from kida.nodes import Data, Expr, Node, Output
@@ -652,7 +652,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from kida._types import Token, TokenType
+from kida.tokens import Token, TokenType
 
 if TYPE_CHECKING:
     from kida.nodes import Expr

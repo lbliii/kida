@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from kida._types import TokenType
 from kida.lexer import Lexer, LexerConfig
+from kida.tokens import TokenType
 
 if TYPE_CHECKING:
     from pytest_benchmark.fixture import BenchmarkFixture

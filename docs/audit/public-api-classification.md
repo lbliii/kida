@@ -87,8 +87,8 @@ The categories mean:
 | `TemplateStructureManifest` | stable advanced | Framework composition consumes lightweight structural metadata. |
 | `TemplateSyntaxError` | stable core | Compilation failures need a specific documented exception contract. |
 | `TemplateWarning` | stable advanced | Template compilation exposes structured warning records through this type. |
-| `Token` | internal-before-1.0 | The lexer record shape is exported but has no supported root-level user workflow. |
-| `TokenType` | stable advanced | Extension parsers use the token enum to consume custom tag syntax. |
+| `Token` | internal-before-1.0 | The lexer record is defined in `kida.tokens` and remains root-exported; it still has no supported root-level user workflow. |
+| `TokenType` | stable advanced | Extension parsers use the token enum from `kida.tokens` to consume custom tag syntax. |
 | `UndefinedError` | stable core | Strict undefined access is a primary documented runtime failure. |
 | `WorkerEnvironment` | internal-before-1.0 | This alias only disambiguates a worker heuristic enum from `Environment`. |
 | `WorkloadProfile` | tooling/observability | Describes inputs to worker-count planning tools. |
@@ -135,6 +135,8 @@ complete.
 - `Token`, `WorkerEnvironment`, and `strip_colors` need public-contract review
   before 1.0. Any removal or relocation requires a separately approved
   deprecation path because all three remain in today's `kida.__all__` snapshot.
+  `Token` and `TokenType` are defined in `kida.tokens` and stay in that root
+  snapshot. `kida._types` re-exports the same objects.
 - No export is currently deprecated. Assigning that label later requires a
   supported replacement, user-visible guidance, tests, and changelog coverage.
 

@@ -16,7 +16,6 @@ from kida._diagnostic_adapters import (
     convert_type_issue,
     convert_type_mismatch,
 )
-from kida._types import Token, TokenType
 from kida.analysis.a11y import A11yIssue
 from kida.analysis.context_contracts import ContextContractIssue
 from kida.analysis.escape_audit import EscapeAuditFinding
@@ -39,6 +38,7 @@ from kida.exceptions import (
 )
 from kida.parser.errors import ParseError
 from kida.sandbox import SecurityError
+from kida.tokens import Token, TokenType
 
 
 def test_parse_error_conversion_preserves_code_location_source_and_suggestion() -> None:

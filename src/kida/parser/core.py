@@ -27,12 +27,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from kida._types import Token, TokenType
 from kida.nodes import Template, TemplateContext
 from kida.parser.blocks import BlockParsingMixin
 from kida.parser.expressions import ExpressionParsingMixin
 from kida.parser.statements import StatementParsingMixin
 from kida.parser.tokens import TokenNavigationMixin
+from kida.tokens import Token, TokenType
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

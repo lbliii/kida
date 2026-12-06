@@ -33,8 +33,8 @@ if TYPE_CHECKING:
 @pytest.mark.benchmark(group="dogfooding:parse-error")
 def test_parse_error_format_short(benchmark: BenchmarkFixture) -> None:
     """ParseError._format() with short source (10 lines)."""
-    from kida._types import Token, TokenType
     from kida.parser.errors import ParseError
+    from kida.tokens import Token, TokenType
 
     token = Token(TokenType.NAME, "undefined_var", 10, 5)
     source = "{% for item in items %}\n" * 9 + "{{ undefined_var }}"
@@ -46,8 +46,8 @@ def test_parse_error_format_short(benchmark: BenchmarkFixture) -> None:
 @pytest.mark.benchmark(group="dogfooding:parse-error")
 def test_parse_error_format_long(benchmark: BenchmarkFixture) -> None:
     """ParseError._format() with long source (100 lines)."""
-    from kida._types import Token, TokenType
     from kida.parser.errors import ParseError
+    from kida.tokens import Token, TokenType
 
     token = Token(TokenType.NAME, "undefined_var", 50, 5)
     source = "{% for item in items %}\n" * 49 + "{{ undefined_var }}\n" + "{% end %}\n" * 50
@@ -59,8 +59,8 @@ def test_parse_error_format_long(benchmark: BenchmarkFixture) -> None:
 @pytest.mark.benchmark(group="dogfooding:parse-error")
 def test_parse_error_format_with_suggestion(benchmark: BenchmarkFixture) -> None:
     """ParseError._format() with suggestion text."""
-    from kida._types import Token, TokenType
     from kida.parser.errors import ParseError
+    from kida.tokens import Token, TokenType
 
     token = Token(TokenType.NAME, "titl", 5, 8)
     source = "<h1>{{ titl }}</h1>"

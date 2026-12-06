@@ -3,8 +3,8 @@
 import pytest
 
 from kida import Environment, Template
-from kida._types import TokenType
 from kida.lexer import tokenize
+from kida.tokens import TokenType
 
 
 class TestLexer:

@@ -10,16 +10,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from kida._types import TokenType
 from kida.nodes.control_flow import Try
+from kida.tokens import TokenType
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from kida._types import Token
     from kida.exceptions import ErrorCode
     from kida.nodes import Node
     from kida.parser.errors import ParseError
+    from kida.tokens import Token
 
 from kida.parser.blocks.core import BlockStackMixin
 
