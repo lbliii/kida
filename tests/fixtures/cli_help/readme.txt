@@ -1,8 +1,3 @@
-usage: kida readme [-h] [-o FILE] [--preset {default,minimal,library,cli}]
-                   [--template FILE] [--set KEY=VALUE] [--depth DEPTH]
-                   [--json]
-                   [root]
-
 positional arguments:
   root                  Project root directory (default: current directory)
 

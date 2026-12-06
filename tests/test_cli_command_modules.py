@@ -6,6 +6,7 @@ import ast
 import inspect
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -471,6 +472,44 @@ def _help_text(command: str) -> str:
     return (_CLI_HELP / f"{command}.txt").read_text(encoding="utf-8")
 
 
+def _split_help(text: str) -> tuple[str, str]:
+    """Separate argparse's usage synopsis from the help Kida owns.
+
+    The synopsis layout for mutually exclusive groups changed between
+    Python 3.14 patch releases. The description, positional names, and
+    option help below it did not.
+    """
+    lines = text.splitlines(keepends=True)
+    if not lines or not lines[0].startswith("usage:"):
+        raise AssertionError("help does not start with a usage synopsis")
+    index = 0
+    while index < len(lines) and lines[index].strip():
+        index += 1
+    usage = "".join(lines[:index])
+    if index < len(lines) and not lines[index].strip():
+        index += 1
+    return usage, "".join(lines[index:])
+
+
+def _assert_help(text: str, command: str) -> None:
+    usage, body = _split_help(text)
+    assert body == _help_text(command)
+    assert usage.startswith("usage: kida")
+    if command == "root":
+        assert "{check,render,extract,readme,components,manifest,diff,fmt}" in usage
+    for line in body.splitlines():
+        if not line.startswith("  ") or line.startswith("   "):
+            continue
+        head = line.strip().split("  ", 1)[0]
+        options = re.findall(r"--[\w-]+|-\w", head)
+        if options:
+            assert any(option in usage for option in options)
+    if "positional arguments:" in body:
+        section = body.split("options:", 1)[0]
+        for name in re.findall(r"(?m)^  ([A-Za-z_][\w]*)\s{2,}", section):
+            assert name in usage
+
+
 def test_parser_module_does_not_reference_private_argparse() -> None:
     source = Path(build_parser.__code__.co_filename).read_text(encoding="utf-8")
     tree = ast.parse(source)
@@ -495,9 +534,7 @@ def test_parser_module_does_not_reference_private_argparse() -> None:
 
 def test_command_names_stay_in_registration_order(monkeypatch: pytest.MonkeyPatch) -> None:
     _stable_cli_env(monkeypatch)
-    help_text = build_parser().format_help()
-    assert help_text == _help_text("root")
-    assert "{check,render,extract,readme,components,manifest,diff,fmt}" in help_text
+    _assert_help(build_parser().format_help(), "root")
 
 
 @pytest.mark.parametrize("flag", ["--help", "-h"])
@@ -515,18 +552,13 @@ def test_help_exits_zero_and_matches_snapshot(
     assert caught.value.code == 0
     captured = capsys.readouterr()
     assert captured.err == ""
-    assert captured.out == _help_text("root" if command == "" else command)
+    _assert_help(captured.out, "root" if command == "" else command)
 
 
 @pytest.mark.parametrize(
     ("argv", "message"),
     [
         ([], "kida: error: the following arguments are required: command"),
-        (
-            ["nope"],
-            "kida: error: argument command: invalid choice: 'nope' "
-            "(choose from check, render, extract, readme, components, manifest, diff, fmt)",
-        ),
         (["check"], "kida check: error: one of the arguments template_dir --root is required"),
         (
             ["check", "templates", "--root", "app=templates"],
@@ -552,23 +584,8 @@ def test_help_exits_zero_and_matches_snapshot(
         ),
         (["fmt"], "kida fmt: error: the following arguments are required: paths"),
         (
-            ["check", "--format", "yaml", "templates"],
-            "kida check: error: argument --format: invalid choice: 'yaml' "
-            "(choose from text, json, sarif)",
-        ),
-        (
-            ["render", "page.html", "--mode", "pdf"],
-            "kida render: error: argument --mode: invalid choice: 'pdf' "
-            "(choose from html, terminal, markdown)",
-        ),
-        (
             ["fmt", "--indent", "nope", "page.html"],
             "kida fmt: error: argument --indent: invalid int value: 'nope'",
-        ),
-        (
-            ["readme", "--preset", "nope"],
-            "kida readme: error: argument --preset: invalid choice: 'nope' "
-            "(choose from default, minimal, library, cli)",
         ),
     ],
 )
@@ -586,6 +603,55 @@ def test_usage_errors_exit_two(
     assert captured.out == ""
     assert captured.err.startswith("usage: ")
     assert captured.err.endswith(f"{message}\n")
+
+
+@pytest.mark.parametrize(
+    ("argv", "prefix", "choices"),
+    [
+        (
+            ["nope"],
+            "kida: error: argument command: invalid choice: 'nope'",
+            _COMMANDS,
+        ),
+        (
+            ["check", "--format", "yaml", "templates"],
+            "kida check: error: argument --format: invalid choice: 'yaml'",
+            ("text", "json", "sarif"),
+        ),
+        (
+            ["render", "page.html", "--mode", "pdf"],
+            "kida render: error: argument --mode: invalid choice: 'pdf'",
+            ("html", "terminal", "markdown"),
+        ),
+        (
+            ["readme", "--preset", "nope"],
+            "kida readme: error: argument --preset: invalid choice: 'nope'",
+            ("default", "minimal", "library", "cli"),
+        ),
+    ],
+)
+def test_invalid_choices_exit_two(
+    argv: list[str],
+    prefix: str,
+    choices: tuple[str, ...],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Choice lists are quoted on some Python 3.14 patches and bare on others."""
+    _stable_cli_env(monkeypatch)
+    with pytest.raises(SystemExit) as caught:
+        parse_args(argv)
+    assert caught.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith("usage: ")
+    last = captured.err.splitlines()[-1]
+    assert last.startswith(f"{prefix} (choose from ")
+    listed = last.removeprefix(f"{prefix} (choose from ").removesuffix(")")
+    assert listed in {
+        ", ".join(choices),
+        ", ".join(f"'{choice}'" for choice in choices),
+    }
 
 
 @pytest.mark.parametrize(
@@ -617,7 +683,7 @@ def test_public_main_propagates_help_and_usage_exits(
         main([])
     assert usage_exit.value.code == 2
     captured = capsys.readouterr()
-    assert captured.out == _help_text("root")
+    _assert_help(captured.out, "root")
     assert captured.err.endswith("kida: error: the following arguments are required: command\n")
 
 
@@ -635,7 +701,7 @@ def test_module_process_locks_help_and_missing_command_exit_codes(
     )
     assert help_proc.returncode == 0
     assert help_proc.stderr == ""
-    assert help_proc.stdout == _help_text("root")
+    _assert_help(help_proc.stdout, "root")
 
     missing = subprocess.run(
         [sys.executable, "-m", "kida"],

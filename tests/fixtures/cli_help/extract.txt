@@ -1,5 +1,3 @@
-usage: kida extract [-h] [-o FILE] [--ext .EXT] template_dir
-
 positional arguments:
   template_dir       Root directory to scan for templates
 

@@ -1,6 +1,3 @@
-usage: kida [-h]
-            {check,render,extract,readme,components,manifest,diff,fmt} ...
-
 Kida template engine CLI
 
 positional arguments:

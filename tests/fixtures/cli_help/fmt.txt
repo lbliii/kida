@@ -1,5 +1,3 @@
-usage: kida fmt [-h] [--indent INDENT] [--check] paths [paths ...]
-
 positional arguments:
   paths            Files or directories to format
 

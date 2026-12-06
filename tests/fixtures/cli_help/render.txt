@@ -1,10 +1,3 @@
-usage: kida render [-h] [--data FILE] [--data-str JSON]
-                   [--mode {html,terminal,markdown}] [--width WIDTH]
-                   [--color {none,basic,256,truecolor}]
-                   [--data-format {json,junit-xml,sarif,lcov}] [--stream]
-                   [--stream-delay SECONDS] [--explain] [--set KEY=VALUE]
-                   template
-
 positional arguments:
   template              Path to the template file to render
 
