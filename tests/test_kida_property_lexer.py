@@ -15,9 +15,9 @@ import contextlib
 
 from hypothesis import given, settings
 
-from kida._types import TokenType
 from kida.environment.exceptions import TemplateSyntaxError
 from kida.lexer import LexerError, tokenize
+from kida.tokens import TokenType
 
 from .strategies import (
     arbitrary_template_source,

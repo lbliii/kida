@@ -36,6 +36,7 @@ contract:
   manifest helpers exported from `kida`
 - loader constructor behavior documented on this page
 - sandbox, render context, capture, and manifest objects exported from `kida`
+- `Token` and `TokenType` from `kida.tokens` (also exported from `kida`)
 
 Snapshot tests guard those contracts. Any change to the stable surface should be
 deliberate and land with docs and changelog updates when behavior changes.
@@ -1080,6 +1081,21 @@ summary = metrics.summary()
 | `record_include(name)` | Record include |
 | `record_filter(name)` | Record filter usage |
 | `summary()` | Get metrics dict |
+
+## Lexer tokens
+
+`Token` and `TokenType` are the public lexer vocabulary. Import them from
+`kida.tokens` or from `kida`. `kida._types` re-exports the same objects so
+older imports keep working.
+
+```python
+from kida.tokens import Token, TokenType
+
+token = Token(TokenType.NAME, "user", lineno=1, col_offset=5)
+```
+
+`Token` is a frozen dataclass with `type`, `value`, `lineno`, and
+`col_offset`. `TokenType.display_name` is the text syntax errors show.
 
 ## See Also
 

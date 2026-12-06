@@ -20,8 +20,8 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from kida._types import Token, TokenType
     from kida.parser.errors import ParseError
+    from kida.tokens import Token, TokenType
 
 
 class ParserCoreProtocol(Protocol):

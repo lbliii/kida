@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from kida._types import Token, TokenType
 from kida.nodes import AsyncFor, Break, Continue, For, If, Match, UnaryOp, While
+from kida.tokens import Token, TokenType
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

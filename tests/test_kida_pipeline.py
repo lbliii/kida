@@ -143,8 +143,8 @@ class TestPipelineLexer:
 
     def test_pipeline_token_generated(self, env):
         """Verify |> is tokenized correctly."""
-        from kida._types import TokenType
         from kida.lexer import tokenize
+        from kida.tokens import TokenType
 
         tokens = tokenize("{{ x |> filter }}")
         token_types = [t.type for t in tokens]
@@ -152,8 +152,8 @@ class TestPipelineLexer:
 
     def test_pipeline_not_confused_with_pipe_gt(self, env):
         """|> is a single token, not PIPE followed by GT."""
-        from kida._types import TokenType
         from kida.lexer import tokenize
+        from kida.tokens import TokenType
 
         tokens = tokenize("{{ x |> filter }}")
         # Should not have a standalone GT token

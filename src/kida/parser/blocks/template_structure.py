@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from kida._types import Token, TokenType
 from kida.exceptions import ErrorCode
 from kida.nodes import (
     Block,
@@ -23,6 +22,7 @@ from kida.nodes import (
     Include,
     TemplateContext,
 )
+from kida.tokens import Token, TokenType
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

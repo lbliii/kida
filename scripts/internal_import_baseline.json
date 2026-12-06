@@ -2,16 +2,6 @@
   "schema": 1,
   "findings": [
     {
-      "path": "src/kida/__init__.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/__init__.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
       "path": "src/kida/_check.py",
       "symbol": "kida._diagnostic_adapters.convert_a11y_issue",
       "count": 1
@@ -89,11 +79,6 @@
     {
       "path": "src/kida/_diagnostic_renderers.py",
       "symbol": "kida._check.CheckResult",
-      "count": 1
-    },
-    {
-      "path": "src/kida/analysis/shape_profiles.py",
-      "symbol": "kida._types.Token",
       "count": 1
     },
     {
@@ -194,151 +179,6 @@
     {
       "path": "src/kida/inspection.py",
       "symbol": "kida.analysis.extraction_advice._parse",
-      "count": 1
-    },
-    {
-      "path": "src/kida/lexer.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/lexer.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/_protocols.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/_protocols.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/control_flow.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/control_flow.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/core.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/core.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/error_handling.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/error_handling.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/functions.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/functions.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/i18n.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/i18n.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/special_blocks.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/special_blocks.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/template_structure.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/template_structure.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/variables.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/blocks/variables.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/core.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/core.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/errors.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/expressions.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/expressions.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/statements.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/statements.py",
-      "symbol": "kida._types.TokenType",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/tokens.py",
-      "symbol": "kida._types.Token",
-      "count": 1
-    },
-    {
-      "path": "src/kida/parser/tokens.py",
-      "symbol": "kida._types.TokenType",
       "count": 1
     },
     {

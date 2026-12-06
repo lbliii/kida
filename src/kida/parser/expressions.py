@@ -11,7 +11,6 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from kida._types import Token, TokenType
 from kida.exceptions import ErrorCode
 from kida.nodes import (
     Await,
@@ -40,6 +39,7 @@ from kida.nodes import (
     Tuple,
     UnaryOp,
 )
+from kida.tokens import Token, TokenType
 from kida.utils.constants import MAX_FILTER_CHAIN_LEN
 
 if TYPE_CHECKING:

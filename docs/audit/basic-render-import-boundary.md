@@ -120,7 +120,7 @@ The categories are exclusive for this audit:
 
 The 37 import-time modules are:
 
-`kida`, `kida._types`, `kida.environment`, `kida.environment.core`,
+`kida`, `kida.tokens`, `kida.environment`, `kida.environment.core`,
 `kida.environment.filters`, `kida.environment.filters._collections`,
 `kida.environment.filters._debug`,
 `kida.environment.filters._html_security`,
@@ -138,6 +138,9 @@ The 37 import-time modules are:
 `kida.template.loop_context`, `kida.template.render_helpers`, `kida.utils`,
 `kida.utils.constants`, `kida.utils.html`, `kida.utils.lru_cache`, and
 `kida.utils.template_keys`.
+
+`kida.tokens` is on this list in place of `kida._types`. The token classes
+moved to that public module, and `import kida` no longer loads `kida._types`.
 
 Construction adds `kida.bytecode_cache` and `kida.environment.globals`.
 

@@ -85,7 +85,6 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-from kida._types import Token, TokenType
 from kida.coverage import CoverageCollector, CoverageResult
 from kida.environment import (
     ChoiceLoader,
@@ -141,6 +140,7 @@ from kida.render_manifest import (
 )
 from kida.sandbox import SandboxedEnvironment, SandboxPolicy, SecurityError
 from kida.template import AsyncLoopContext, LoopContext, Markup, RenderedTemplate, Template
+from kida.tokens import Token, TokenType
 from kida.utils.html import html_escape
 from kida.utils.workers import (
     Environment as WorkerEnvironment,

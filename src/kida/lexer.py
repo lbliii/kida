@@ -54,7 +54,7 @@ from enum import Enum, auto
 from functools import lru_cache
 from typing import TYPE_CHECKING, ClassVar, final
 
-from kida._types import Token, TokenType
+from kida.tokens import Token, TokenType
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
