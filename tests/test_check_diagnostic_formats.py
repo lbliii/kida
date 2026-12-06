@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from kida._check import _Collector
 from kida.cli import main
+from kida.diagnostic_collection import _Collector
 from kida.diagnostics import Diagnostic, DiagnosticSeverity, SourcePosition, SourceSpan
 
 ROOT = Path(__file__).resolve().parents[1]

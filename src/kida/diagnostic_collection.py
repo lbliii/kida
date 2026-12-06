@@ -1,4 +1,9 @@
-"""Private diagnostic collection for ``kida check``.
+"""In-repo diagnostic collection for ``kida.diagnostics``, inspection, and ``kida check``.
+
+``diagnose_source``, ``diagnose_directory``, and ``diagnostic_from_exception``
+remain the supported programmatic API. This module is the seam those facades,
+multi-root inspection, and the check command share. Names in ``__all__`` are
+that contract. They are not exported from ``kida``.
 
 The collector preserves the existing human-output phase order while giving
 JSON and SARIF renderers one deduplicated set of canonical diagnostics.
@@ -10,7 +15,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, final
+from typing import TYPE_CHECKING, Protocol, final
 
 from kida import Environment, FileSystemLoader
 from kida._diagnostic_adapters import (
@@ -47,7 +52,6 @@ from kida.parser import Parser
 
 if TYPE_CHECKING:
     from kida.exceptions import TemplateWarning
-    from kida.inspection import _RootInventory
     from kida.nodes import Template as TemplateNode
     from kida.template import Template
 
@@ -69,7 +73,7 @@ _PHASE_ORDER = {
 
 @final
 @dataclass(frozen=True, slots=True)
-class CheckDiagnosticEvent:
+class _CheckDiagnosticEvent:
     """One canonical diagnostic plus its compatibility text rendering."""
 
     diagnostic: Diagnostic
@@ -79,14 +83,14 @@ class CheckDiagnosticEvent:
 
 @final
 @dataclass(frozen=True, slots=True)
-class CheckSummaryEvent:
+class _CheckSummaryEvent:
     """One human-only phase or final summary line."""
 
     phase: str
     text: str
 
 
-type CheckEvent = CheckDiagnosticEvent | CheckSummaryEvent
+type _CheckEvent = _CheckDiagnosticEvent | _CheckSummaryEvent
 
 
 @final
@@ -95,7 +99,7 @@ class CheckResult:
     """Complete result of one check invocation."""
 
     root: str
-    events: tuple[CheckEvent, ...]
+    events: tuple[_CheckEvent, ...]
     partial: bool
     exit_code: int
 
@@ -103,7 +107,7 @@ class CheckResult:
     def diagnostics(self) -> tuple[Diagnostic, ...]:
         """Return diagnostics ordered by phase, path, range, code, and message."""
         diagnostic_events = (
-            event for event in self.events if isinstance(event, CheckDiagnosticEvent)
+            event for event in self.events if isinstance(event, _CheckDiagnosticEvent)
         )
         return tuple(
             event.diagnostic
@@ -134,7 +138,7 @@ class _Collector:
         source_metadata: dict[str, tuple[str, str]] | None = None,
     ) -> None:
         self.root = root
-        self.events: list[CheckEvent] = []
+        self.events: list[_CheckEvent] = []
         self.keys: set[tuple[object, ...]] = set()
         self.partial = False
         self.source_metadata = source_metadata or {}
@@ -143,7 +147,7 @@ class _Collector:
         path = diagnostic.span.path
         metadata = self.source_metadata.get(path) if path is not None else None
         if metadata is not None:
-            diagnostic = _with_inventory_metadata(
+            diagnostic = with_inventory_metadata(
                 diagnostic,
                 owner=metadata[0],
                 source_path=metadata[1],
@@ -152,11 +156,11 @@ class _Collector:
         if key in self.keys:
             return False
         self.keys.add(key)
-        self.events.append(CheckDiagnosticEvent(diagnostic=diagnostic, phase=phase, text=text))
+        self.events.append(_CheckDiagnosticEvent(diagnostic=diagnostic, phase=phase, text=text))
         return True
 
     def summary(self, *, phase: str, text: str) -> None:
-        self.events.append(CheckSummaryEvent(phase=phase, text=text))
+        self.events.append(_CheckSummaryEvent(phase=phase, text=text))
 
     def build(self, *, exit_code: int) -> CheckResult:
         return CheckResult(
@@ -194,7 +198,7 @@ def _with_path(diagnostic: Diagnostic, path: str) -> Diagnostic:
     )
 
 
-def _with_inventory_metadata(
+def with_inventory_metadata(
     diagnostic: Diagnostic,
     *,
     owner: str,
@@ -243,7 +247,7 @@ def _snippet(source: str, line: int, column: int | None) -> DiagnosticSnippet:
     )
 
 
-def _exception_diagnostic(exc: Exception, path: str | None) -> Diagnostic:
+def exception_diagnostic(exc: Exception, path: str | None) -> Diagnostic:
     if isinstance(exc, TemplateError):
         diagnostic = convert_template_error(exc)
         return _with_path(diagnostic, path) if path is not None else diagnostic
@@ -276,7 +280,7 @@ def _exception_diagnostic(exc: Exception, path: str | None) -> Diagnostic:
     )
 
 
-def _exception_template_path(
+def exception_template_path(
     exc: Exception,
     fallback: str,
     source_names: dict[str, str] | None = None,
@@ -293,7 +297,7 @@ def _exception_template_path(
     return fallback
 
 
-def _loader_ownership_diagnostic(
+def loader_ownership_diagnostic(
     *,
     name: str,
     expected_path: Path,
@@ -568,6 +572,39 @@ def collect_check_diagnostics(
     )
 
 
+class _InventoryRoot(Protocol):
+    """Filesystem root shape inspection passes into collection."""
+
+    @property
+    def path(self) -> Path: ...
+
+
+class _InventoryEntry(Protocol):
+    """Owned template shape inspection passes into collection."""
+
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def source_path(self) -> Path: ...
+
+    @property
+    def owner(self) -> str: ...
+
+
+class _RootInventory(Protocol):
+    """Multi-root inventory shape. The concrete record stays in inspection."""
+
+    @property
+    def roots(self) -> Iterable[_InventoryRoot]: ...
+
+    @property
+    def entries(self) -> Iterable[_InventoryEntry]: ...
+
+    @property
+    def diagnostics(self) -> tuple[Diagnostic, ...]: ...
+
+
 def collect_inventory_diagnostics(
     inventory: _RootInventory,
     *,
@@ -658,7 +695,7 @@ def _collect_diagnostics(
                 actual_path = tpl.filename
                 if actual_path is None or Path(actual_path).resolve() != path.resolve():
                     collector.add(
-                        _loader_ownership_diagnostic(
+                        loader_ownership_diagnostic(
                             name=rel,
                             expected_path=path,
                             actual_path=actual_path,
@@ -675,9 +712,9 @@ def _collect_diagnostics(
                     continue
             templates[rel] = tpl
         except Exception as exc:
-            error_path = _exception_template_path(exc, rel, source_names)
+            error_path = exception_template_path(exc, rel, source_names)
             collector.add(
-                _exception_diagnostic(exc, error_path),
+                exception_diagnostic(exc, error_path),
                 phase="load",
                 text=f"{error_path}: {exc}",
             )
@@ -702,7 +739,7 @@ def _collect_diagnostics(
                 sparser.parse()
             except (OSError, TemplateSyntaxError, LexerError) as exc:
                 collector.add(
-                    _exception_diagnostic(exc, rel),
+                    exception_diagnostic(exc, rel),
                     phase="strict",
                     text=f"{rel}: {exc}",
                 )
@@ -908,7 +945,7 @@ def collect_source_diagnostics(
         ast = parser.parse()
     except (TemplateError, LexerError) as exc:
         collector.add(
-            _exception_diagnostic(exc, name),
+            exception_diagnostic(exc, name),
             phase="load",
             text=f"{name}: {exc}",
         )
@@ -926,7 +963,7 @@ def collect_source_diagnostics(
         compiler.compile(eliminate_dead_code(ast), name, None)
     except Exception as exc:
         collector.add(
-            _exception_diagnostic(exc, name),
+            exception_diagnostic(exc, name),
             phase="load",
             text=f"{name}: {exc}",
         )
@@ -998,3 +1035,15 @@ def collect_source_diagnostics(
     )
 
     return collector.build(exit_code=1 if collector.keys else 0)
+
+
+__all__ = [
+    "CheckResult",
+    "collect_check_diagnostics",
+    "collect_inventory_diagnostics",
+    "collect_source_diagnostics",
+    "exception_diagnostic",
+    "exception_template_path",
+    "loader_ownership_diagnostic",
+    "with_inventory_metadata",
+]

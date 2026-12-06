@@ -50,7 +50,7 @@ def execute(
         if template_dir is None:
             write_stderr("kida check: provide TEMPLATE_DIR or at least one --root")
             return 2
-        from kida._check import collect_check_diagnostics
+        from kida.diagnostic_collection import collect_check_diagnostics
 
         result = collect_check_diagnostics(
             template_dir,

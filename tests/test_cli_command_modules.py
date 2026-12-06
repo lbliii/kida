@@ -46,7 +46,7 @@ tracked = [
     "kida._cli.manifest",
     "kida._cli.diff",
     "kida._cli.fmt",
-    "kida._check",
+    "kida.diagnostic_collection",
     "kida._diagnostic_renderers",
     "kida.formatter",
     "kida.analysis.i18n",

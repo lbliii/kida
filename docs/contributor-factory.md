@@ -47,7 +47,7 @@ make preflight
 
 The allowed fixture is a standard-library import, a `kida` import, a function-local framework import in `contrib`, and a guarded `wcwidth` import. The failing fixture is `import requests`, a module-level framework import, an unguarded `wcwidth` import, and `importlib.import_module("hypothesis")`. Tests live in [tests/test_runtime_imports.py](../tests/test_runtime_imports.py).
 
-`make check-internal-imports` rejects a new import of another top-level package's private module or symbol. Imports that stay inside one package are allowed. The 71 existing cross-package sites are frozen in [scripts/internal_import_baseline.json](../scripts/internal_import_baseline.json). A new site fails. A site that disappears fails until that row is removed, so the allowlist cannot silently grow. Tests live in [tests/test_internal_imports.py](../tests/test_internal_imports.py).
+`make check-internal-imports` rejects a new import of another top-level package's private module or symbol. Imports that stay inside one package are allowed. The cross-package sites that remain are frozen in [scripts/internal_import_baseline.json](../scripts/internal_import_baseline.json). A new site fails. A site that disappears fails until that row is removed, so the allowlist cannot silently grow. Tests live in [tests/test_internal_imports.py](../tests/test_internal_imports.py).
 
 For a caller question that crosses files, build the optional local graph and query one symbol. The first build can download the pinned public Graphify extractor and a separate standard CPython 3.13 interpreter. Queries read the local index. The index records HEAD and ignores uncommitted edits. Rebuild after changing commits.
 

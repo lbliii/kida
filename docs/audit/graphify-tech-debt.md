@@ -30,7 +30,7 @@ There is no module-level or package-level import cycle in `src/kida`.
 | --- | --- | --- | --- | --- |
 | 1 | Analysis and `kida check` read `Template._optimized_ast` | High | Medium | Done: `Template.optimized_ast`, `source`, and `environment`, plus `make check-template-privacy` |
 | 2 | Private token vocabulary in `kida._types` | High | Medium | Done. `Token` and `TokenType` live in `kida.tokens`; `kida._types` re-exports them |
-| 3 | Diagnostics and inspection call private `_check` and analysis helpers | Medium | Medium | Give `kida.diagnostics` the public collection it already wraps |
+| 3 | Diagnostics and inspection call private `_check` and analysis helpers | Medium | Medium | Resolved. See §3. Adapter converter rows remain |
 | 4 | Fixed. `import kida.diagnostics` no longer constructs `Environment` | Medium | Low | Guarded by `tests/test_diagnostics_import_boundary.py` |
 | 5 | Cross-package sentinels and regexes | Medium | Low | Done for six symbols; `_make_render_context` remains |
 | 6 | `Loader`, `Filter`, and `Test` are unchecked protocols | Medium | Medium | Fixed: registration checks the call shape |
@@ -43,9 +43,10 @@ Status: fixed.
 `Template.source`, `Template.optimized_ast`, and `Template.environment` are
 the read-only inspection surface, next to the existing `Template.filename`.
 `kida check`, root inspection, analysis, the render explain path, and the
-auto-reload staleness check read those properties. Rendering still uses the
-compiled function. The private attributes remain, so Chirp's
-`compiled_template_tree()` adapter keeps working.
+auto-reload staleness check read those properties. The collector now lives in
+`src/kida/diagnostic_collection.py` and uses the same public properties.
+Rendering still uses the compiled function. The private attributes remain, so
+Chirp's `compiled_template_tree()` adapter keeps working.
 
 `make check-template-privacy` rejects a new cross-package private attribute
 read or write on `Template`, and a baseline row that disappears. Names that
@@ -118,19 +119,40 @@ affected contracts: none.
 
 ## 3. The diagnostics facade still calls private collectors
 
-`src/kida/diagnostics.py` lazy-imports `collect_check_diagnostics`,
-`collect_source_diagnostics`, and `_exception_diagnostic` from `kida._check`.
-`src/kida/inspection.py` imports seven private helpers from `_check` and seven
-from `kida.analysis` (`_parse`, `_context_key`, `_OwnedTemplate`, and others).
-`_check.py` in turn imports private converters from `_diagnostic_adapters` and
-`_RootInventory` from inspection.
+Status: resolved for the diagnostics and inspection crossings. No render or
+diagnostic behavior change.
 
-The public module is the right seam. The implementation behind it is a ring of
-underscore names across `_check`, `inspection`, `analysis`, and
-`_diagnostic_renderers` (14 baseline rows into `_check`, 7 into analysis, 7
-into the adapters). Tests that patch those helpers will keep the private names
-stable by accident. Fold the collection entry points onto `kida.diagnostics`
-and stop exporting the underscore helpers to the other packages.
+`kida.diagnostics` stays the supported programmatic API
+(`diagnose_source`, `diagnose_directory`, `diagnostic_from_exception`). It does
+not gain `CheckResult` or the check command's phase text and exit codes.
+`kida.diagnostic_collection` is the in-repo collection contract those facades,
+multi-root inspection, the check command, and the text/JSON/SARIF renderers
+call. Its `__all__` is the seam: `CheckResult`, `collect_check_diagnostics`,
+`collect_source_diagnostics`, `collect_inventory_diagnostics`,
+`exception_diagnostic`, `exception_template_path`,
+`loader_ownership_diagnostic`, and `with_inventory_metadata`. That module is
+not exported from `kida`.
+
+Collection no longer imports `inspection._RootInventory`. It accepts the
+inventory through a structural protocol, and inspection keeps the concrete
+record. `kida.analysis.advice` is the in-repo advice contract inspection uses
+for context sorting, open extraction, profiled parsing, owned templates,
+flattening, and enrichment. The private helpers stay in their analysis
+modules and are not added to `kida.analysis.__all__`.
+
+Baseline rows removed: every `kida._check` import from `diagnostics`,
+`inspection`, `_cli/check`, and `_diagnostic_renderers`; inspection's seven
+private analysis imports; and `kida.inspection._RootInventory`. The seven
+`_diagnostic_adapters` converter imports and
+`kida.template.introspection._collect_def_metadata` moved with the collector
+to `src/kida/diagnostic_collection.py` and stay baselined. The check command
+still imports `kida.inspection._collect_root_check_result`.
+
+```text
+No downstream pilot: internal refactors, tests, docs, type-only cleanup, or performance work with no observable contract change;
+replacement proof: uv run pytest tests/test_diagnostic_collection_contract.py tests/test_public_diagnostics.py tests/test_check_diagnostic_formats.py tests/test_multi_root_inspection.py tests/analysis/test_extraction_advice.py tests/analysis/test_encapsulation_advice.py tests/test_internal_imports.py -q;
+affected contracts: none.
+```
 
 ## 4. Diagnosing one string imports the renderer
 
