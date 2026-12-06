@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "findings": [
+    {
+      "path": "src/kida/compiler/block_recompile.py",
+      "symbol": "Template._block_names",
+      "count": 1
+    },
+    {
+      "path": "src/kida/compiler/block_recompile.py",
+      "symbol": "Template._effective_blocks_cache",
+      "count": 1
+    },
+    {
+      "path": "src/kida/compiler/block_recompile.py",
+      "symbol": "Template._local_blocks_async_stream",
+      "count": 1
+    },
+    {
+      "path": "src/kida/compiler/block_recompile.py",
+      "symbol": "Template._local_blocks_stream",
+      "count": 1
+    },
+    {
+      "path": "src/kida/compiler/block_recompile.py",
+      "symbol": "Template._local_blocks_sync",
+      "count": 1
+    },
+    {
+      "path": "src/kida/compiler/block_recompile.py",
+      "symbol": "Template._namespace",
+      "count": 5
+    },
+    {
+      "path": "src/kida/environment/core.py",
+      "symbol": "Template._compile_warnings",
+      "count": 2
+    }
+  ]
+}

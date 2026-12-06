@@ -47,6 +47,13 @@ repos:
         types: [python]
         files: ^src/kida/
         pass_filenames: false
+      - id: template-privacy
+        name: template privacy ratchet
+        entry: uv run python scripts/check_template_privacy.py
+        language: system
+        types: [python]
+        files: ^src/kida/
+        pass_filenames: false
       - id: preflight
         name: preflight (fast whole-repo invariants)
         entry: make preflight

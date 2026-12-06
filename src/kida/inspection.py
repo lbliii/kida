@@ -320,7 +320,7 @@ def inspect_components(
             )
             partial = True
             continue
-        actual_path = template._filename
+        actual_path = template.filename
         if actual_path is None or Path(actual_path).resolve() != entry.source_path.resolve():
             diagnostics.append(
                 _with_inventory_metadata(
@@ -416,7 +416,7 @@ def advise_encapsulation_roots(
             )
             partial = True
             continue
-        actual_path = template._filename
+        actual_path = template.filename
         if actual_path is None or Path(actual_path).resolve() != entry.source_path.resolve():
             diagnostics.append(
                 _with_inventory_metadata(
@@ -432,7 +432,7 @@ def advise_encapsulation_roots(
             partial = True
             continue
 
-        source = template._source
+        source = template.source
         if source is None:
             source = entry.source_path.read_text(encoding="utf-8")
         ast, profile_spans = _parse(source, name=entry.name, environment=env)

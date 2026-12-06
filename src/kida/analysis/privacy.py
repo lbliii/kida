@@ -79,7 +79,7 @@ def _literal_contains_secret(value: str) -> bool:
 
 def lint_privacy(template_or_ast: Any) -> list[PrivacyFinding]:
     """Return static privacy findings without echoing secret literal values."""
-    ast = getattr(template_or_ast, "_optimized_ast", template_or_ast)
+    ast = getattr(template_or_ast, "optimized_ast", template_or_ast)
     if ast is None:
         return []
     template_name = getattr(template_or_ast, "name", None)

@@ -4,7 +4,7 @@
 PYTHON_VERSION ?= 3.14t
 VENV_DIR ?= .venv
 
-.PHONY: all help setup install test test-cov test-thread test-async test-safety test-rc-safety lint lint-fix format format-check ty check-runtime-imports check-internal-imports preflight source-map package-smoke verify-stability verify-rc clean shell docs docs-serve build publish release gh-release action-tag
+.PHONY: all help setup install test test-cov test-thread test-async test-safety test-rc-safety lint lint-fix format format-check ty check-runtime-imports check-internal-imports check-template-privacy preflight source-map package-smoke verify-stability verify-rc clean shell docs docs-serve build publish release gh-release action-tag
 
 all: help
 
@@ -28,6 +28,7 @@ help:
 	@echo "  make ty         - Run ty type checker (fast, Rust-based)"
 	@echo "  make check-runtime-imports - Reject third-party imports under src/kida"
 	@echo "  make check-internal-imports - Reject new cross-package private imports"
+	@echo "  make check-template-privacy - Reject new private Template attribute access"
 	@echo "  make preflight  - Cheap checks before the full suite (lint, types, import gates)"
 	@echo "  make source-map - Build the optional Graphify index of committed source"
 	@echo "  make package-smoke - Build artifacts and smoke-test installed wheel"
@@ -113,7 +114,11 @@ check-internal-imports:
 	@echo "Checking for new cross-package private imports..."
 	uv run python scripts/check_internal_imports.py
 
-preflight: lint format-check check-runtime-imports check-internal-imports ty
+check-template-privacy:
+	@echo "Checking for new private Template attribute access..."
+	uv run python scripts/check_template_privacy.py
+
+preflight: lint format-check check-runtime-imports check-internal-imports check-template-privacy ty
 	@echo "✓ Preflight passed (full suite not run)"
 
 source-map:
@@ -124,7 +129,7 @@ package-smoke:
 	@echo "Building and smoke-testing package artifacts..."
 	uv run python scripts/package_smoke.py
 
-verify-stability: lint format-check ty check-runtime-imports check-internal-imports test-cov test-safety package-smoke
+verify-stability: lint format-check ty check-runtime-imports check-internal-imports check-template-privacy test-cov test-safety package-smoke
 	@echo "✓ Stability verification gate passed"
 
 verify-rc: verify-stability

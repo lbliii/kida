@@ -655,7 +655,7 @@ def _collect_diagnostics(
                 warnings.simplefilter("ignore", PrecedenceWarning)
                 tpl = env.get_template(rel)
             if entry.owner is not None:
-                actual_path = tpl._filename
+                actual_path = tpl.filename
                 if actual_path is None or Path(actual_path).resolve() != path.resolve():
                     collector.add(
                         _loader_ownership_diagnostic(
@@ -727,10 +727,10 @@ def _collect_diagnostics(
                 ):
                     strict_warnings += 1
 
-        if validate_calls and tpl._optimized_ast is not None:
-            imported_defs = env._collect_imported_def_metadata(tpl._optimized_ast, rel)
+        if validate_calls and tpl.optimized_ast is not None:
+            imported_defs = env._collect_imported_def_metadata(tpl.optimized_ast, rel)
             issues = BlockAnalyzer().validate_calls_with_external_defs(
-                tpl._optimized_ast,
+                tpl.optimized_ast,
                 imported_defs,
             )
             converted = [convert_call_validation(issue, template_name=rel) for issue in issues]
@@ -760,11 +760,11 @@ def _collect_diagnostics(
         for rel, tpl in templates.items():
             if rel in failed_loads or rel not in call_type_names:
                 continue
-            if tpl._optimized_ast is None:
+            if tpl.optimized_ast is None:
                 continue
-            imported_defs = env._collect_imported_def_metadata(tpl._optimized_ast, rel)
+            imported_defs = env._collect_imported_def_metadata(tpl.optimized_ast, rel)
             mismatches = BlockAnalyzer().validate_call_types_with_external_defs(
-                tpl._optimized_ast,
+                tpl.optimized_ast,
                 imported_defs,
             )
             converted = [convert_type_mismatch(item, template_name=rel) for item in mismatches]
@@ -787,11 +787,11 @@ def _collect_diagnostics(
         from kida.analysis.type_checker import check_types
 
         for rel, tpl in templates.items():
-            if rel in failed_loads or tpl._optimized_ast is None:
+            if rel in failed_loads or tpl.optimized_ast is None:
                 continue
             converted = [
                 convert_type_issue(issue, template_name=rel)
-                for issue in check_types(tpl._optimized_ast)
+                for issue in check_types(tpl.optimized_ast)
             ]
             for diagnostic in sorted(converted, key=_diagnostic_key):
                 line = diagnostic.span.start.line if diagnostic.span.start else 0
@@ -812,9 +812,9 @@ def _collect_diagnostics(
         from kida.analysis.fragile_paths import check_fragile_paths
 
         for rel, tpl in templates.items():
-            if rel in failed_loads or tpl._optimized_ast is None:
+            if rel in failed_loads or tpl.optimized_ast is None:
                 continue
-            issues = check_fragile_paths(tpl._optimized_ast, rel)
+            issues = check_fragile_paths(tpl.optimized_ast, rel)
             pairs = [
                 (issue, convert_fragile_path_issue(issue, template_name=rel)) for issue in issues
             ]
@@ -842,11 +842,11 @@ def _collect_diagnostics(
         from kida.analysis.a11y import check_a11y
 
         for rel, tpl in templates.items():
-            if rel in failed_loads or tpl._optimized_ast is None:
+            if rel in failed_loads or tpl.optimized_ast is None:
                 continue
             converted = [
                 convert_a11y_issue(issue, template_name=rel)
-                for issue in check_a11y(tpl._optimized_ast)
+                for issue in check_a11y(tpl.optimized_ast)
             ]
             for diagnostic in sorted(converted, key=_diagnostic_key):
                 line = diagnostic.span.start.line if diagnostic.span.start else 0

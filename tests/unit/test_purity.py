@@ -459,7 +459,7 @@ class TestIncludePurity:
 
         # Fake a template with a pure AST
         fake_ast = SimpleNamespace(body=[_data])
-        fake_tpl = SimpleNamespace(_optimized_ast=fake_ast)
+        fake_tpl = SimpleNamespace(optimized_ast=fake_ast)
 
         analyzer = PurityAnalyzer(template_resolver=lambda n: fake_tpl)
         node = Include(L, C, template=Const(L, C, value="partial.html"))
@@ -470,7 +470,7 @@ class TestIncludePurity:
 
         impure_output = Output(L, C, expr=Filter(L, C, value=_name_x, name="random"))
         fake_ast = SimpleNamespace(body=[impure_output])
-        fake_tpl = SimpleNamespace(_optimized_ast=fake_ast)
+        fake_tpl = SimpleNamespace(optimized_ast=fake_ast)
 
         analyzer = PurityAnalyzer(template_resolver=lambda n: fake_tpl)
         node = Include(L, C, template=Const(L, C, value="partial.html"))
@@ -482,7 +482,7 @@ class TestIncludePurity:
         # Template that includes itself
         self_include = Include(L, C, template=Const(L, C, value="self.html"))
         fake_ast = SimpleNamespace(body=[self_include])
-        fake_tpl = SimpleNamespace(_optimized_ast=fake_ast)
+        fake_tpl = SimpleNamespace(optimized_ast=fake_ast)
 
         analyzer = PurityAnalyzer(template_resolver=lambda n: fake_tpl)
         node = Include(L, C, template=Const(L, C, value="self.html"))
@@ -492,7 +492,7 @@ class TestIncludePurity:
     def test_include_no_ast(self) -> None:
         from types import SimpleNamespace
 
-        fake_tpl = SimpleNamespace(_optimized_ast=None)
+        fake_tpl = SimpleNamespace(optimized_ast=None)
         analyzer = PurityAnalyzer(template_resolver=lambda n: fake_tpl)
         node = Include(L, C, template=Const(L, C, value="partial.html"))
         assert analyzer.analyze(node) == "unknown"

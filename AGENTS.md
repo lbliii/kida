@@ -28,7 +28,7 @@ Do not open `.stewards/PROTOCOL.md` or `.stewards/manifest.toml` unless the task
 
 ## Operating Rules
 
-- `dependencies = []` is a release contract; optional extras and thin contrib adapters are the escape valve, and minimal imports never require frameworks or C extensions. `make preflight` runs the cheap gates: Ruff, ty, `make check-runtime-imports`, and `make check-internal-imports`. Start a change from `docs/contributor-factory.md`.
+- `dependencies = []` is a release contract; optional extras and thin contrib adapters are the escape valve, and minimal imports never require frameworks or C extensions. `make preflight` runs the cheap gates: Ruff, ty, `make check-runtime-imports`, `make check-internal-imports`, and `make check-template-privacy`. Start a change from `docs/contributor-factory.md`.
 - Static restrictions such as top-level-only defs/regions, block-scoped set, and unknown call-parameter errors are features; do not loosen them for convenience.
 - HTML, terminal, markdown, serialized diagnostics, AMP schemas, report templates, and GitHub Action output move together only when the changed value flow reaches those surfaces.
 - Treat `SandboxedEnvironment` as defense-in-depth; a sandbox finding is security-sensitive and never becomes a marketing claim of isolation.

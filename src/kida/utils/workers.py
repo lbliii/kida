@@ -392,9 +392,9 @@ def estimate_template_weight(template: Template) -> float:
     """
     weight = 1.0
 
-    # Source size factor
-    source = getattr(template, "source", "")
-    source_len = len(source) if source else 0
+    # Source size factor. A collected or missing source contributes no weight.
+    source = getattr(template, "source", None) or ""
+    source_len = len(source)
 
     if source_len > 5000:
         weight += (source_len - 5000) / 10000  # +0.5 per 5KB above threshold

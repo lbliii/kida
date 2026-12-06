@@ -137,6 +137,9 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
     Attributes:
         name: Template identifier (for error messages)
         filename: Source file path (for error messages)
+        source: Retained template source, or None
+        optimized_ast: Retained optimized AST for inspection, or None
+        environment: Compiling environment, or None if it was collected
 
     Methods:
         render(**context): Render template with given variables
@@ -684,6 +687,36 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
     def filename(self) -> str | None:
         """Source filename."""
         return self._filename
+
+    @property
+    def source(self) -> str | None:
+        """Template source retained for diagnostics, or None.
+
+        Check, inspection, and template-weight estimation read this string.
+        Rendering uses the compiled function.
+        """
+        return self._source
+
+    @property
+    def optimized_ast(self) -> TemplateNode | None:
+        """Optimized AST retained for static inspection, or None.
+
+        Present when the environment keeps the tree (``preserve_ast=True``,
+        the default) and the template was compiled with that tree attached.
+        ``None`` means metadata methods are empty and AST-backed checks skip
+        this template. The objects are the compiler's preserved tree, not a
+        second metadata schema. Rendering does not read them.
+        """
+        return self._optimized_ast
+
+    @property
+    def environment(self) -> Environment | None:
+        """Environment that compiled this template, or None if it was collected.
+
+        Analysis treats None as a partial result. The property returns None
+        when the environment has been garbage-collected.
+        """
+        return self._env_ref()
 
     def render(self, *args: Any, **kwargs: Any) -> str:
         """Render template with given context.

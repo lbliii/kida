@@ -18,8 +18,9 @@ affected contracts: none.
 
 The new gates freeze two boundaries. `make check-runtime-imports` rejects a
 third-party import. `make check-internal-imports` rejects a new cross-package
-private import and a deleted baseline row. Neither gate sees a private
-attribute read. Those remain debt.
+private import and a deleted baseline row. `make check-template-privacy`
+rejects a new cross-package private attribute read or write on `Template`.
+Private attribute reads on other objects are still outside these gates.
 
 There is no module-level or package-level import cycle in `src/kida`.
 
@@ -27,7 +28,7 @@ There is no module-level or package-level import cycle in `src/kida`.
 
 | Priority | Finding | Impact | Effort | Next step |
 | --- | --- | --- | --- | --- |
-| 1 | Analysis and `kida check` read `Template._optimized_ast` | High | Medium | Publish the facts Chirp already reconstructs |
+| 1 | Analysis and `kida check` read `Template._optimized_ast` | High | Medium | Done: `Template.optimized_ast`, `source`, and `environment`, plus `make check-template-privacy` |
 | 2 | Private token vocabulary in `kida._types` | High | Medium | Done. `Token` and `TokenType` live in `kida.tokens`; `kida._types` re-exports them |
 | 3 | Diagnostics and inspection call private `_check` and analysis helpers | Medium | Medium | Give `kida.diagnostics` the public collection it already wraps |
 | 4 | Fixed. `import kida.diagnostics` no longer constructs `Environment` | Medium | Low | Guarded by `tests/test_diagnostics_import_boundary.py` |
@@ -36,6 +37,37 @@ There is no module-level or package-level import cycle in `src/kida`.
 | 7 | CLI used `argparse._SubParsersAction` | Low | Low | **Resolved.** Commands are configured on the public `ArgumentParser` returned by `add_parser` |
 
 ## 1. The compiled tree is a private analysis API
+
+Status: fixed.
+
+`Template.source`, `Template.optimized_ast`, and `Template.environment` are
+the read-only inspection surface, next to the existing `Template.filename`.
+`kida check`, root inspection, analysis, the render explain path, and the
+auto-reload staleness check read those properties. Rendering still uses the
+compiled function. The private attributes remain, so Chirp's
+`compiled_template_tree()` adapter keeps working.
+
+`make check-template-privacy` rejects a new cross-package private attribute
+read or write on `Template`, and a baseline row that disappears. Names that
+only `Template` stores are flagged on any receiver. Names shared with other
+classes (`_source`, `_filename`, `_name`, `_declared_definitions`) are flagged
+when the receiver looks like a template. A non-literal `getattr` on that kind
+of receiver is `Template.<dynamic>`. The `kida.template` package is the owner
+and is not flagged. `scripts/template_privacy_baseline.json` keeps seven rows:
+block recompile's writes to the compiled namespace and block maps, and the
+environment's two assignments of `_compile_warnings`. No import-baseline rows
+were removed.
+
+Downstream pilot: Chirp owns the private-tree adapter this surface replaces.
+
+- Consumer and fixture: pinned `tests/templating/test_kida_multi_root_pilot.py` at `3e56ce273cf6ec3cb73c6ce8decef2f78e6dc1f5`, plus `compiled_template_tree()` in `src/chirp/contracts/_kida_ast.py` at `05d42f6a7d00c35bb2b21b998e7bf33d7ac28a34`.
+- Provenance: candidate Kida checkout, `kida.__file__` under that checkout's `src/kida`, Python 3.14.10 free-threaded, `PYTHON_GIL=0` (`sys._is_gil_enabled()` is false). `scripts/verify_downstream_override.py --checkout` passed before the pinned test.
+- Sensitivity: the adapter still returns `Template._optimized_ast`, and that object is `Template.optimized_ast`. `Hello {{ name }}` renders `Hello &lt;b&gt;` for `"<b>"` and `Hello <b>ok</b>` for `Markup("<b>ok</b>")`. `main` has no `optimized_ast` property.
+- Result: the pinned pilot passed (`..`). The adapter identity assertion passed. No Chirp change is required. The adapter can switch to `template.optimized_ast` when it wants to.
+
+`estimate_template_weight()` now applies its documented source-size factor because `Template.source` exists. No in-repo render path calls it. A template of 6,000 characters weighs 1.1; a short template stays 1.0.
+
+The original finding:
 
 `_check.py` reads `tpl._optimized_ast` while collecting diagnostics, including
 at `src/kida/_check.py` around the calls that also read
@@ -46,9 +78,9 @@ the largest hub (189 edges) in `src/kida/nodes/base.py`.
 Kida 0.12 keeps the tree by default, and Chirp's contract rules walk it for
 macro calls, fragment scope, unreachable blocks, and shapes. The public
 metadata does not carry block parent or occurrence. Chirp therefore keeps a
-compatibility adapter. A supported metadata or visitor API would retire that
-adapter. The import ratchet does not see these attribute reads, so a new
-`_optimized_ast` use would still pass `make check-internal-imports`.
+compatibility adapter. `Template.optimized_ast` is the read that adapter can
+switch to. The import ratchet still does not see attribute reads;
+`make check-template-privacy` does, for `Template`.
 
 ## 2. `Token` lives in a private module and is a public export
 
