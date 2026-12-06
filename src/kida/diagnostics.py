@@ -12,9 +12,29 @@ from dataclasses import dataclass
 from enum import StrEnum
 from os import PathLike
 from pathlib import Path
-from typing import Protocol, final
+from typing import TYPE_CHECKING, Any, Protocol, final
 
-from kida.environment import Environment
+if TYPE_CHECKING:
+    from kida.environment import Environment
+else:
+
+    class _EnvironmentAnnotation:
+        """Stand-in so ``Environment | None`` resolves without importing the renderer.
+
+        ``get_type_hints`` evaluates the annotation in this module's globals.
+        The union loads the real class once; importing it at module scope would
+        pull environment, filters, the lexer, and templates into
+        ``import kida.diagnostics``.
+        """
+
+        __slots__ = ()
+
+        def __or__(self, other: Any) -> Any:
+            from kida.environment import Environment
+
+            return Environment | other
+
+    Environment = _EnvironmentAnnotation()
 
 
 class DiagnosticSeverity(StrEnum):
@@ -252,6 +272,8 @@ def diagnose_source(
     if not isinstance(source, str):
         raise TypeError("source must be a string")
     _require_text(name, "template name")
+    from kida.environment import Environment
+
     if environment is not None and not isinstance(environment, Environment):
         raise TypeError("environment must be a kida.Environment")
 
