@@ -25,6 +25,7 @@ without a sensitive fixture is not pilot evidence.
 | `lbliii/chirp-ui` | HTML/components | `pytest tests/ -x -q` | defs, calls, named/scoped slots, provide/consume, regions, filters, metadata, packaged templates |
 | `lbliii/milo-cli` | terminal/CLI | `pytest -q` | terminal autoescape, ANSI/width helpers, template-driven CLI output, packaged `.kida` components |
 | `lbliii/chirp` | framework/multi-root pilot | `pytest tests/templating/test_kida_multi_root_pilot.py -q` | explicit framework/app roots, CLI validation, deterministic component discovery, ownership diagnostics, adapter rendering without `chirp-ui` |
+| `lbliii/furatena` | component seams / packaged layouts | `pytest tests/test_kida_component_seams.py tests/test_builtin_layouts.py -q` | typed component seams and packaged layout rendering; advisory only, and the consumer lock stays `kida-templates` 0.12.0 |
 
 The workflow runs on pull requests, pushes to `main`, a weekly schedule, and
 manual dispatch. All jobs are report-only (`continue-on-error: true`) and use
@@ -46,14 +47,21 @@ the released `kida-templates` wheel.
 Before tests run, `scripts/verify_downstream_override.py` imports Kida with the
 downstream interpreter and requires `kida.__file__` to resolve below the checked
 out `kida/src/kida` directory. A PyPI or unrelated workspace import fails with a
-direct provenance error. The job summary records both repository commits and
-the Python/GIL mode.
+direct provenance error. The job summary records both repository commits, the
+imported Kida package version, and the Python/GIL mode.
 
 The Chirp multi-root pilot uses a minimal environment: Chirp and the candidate
 Kida checkout are installed editable with `--no-deps`, then only pytest and its
 asyncio plugin are added. The consumer fixture makes `chirp-ui` importability a
 hard failure in pilot mode. This proves the explicit-root contract rather than
 accidentally relying on Chirp's full development extras.
+
+The Furatena seam canary uses that repository's locked development environment
+(`uv sync --group dev` on the pinned public commit), then replaces only
+`kida-templates` with `--no-deps`. It runs the two seam tests above. The
+consumer lock stays at `kida-templates` 0.12.0. This public checkout is
+report-only, does not gate a release, and is not the private downstream trust
+model.
 
 ## Failure Protocol
 
@@ -78,8 +86,9 @@ with documented runtime and flake behavior.
 
 ### Promotion evidence snapshot: 2026-07-09
 
-This historical snapshot predates the narrow Chirp multi-root pilot, so its
-counts and tables cover only the original `chirp-ui` and Milo jobs.
+This historical snapshot predates the narrow Chirp multi-root pilot and the
+Furatena seam canary, so its counts and tables cover only the original
+`chirp-ui` and Milo jobs.
 
 The observation window currently available starts with the workflow's first PR
 run at 2026-07-08 22:23 UTC and ends at 2026-07-09 20:57 UTC. GitHub reported
@@ -156,7 +165,8 @@ no required-check or workflow-policy change.
 
 Deferred work:
 
-- private Furatena checks follow the proposed
+- the public Furatena seam canary above stays report-only and does not authorize
+  a private checkout. Private Furatena checks follow the proposed
   [private downstream canary trust model](private-downstream-canary-trust-model.md)
   and still need explicit owner/authorization decisions before implementation;
 - the narrow Chirp multi-root fixture does not replace a future broad framework

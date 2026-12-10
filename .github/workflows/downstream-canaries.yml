@@ -35,6 +35,9 @@ jobs:
           - name: chirp-multi-root
             repository: lbliii/chirp
             ref: 3e56ce273cf6ec3cb73c6ce8decef2f78e6dc1f5
+          - name: furatena
+            repository: lbliii/furatena
+            ref: 57910c00ee61a10b835b167cb47029a0a68eec81
 
     steps:
       - name: Check out Kida
@@ -100,13 +103,26 @@ jobs:
           PYTHON_GIL: "0"
         run: uv run --no-sync pytest tests/templating/test_kida_multi_root_pilot.py -q
 
+      - name: Run Furatena seam contracts
+        if: matrix.name == 'furatena'
+        working-directory: downstream
+        env:
+          CI: "true"
+          PYTHON_GIL: "0"
+        run: uv run --no-sync pytest tests/test_kida_component_seams.py tests/test_builtin_layouts.py -q
+
       - name: Record canary provenance
         if: always()
         working-directory: downstream
         run: |
+          kida_version="unavailable"
+          if [ -x .venv/bin/python ]; then
+            kida_version="$(.venv/bin/python -c 'import kida; print(kida.__version__)' 2>/dev/null || echo unavailable)"
+          fi
           echo "## ${{ matrix.name }} downstream canary" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "- Kida: \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Kida version: \`${kida_version}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Downstream: \`$(git rev-parse HEAD)\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Downstream pin: \`${{ matrix.ref }}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Python: 3.14t with \`PYTHON_GIL=0\`" >> "$GITHUB_STEP_SUMMARY"
