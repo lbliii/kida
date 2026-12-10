@@ -4,7 +4,7 @@ Start from a render someone can repeat. “An untrusted value in HTML stays esca
 
 ## Start a session
 
-From the repository root, install the locked development environment with `uv sync --group dev --frozen`. The root agent map and the nearest map on the changed path name the owner and the focused check. [Root map](../AGENTS.md) · [Syntax and API reference](../CLAUDE.md) · [Human contributor guide](../CONTRIBUTING.md)
+From the repository root, install the locked development environment with `uv sync --group dev --frozen`. The root agent map and the nearest map on the changed path name the owner and the focused check. [Root map](../AGENTS.md) · [Syntax and API reference](../site/content/docs/) · [Human contributor guide](../CONTRIBUTING.md)
 
 A maintainer can paste this into a new session:
 
@@ -41,7 +41,7 @@ Kida’s installed package has an empty runtime dependency list, and one package
 make preflight
 ```
 
-`make preflight` is the cheap gate. It runs Ruff, both import checks, the Template privacy check, and `ty`. It does not run the full suite. The same checks run in pre-commit and in the lint CI job, which starts beside the test job rather than after it. Install the pre-push hook with `uv run pre-commit install --hook-type pre-push` so `make preflight` also runs before a push.
+`make preflight` is the cheap gate. It runs Ruff, both import checks, the Template privacy check, and `ty`. It does not run the full suite. In CI, the `preflight` job runs Ruff, format, and those import checks, and the pytest jobs wait for it. `ty` stays in the `Type Check (ty)` job. Install the pre-push hook with `uv run pre-commit install --hook-type pre-push` so `make preflight` also runs before a push.
 
 `make check-runtime-imports` reads production Python under `src/kida` and rejects a third-party import. Flask, Starlette, and Django may be imported only inside a function under `src/kida/contrib`. `wcwidth` may be imported only inside a function and an `ImportError` handler. A literal `importlib.import_module` of a standard-library or `kida` module is allowed. A dynamic import must be a lookup in a literal map of those modules, as the CLI command table is.
 

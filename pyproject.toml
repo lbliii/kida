@@ -97,6 +97,8 @@ unresolved-import = "ignore"
 [tool.ruff]
 line-length = 100
 target-version = "py314"
+# Verbatim shared report tool. Kept out of lint and format so the copy stays byte-identical.
+extend-exclude = ["scripts/graphify_baseline.py"]
 
 [tool.ruff.lint]
 # Enable Python upgrade rules and other quality checks

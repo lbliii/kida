@@ -15,13 +15,12 @@ def _read(relative_path: str) -> str:
 def test_primary_migration_surfaces_keep_explicit_closers_as_a_noop() -> None:
     """Migration guidance must not require compatible closer-only rewrites."""
     readme = _read("README.md")
-    claude = _read("CLAUDE.md")
     coming_from_jinja = _read("site/content/docs/get-started/coming-from-jinja2.md")
     migration_tutorial = _read("site/content/docs/tutorials/migrate-from-jinja2.md")
 
     assert "does not need closer-only edits" in readme
     for closer in ("endif", "endfor", "endblock"):
-        assert f"`{{% {closer} %}}` | No change required" in claude
+        assert f"`{{% {closer} %}}` | Accepted unchanged" in migration_tutorial
         assert f"{{% {closer} %}}" in coming_from_jinja
         assert f"{{% {closer} %}}" in migration_tutorial
 

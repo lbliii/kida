@@ -4,7 +4,7 @@
 PYTHON_VERSION ?= 3.14t
 VENV_DIR ?= .venv
 
-.PHONY: all help setup install test test-cov test-thread test-async test-safety test-rc-safety lint lint-fix format format-check ty check-runtime-imports check-internal-imports check-template-privacy preflight source-map package-smoke verify-stability verify-rc clean shell docs docs-serve build publish release gh-release action-tag
+.PHONY: all help setup install test test-cov test-thread test-async test-safety test-rc-safety lint lint-fix format format-check ty check-runtime-imports check-internal-imports check-template-privacy preflight source-map graphify-baseline package-smoke verify-stability verify-rc clean shell docs docs-serve build publish release gh-release action-tag
 
 all: help
 
@@ -31,6 +31,7 @@ help:
 	@echo "  make check-template-privacy - Reject new private Template attribute access"
 	@echo "  make preflight  - Cheap checks before the full suite (lint, types, import gates)"
 	@echo "  make source-map - Build the optional Graphify index of committed source"
+	@echo "  make graphify-baseline - Write docs/audit/graphify-baseline.md (report, not a gate)"
 	@echo "  make package-smoke - Build artifacts and smoke-test installed wheel"
 	@echo "  make verify-stability - Run the full local stability gate"
 	@echo "  make verify-rc  - Alias for verify-stability"
@@ -124,6 +125,9 @@ preflight: lint format-check check-runtime-imports check-internal-imports check-
 source-map:
 	@echo "Building the optional Graphify source map for HEAD..."
 	uv run python scripts/source_map.py build
+
+graphify-baseline:
+	uv run python scripts/graphify_baseline.py --package src/kida --graphify --out docs/audit/graphify-baseline.md
 
 package-smoke:
 	@echo "Building and smoke-testing package artifacts..."

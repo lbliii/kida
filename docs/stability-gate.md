@@ -34,10 +34,11 @@ discovery rules.
 
 `make preflight` is the cheap local gate: Ruff lint, Ruff format, `ty`,
 `make check-runtime-imports`, `make check-internal-imports`, and
-`make check-template-privacy`. It does not run the full suite. The lint CI
-job runs the same checks beside the test job, so a private import, a
-third-party import, or a new private `Template` attribute access fails
-without waiting for pytest.
+`make check-template-privacy`. It does not run the full suite. The `preflight`
+CI job runs Ruff, format, and those three import checks, and the pytest jobs
+wait for it. `ty` stays in the `Type Check (ty)` job below, so a private
+import, a third-party import, or a new private `Template` attribute access
+fails without waiting for pytest.
 
 `make check-runtime-imports` scans `src/kida` for third-party imports.
 Optional framework imports stay inside functions under `src/kida/contrib`,

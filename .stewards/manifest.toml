@@ -3,62 +3,25 @@ protocol = ".stewards/PROTOCOL.md"
 max_active_bytes = 24576
 coverage_roots = ["src/kida"]
 
-pillars = [
-  "Kida is a pure-Python, zero-runtime-dependency template engine for statically validated components on free-threaded Python 3.14t.",
-  "Typed props, named and scoped slots, scoped state, diagnostics, and predictable concurrency are product contracts rather than implementation details.",
-  "Compile-time decisions and static safety win over runtime convenience when the lexer, parser, analyzer, or compiler can decide safely.",
-  "Full, block, streaming, async, HTML, terminal, markdown, and CI-report surfaces preserve shared intent; unexplained surface drift is a regression.",
-  "The sandbox is defense-in-depth, never an isolation boundary, and escaping or trust-boundary changes receive adversarial proof.",
-  "Diagnostics are public behavior: stable codes, source location where possible, and an actionable next step move with tests and docs.",
+commands = [
+  "`make preflight` runs `make lint`, `make format-check`, runtime-import, internal-import, and template-privacy checks, then `make ty`.",
+  "`uv run pytest` is the suite. `make verify-stability` is the release gate. `uv run pytest tests/stewards -q` checks these maps.",
+  "`uv run python .stewards/project.py --check` and `uv run python .stewards/verify.py --coverage`.",
 ]
 
-search_policy = [
-  "At task start, read the root map before repository discovery; never locate instructions by inventorying every AGENTS.md in the repository.",
-  "Before reading or searching content beneath a path, open the nearest scoped map on that path; add another map only when the investigation crosses into its scope.",
-  "If the request names an exact file, symbol, diagnostic code, template, or failing test, inspect that target before searching elsewhere.",
-  "Search progressively: likely files, then filename or import discovery, then scoped content search; expand repository-wide only when scoped evidence fails or proves a cross-cutting dependency, and state the reason.",
-  "Treat 10 commands or 12 content-exposed files as a strategy checkpoint, never as a hard stopping limit; record the current frontier, remaining uncertainty, and whether to continue the bounded closure or pivot to a narrower reproduction.",
-  "For import, dependency, registration, or call-chain bugs, prove graph closure with a bounded static traversal through ancestor package initializers and repository-local module-level imports; stop at function/class bodies, TYPE_CHECKING blocks, and classified external dependencies.",
-  "For syntax, compiler, analysis, or render bugs, prove semantic pipeline closure for the named construct: token or source form, parser handler, node shape, compiler handler, applicable analysis, runtime helper, and only the render surfaces actually reached.",
-  "Semantic pipeline closure is bounded by references to the named node, handler, diagnostic, or helper; do not inventory whole parser, compiler, or test trees as a substitute for tracing the construct.",
-  "Do not use repository-wide dependency, lockfile, documentation, workflow, or benchmark searches to establish import or semantic closure; broaden only after the bounded graph identifies a cross-surface contract.",
+gotchas = [
+  "`dependencies = []` is the release contract. Framework imports stay inside contrib function bodies.",
+  "`{% set %}` is block-scoped; `{% let %}` is template-wide. `{% end %}` closes every block; explicit closers are accepted.",
+  "There is no `super()`, `{% macro %}`, or `{% fill %}`. Use `{% def %}` and `{% slot %}` inside `{% call %}`.",
+  "Top-level-only defs/regions and unknown call-parameter errors are features.",
+  "SandboxedEnvironment is defense-in-depth, not an isolation boundary.",
+  "`site/public/` is generated. Do not add noqa, type-ignore, or silent-exception escapes to pass a gate.",
 ]
 
-operating_rules = [
-  "`dependencies = []` is a release contract; optional extras and thin contrib adapters are the escape valve, and minimal imports never require frameworks or C extensions. `make preflight` runs the cheap gates: Ruff, ty, `make check-runtime-imports`, `make check-internal-imports`, and `make check-template-privacy`. Start a change from `docs/contributor-factory.md`.",
-  "Static restrictions such as top-level-only defs/regions, block-scoped set, and unknown call-parameter errors are features; do not loosen them for convenience.",
-  "HTML, terminal, markdown, serialized diagnostics, AMP schemas, report templates, and GitHub Action output move together only when the changed value flow reaches those surfaces.",
-  "Treat `SandboxedEnvironment` as defense-in-depth; a sandbox finding is security-sensitive and never becomes a marketing claim of isolation.",
-  "Public API, CLI, syntax, diagnostic-code, schema, render-surface, and generated-scaffold changes move with focused tests, docs/examples, release collateral, and migration notes when needed.",
-  "New component/runtime features and downstream-observable contract changes classify pilot evidence under `docs/downstream-pilot-policy.md`; use its exact consumer record or `No downstream pilot` shape.",
-  "`ask stewards`, `bugbash`, `review swarm`, and `steward synthesis` are explicit review triggers: open the protocol, consult independent affected maps, preserve dissent, and synthesize with evidence.",
-  "Cross-boundary work includes Steward Notes naming consulted stewards, risks, evidence, collateral, downstream-pilot classification, and unresolved tradeoffs.",
-  "Backlog, roadmap, and prioritization work consults all scoped stewards and preserves raw signals, confidence, dependencies, convergence, minority reports, ranked work, and not-now items.",
-  "Generated output under `site/public/` is not source-of-truth; edit site source/config and build it or record a no-build rationale.",
-  "Commit subjects use Kida's existing `feat:`, `fix:`, `refactor:`, `docs:`, or `release:` style without manually appended PR numbers; keep one concern per PR.",
-  "No silent exception, unexplained type ignore, new S110/S112/noqa escape, per-file suppression growth, speculative knob, snapshot refresh without sensitivity proof, or adjacent refactor unless it is the fix.",
-]
-
-stop_and_ask = [
-  "A change alters public API or CLI, Environment or Template behavior, loaders, extensions, sandbox policy, worker tuning, strict defaults, or compatibility tiers.",
-  "A change adds syntax, an AST node, a tag, a top-level filter/test/global, a render surface, a schema version, an Action behavior, a runtime dependency, a C extension, or a new config surface.",
-  "A change touches sandbox semantics, escaping placement, safe-string protocols, trust boundaries, shared mutable state, caches, singletons, ContextVar ownership, or free-threading assumptions.",
-  "A hot-path lexer, parser, compiler, accumulator, cache, worker, or surface-escaping change lacks benchmark evidence or a clear measurement plan.",
-  "Tests and code disagree, a reported bug cannot be reproduced with a minimal template and context, or a public-contract decision is unresolved.",
-  "When public behavior depends on unresolved product choices, identify only the minimum blocking decisions and stop before designing collateral, compatibility behavior, or migration policy.",
-  "An irreversible operation, deletion, release action, external write, or coordinated downstream change is required.",
-]
-
-done_criteria = [
-  "Run `make lint`, `make format-check`, and `make ty`; do not add ignores or suppressions merely to make them pass.",
-  "Run the narrowest relevant pytest targets first and `make test` for broad or release-class changes; combined branch coverage remains at least 83 percent when the stability gate applies.",
-  "Run `make verify-stability` for release-critical, public-contract, sandbox, render-surface, packaging, or concurrency work.",
-  "Parser changes include malformed source and location assertions; diagnostic changes include code, structured format, location, and suggestion proof.",
-  "Render changes compare every reached sync/async/full/block/stream and HTML/terminal/markdown/report surface, recording intentional differences.",
-  "Hot-path changes name benchmark applicability and evidence; concurrency changes explain shared state, locks, caches, ContextVar use, Python build, and GIL status.",
-  "User-facing behavior moves with site docs, examples, templates/scaffolds, schemas, benchmarks or an explicit no-impact reason, and a changelog fragment when required.",
-  "Run `make docs` when published site content, structure, templates, or configuration changes, or record why the build was not applicable.",
-  "Every accepted finding names proof and collateral plus downstream-pilot classification under `docs/downstream-pilot-policy.md`.",
+pointers = [
+  "Nested maps are generated from `.stewards/manifest.toml` and name the check command for that scope.",
+  "Syntax and migration: `site/content/docs/`. Start at `docs/contributor-factory.md`.",
+  "Pilot policy: `docs/downstream-pilot-policy.md`. Reports: `SECURITY.md`. Review: `.stewards/PROTOCOL.md`.",
 ]
 
 [check.steward-tools]
@@ -204,7 +167,6 @@ proof_contains = "[tool.towncrier]"
 [[steward]]
 id = "root"
 path = "AGENTS.md"
-point_of_view = "Protect Kida's static component model and route work to the narrowest knowledgeable steward."
 edges = [
   { to = "public", type = "governs", what = "installed API and runtime contracts" },
   { to = "syntax", type = "governs", what = "template language" },
@@ -215,10 +177,10 @@ edges = [
 [[steward]]
 id = "public"
 path = "src/kida/AGENTS.md"
-point_of_view = "Represent downstream frameworks and application authors importing Kida under Python 3.14t."
 guardrails = [
   "Public exports, signatures, ErrorCode values, strict defaults, loaders, sandbox types, and worker APIs change intentionally and together.",
   "Compiled templates are immutable; render buffers are local; environment registries are copy-on-write; shared caches are lock-guarded.",
+  "Do not add module-level mutable state without an immutability, lock, or ContextVar story.",
   "SandboxedEnvironment reduces capability but does not isolate adversarial code; suspected escapes follow the private reporting protocol in SECURITY.md before public disclosure.",
 ]
 owns.code = ["src/kida/*.py"]
@@ -229,7 +191,6 @@ edges = [{ to = "environment", type = "configured-by", what = "loaders and regis
 [[steward]]
 id = "cli"
 path = "src/kida/_cli/AGENTS.md"
-point_of_view = "Keep the kida command facade, lazy dispatch, exit policy, and text/JSON/SARIF output stable and scriptable."
 guardrails = ["Commands own their flags and handlers without eager-loading unrelated command modules.", "Machine output preserves codes, fields, coordinates, sorting, and stdout/stderr boundaries."]
 owns.code = ["src/kida/_cli/", "src/kida/cli.py", "src/kida/__main__.py"]
 owns.tests = ["tests/test_cli.py", "tests/test_cli_command_modules.py", "tests/test_check_diagnostic_formats.py"]
@@ -239,17 +200,15 @@ edges = [{ to = "analysis", type = "presents", what = "static diagnostics" }, { 
 [[steward]]
 id = "syntax"
 path = "src/kida/parser/AGENTS.md"
-point_of_view = "Represent template authors and every analyzer/compiler stage that trusts the parsed AST."
-guardrails = ["Unified end, block-scoped set, top-level defs/regions, call/slot/yield composition, and exact source locations remain deliberate language rules.", "A syntax change crosses lexer, parser, nodes, compiler, formatter, analysis, malformed-source tests, and docs before it is complete."]
+guardrails = ["Unified end, block-scoped set, top-level defs/regions, call/slot/yield composition, and exact source locations remain deliberate language rules.", "A syntax change crosses lexer, parser, nodes, compiler, formatter, analysis, malformed-source tests, and docs before it is complete.", "Do not move a parse-time error to runtime for convenience."]
 owns.code = ["src/kida/lexer.py", "src/kida/parser/", "src/kida/formatter.py"]
 owns.tests = ["tests/test_kida_lexer_comprehensive.py", "tests/test_kida_parser_edge_cases.py", "tests/test_kida_modern_syntax.py"]
-owns.docs = ["CLAUDE.md", "site/content/docs/syntax/"]
+owns.docs = ["site/content/docs/syntax/"]
 edges = [{ to = "nodes", type = "produces", what = "immutable AST shapes" }, { to = "compiler", type = "consumed-by", what = "code generation" }, { to = "analysis", type = "consumed-by", what = "static checks" }]
 
 [[steward]]
 id = "nodes"
 path = "src/kida/nodes/AGENTS.md"
-point_of_view = "Keep Kida AST shapes explicit, immutable in practice, source-attributed, and shared consistently by parser, compiler, formatter, and analysis."
 guardrails = ["New fields preserve source coordinates and have a parser, compiler, formatter, analysis, and test story.", "New node kinds are public language design and require stop-and-ask review."]
 owns.code = ["src/kida/nodes/"]
 owns.tests = ["tests/test_kida_parser_edge_cases.py", "tests/test_compiler_expr_dispatch.py"]
@@ -259,8 +218,7 @@ edges = [{ to = "syntax", type = "built-by", what = "parser handlers" }, { to = 
 [[steward]]
 id = "compiler"
 path = "src/kida/compiler/AGENTS.md"
-point_of_view = "Protect Python-AST code generation, escaping placement, source mapping, and semantics-preserving optimization."
-guardrails = ["Only pure deterministic expressions fold at compile time.", "Full, block, streaming, async, inherited, and non-HTML paths cannot silently receive different codegen semantics.", "Hot-path edits carry output proof and benchmark evidence or a bounded no-benchmark reason."]
+guardrails = ["Only pure deterministic expressions fold at compile time.", "Full, block, streaming, async, inherited, and non-HTML paths cannot silently receive different codegen semantics.", "Hot-path edits carry output proof and benchmark evidence or a bounded no-benchmark reason.", "Add a nested call/yield case to the render-surface parity corpus before changing sync-to-stream callback handling.", "Do not hide source-map or output regressions behind snapshot churn."]
 owns.code = ["src/kida/compiler/"]
 owns.tests = ["tests/test_kida_compile_validation.py", "tests/test_partial_eval.py", "tests/test_block_recompile.py"]
 owns.docs = ["site/content/docs/advanced/compiler.md"]
@@ -269,7 +227,6 @@ edges = [{ to = "nodes", type = "consumes", what = "AST shapes" }, { to = "analy
 [[steward]]
 id = "analysis"
 path = "src/kida/analysis/AGENTS.md"
-point_of_view = "Catch dependency, type, call, purity, privacy, a11y, coverage, and fragile-path mistakes before rendering."
 guardrails = ["Diagnostics include stable codes, template/source location, structured facts, and a next action.", "Analysis never accepts a construct the parser/compiler rejects and never marks unknown side effects pure."]
 owns.code = ["src/kida/analysis/", "src/kida/diagnostics.py", "src/kida/_diagnostic_adapters.py"]
 owns.tests = ["tests/analysis/", "tests/test_analysis_error_codes.py", "tests/test_validate_call_types.py"]
@@ -279,7 +236,6 @@ edges = [{ to = "syntax", type = "reads", what = "source-attributed AST" }, { to
 [[steward]]
 id = "environment"
 path = "src/kida/environment/AGENTS.md"
-point_of_view = "Keep loaders, Environment configuration, registries, built-ins, extension hooks, and autoescape setup stable and thread-safe."
 guardrails = ["Filters, tests, and globals use copy-on-write registration rather than shared in-place mutation.", "File and package resolution reject traversal and preserve aliases, relative lookup, and actionable TemplateNotFoundError suggestions.", "Optional integrations stay absent from minimal imports."]
 owns.code = ["src/kida/environment/", "src/kida/extensions.py"]
 owns.tests = ["tests/test_kida_environment.py", "tests/test_relative_template_resolution.py", "tests/test_template_aliases.py"]
@@ -289,7 +245,6 @@ edges = [{ to = "utils", type = "uses", what = "template keys and escaping" }, {
 [[steward]]
 id = "template"
 path = "src/kida/template/AGENTS.md"
-point_of_view = "Preserve compiled template execution across full, block, inherited, streaming, async, cached, and introspection paths."
 guardrails = ["Render surfaces share setup, validation, escaping, and source-attributed failure behavior unless a difference is explicit and tested.", "Cached blocks preserve key/invalidation semantics and introduce no hidden mutable cross-template state."]
 owns.code = ["src/kida/template/", "src/kida/render_context.py", "src/kida/render_accumulator.py", "src/kida/composition.py"]
 owns.tests = ["tests/test_render_surface_parity.py", "tests/test_render_block.py", "tests/test_render_stream.py"]
@@ -299,7 +254,6 @@ edges = [{ to = "compiler", type = "executes", what = "compiled functions" }, { 
 [[steward]]
 id = "contrib"
 path = "src/kida/contrib/AGENTS.md"
-point_of_view = "Translate Kida into Django, Flask, Starlette, and future framework lifecycles without making them runtime dependencies."
 guardrails = ["Framework imports are guarded and adapters remain thin compositions of Environment, loader, and Template contracts.", "Adapters preserve Kida diagnostics, async behavior, escaping, and path safety rather than inventing framework-only semantics."]
 owns.code = ["src/kida/contrib/"]
 owns.tests = ["tests/contrib/", "tests/test_examples.py"]
@@ -309,7 +263,6 @@ edges = [{ to = "environment", type = "configures", what = "loaders and context"
 [[steward]]
 id = "markdown"
 path = "src/kida/markdown/AGENTS.md"
-point_of_view = "Keep GitHub-oriented markdown escaping and report output readable, safe, and semantically aligned with other surfaces."
 guardrails = ["Markdown is not plain-text escaping and never inherits ANSI- or HTML-only assumptions.", "Tables, details, code blocks, safe strings, and report markers stay fixture-backed."]
 owns.code = ["src/kida/markdown/", "src/kida/environment/markdown.py"]
 owns.tests = ["tests/markdown/"]
@@ -319,7 +272,6 @@ edges = [{ to = "templates", type = "renders", what = "report templates" }, { to
 [[steward]]
 id = "terminal"
 path = "src/kida/terminal/AGENTS.md"
-point_of_view = "Protect terminal rendering, ANSI-aware strings, capability detection, live output, and log-safe degradation."
 guardrails = ["Visible width is not Python string length; truncation, wrapping, tables, and alignment remain ANSI-aware.", "NO_COLOR, FORCE_COLOR, TTY/non-TTY, color depth, Unicode fallback, and concurrent live updates remain explicit contracts."]
 owns.code = ["src/kida/terminal/", "src/kida/environment/terminal.py"]
 owns.tests = ["tests/terminal/", "tests/test_terminal_colors.py"]
@@ -329,7 +281,6 @@ edges = [{ to = "utils", type = "uses", what = "ANSI width and safe strings" }, 
 [[steward]]
 id = "utils"
 path = "src/kida/utils/AGENTS.md"
-point_of_view = "Keep safe strings, escaping, terminal width, template keys, report parsers, caches, CSP helpers, and worker decisions boring and deterministic."
 guardrails = ["Markup, Styled, and Marked preserve surface-specific trust protocols.", "Path resolution is structured and traversal-safe; caches and worker helpers carry lock and GIL reasoning.", "Malformed JUnit, LCOV, and SARIF input fails with actionable context."]
 owns.code = ["src/kida/utils/"]
 owns.tests = ["tests/test_markup_security.py", "tests/test_template_keys.py", "tests/test_workers.py"]
@@ -339,7 +290,6 @@ edges = [{ to = "environment", type = "serves", what = "loaders and registries" 
 [[steward]]
 id = "readme"
 path = "src/kida/readme/AGENTS.md"
-point_of_view = "Keep `kida readme` presets accurate, deterministic, non-destructive, and aligned with current Kida syntax and packaging."
 guardrails = ["Generated examples compile and teach current patterns.", "Metadata detection remains local and handles missing/malformed project state; overwrite requires explicit intent."]
 owns.code = ["src/kida/readme/"]
 owns.tests = ["tests/test_readme.py"]
@@ -349,7 +299,6 @@ edges = [{ to = "cli", type = "invoked-by", what = "readme command" }, { to = "e
 [[steward]]
 id = "action"
 path = "action_support/AGENTS.md"
-point_of_view = "Keep typed GitHub Action support code, release-note collection, provenance, and report data contracts deterministic and diagnosable."
 guardrails = ["GitHub data collection is read-only, paginated, range-validated, and checked against the report contract before rendering.", "Malformed responses, missing refs, and divergent ranges fail with actionable context rather than partial reports."]
 owns.code = ["action_support/", "action.yml"]
 owns.tests = ["tests/action/"]
@@ -359,7 +308,6 @@ edges = [{ to = "github", type = "executed-by", what = "workflow/action runtime"
 [[steward]]
 id = "github"
 path = ".github/AGENTS.md"
-point_of_view = "Keep CI, release, benchmark, downstream-canary, report, and copied-template workflows least-privilege and evidence-producing."
 guardrails = ["The authoritative CI lanes keep raw failures visible alongside rendered reports.", "Scheduled free-threading stress preserves pinned seeds, GIL-disabled provenance, and debug-runtime semantics without overstating sanitizer coverage.", "Release, publish, package, Pages, marketplace, and floating action-tag workflows preserve least privilege, artifact provenance, and fail-loud preconditions.", "Downstream canaries are report-only and never substitute for change-specific pilot evidence."]
 owns.code = [".github/workflows/", ".github/kida-templates/"]
 owns.tests = ["tests/templates/test_github_report_contracts.py", "tests/test_downstream_canary.py"]
@@ -369,7 +317,6 @@ edges = [{ to = "action", type = "runs", what = "typed support code" }, { to = "
 [[steward]]
 id = "schemas"
 path = "schemas/AGENTS.md"
-point_of_view = "Protect versioned AMP and diagnostic JSON schemas consumed by agents, templates, CLI output, and CI."
 guardrails = ["Required fields, enums, severity, confidence, privacy, and fallback behavior remain versioned contracts.", "Breaking shapes create a new version and migration path rather than mutating v1 in place."]
 owns.code = ["schemas/"]
 owns.tests = ["tests/templates/test_amp_schema_contracts.py", "tests/test_check_diagnostic_formats.py"]
@@ -379,7 +326,6 @@ edges = [{ to = "templates", type = "rendered-by", what = "report templates" }, 
 [[steward]]
 id = "templates"
 path = "templates/AGENTS.md"
-point_of_view = "Keep built-in pytest, coverage, ruff, ty, SARIF, release, and AMP reports readable, schema-backed, and safe for untrusted tool output."
 guardrails = ["Template fields exist in schemas and realistic fixtures.", "Source templates, copied GitHub templates, snapshots, dedupe markers, and docs move together when report structure changes."]
 owns.code = ["templates/", ".github/kida-templates/"]
 owns.tests = ["tests/templates/"]
@@ -389,7 +335,6 @@ edges = [{ to = "schemas", type = "consumes", what = "report shapes" }, { to = "
 [[steward]]
 id = "tests"
 path = "tests/AGENTS.md"
-point_of_view = "Keep executable evidence focused on user paths, escaped bugs, deterministic concurrency, stable diagnostics, and realistic fixtures."
 guardrails = ["Change tests only after deciding whether code or expectation is authoritative.", "Safety and concurrency regressions use adversarial or synchronized proof rather than sleeps, tolerance growth, or snapshot churn."]
 owns.code = ["tests/"]
 owns.tests = ["tests/"]
@@ -399,7 +344,6 @@ edges = [{ to = "root", type = "proves", what = "repository contracts" }, { to =
 [[steward]]
 id = "benchmarks"
 path = "benchmarks/AGENTS.md"
-point_of_view = "Represent honest evidence for compiler, renderer, escaping, streaming, caching, and free-threaded scaling claims."
 guardrails = ["Output-sanity precedes timing and thresholds name variance rationale.", "Linux 3.14t committed baselines are authoritative; Darwin runs are development evidence only."]
 owns.code = ["benchmarks/", "scripts/benchmark_compare.sh", "scripts/benchmark_baseline.sh"]
 owns.tests = ["tests/test_cold_start_phase_benchmark.py"]
@@ -409,7 +353,6 @@ edges = [{ to = "compiler", type = "measures", what = "compile and render hot pa
 [[steward]]
 id = "docs"
 path = "docs/AGENTS.md"
-point_of_view = "Preserve internal rationale, audits, investigations, stability gates, and superseded-plan history without presenting aspirations as shipped behavior."
 guardrails = ["Contract docs name evidence, scope, status, unresolved risk, and current source paths.", "User-facing how-to material is routed or linked to the published site."]
 owns.code = ["docs/"]
 owns.tests = ["tests/test_docs_install_snippets.py"]
@@ -419,7 +362,6 @@ edges = [{ to = "site", type = "informs", what = "published guidance" }, { to = 
 [[steward]]
 id = "site"
 path = "site/AGENTS.md"
-point_of_view = "Keep published installation, syntax, API, migration, troubleshooting, release, and integration guidance aligned with tested Kida behavior."
 guardrails = ["Reference docs distinguish stable contracts from advanced/internal hooks.", "Generated site output is never edited as source and performance claims cite benchmark platform and command."]
 owns.code = ["site/config/", "site/content/"]
 owns.tests = ["tests/test_docs_install_snippets.py", "tests/test_explicit_closer_documentation.py"]
@@ -429,7 +371,6 @@ edges = [{ to = "examples", type = "teaches-through", what = "runnable snippets"
 [[steward]]
 id = "examples"
 path = "examples/AGENTS.md"
-point_of_view = "Keep runnable examples canonical, focused, tested, dependency-isolated, and safe to copy into real applications."
 guardrails = ["Examples teach Kida patterns rather than legacy shortcuts and call out block-scoped set, no super, and slot-in-call migration traps.", "Terminal, markdown, framework, and CI examples remain aligned with their surface contracts."]
 owns.code = ["examples/"]
 owns.tests = ["tests/test_examples.py"]
@@ -439,31 +380,11 @@ edges = [{ to = "site", type = "supplies", what = "runnable tutorial source" }, 
 [[steward]]
 id = "plan"
 path = "plan/AGENTS.md"
-point_of_view = "Keep RFCs, epics, roadmap status, dependency order, tradeoffs, and not-now decisions useful without smuggling approval into implementation."
-guardrails = ["Plans name affected stewards, safety boundaries, proof, collateral, migration, and not-now scope.", "Proposed syntax, APIs, dependencies, surfaces, security behavior, and worker tuning remain stop-and-ask decisions."]
+guardrails = ["Plans name affected stewards, safety boundaries, proof, collateral, migration, and not-now scope.", "Proposed syntax, APIs, dependencies, surfaces, security behavior, and worker tuning remain stop-and-ask decisions.", "An RFC is not approval for a stop-and-ask change."]
 owns.code = ["plan/"]
 owns.tests = []
 owns.docs = ["plan/", "docs/strategic-roadmap.md"]
 edges = [{ to = "docs", type = "resolved-into", what = "durable decisions" }, { to = "root", type = "bounded-by", what = "constitution and stop rules" }]
-
-[judgment.public]
-do_not = ["Add module-level mutable state without an immutability, lock, or ContextVar story.", "Describe the sandbox as complete isolation."]
-
-[judgment.syntax]
-do_not = ["Add a tag without full semantic pipeline closure.", "Move a parse-time error to runtime for convenience."]
-
-[judgment.compiler]
-advocate = ["Add a nested call/yield case to the render-surface parity corpus before changing sync-to-stream callback handling."]
-do_not = ["Fold time, randomness, I/O, mutation, or unknown-purity calls.", "Hide source-map or output regressions behind snapshot churn."]
-
-[judgment.tests]
-do_not = ["Add sleeps for concurrency correctness.", "Broaden tolerances or update snapshots without explaining sensitivity."]
-
-[judgment.benchmarks]
-do_not = ["Replace Linux baselines with local Darwin results.", "Benchmark unequal output or unexplained changed workloads."]
-
-[judgment.plan]
-do_not = ["Treat an RFC as approval for a stop-and-ask change.", "Leave active-looking zombie plans that contradict shipped code."]
 
 [[invariant]]
 id = "zero-runtime-dependencies"
@@ -542,7 +463,7 @@ id = "downstream-pilot-policy"
 steward = "root"
 statement = "Downstream-observable contracts receive consumer pilot evidence or an allowed exact no-pilot record."
 severity = "P1"
-verification = "manual"
+verification = "none"
 evidence_file = "docs/downstream-pilot-policy.md"
 anchor = "## Decision Rule"
 
@@ -814,7 +735,7 @@ id = "benchmark-baseline-policy"
 steward = "benchmarks"
 statement = "Published performance claims name platform, Python build, GIL status, command, and Linux baseline provenance."
 severity = "P1"
-verification = "manual"
+verification = "none"
 evidence_file = "benchmarks/RESULTS.md"
 anchor = "## Environment"
 
@@ -823,7 +744,7 @@ id = "stability-gate-rationale"
 steward = "docs"
 statement = "Internal stability guidance accurately describes current commands, coverage, safety, package, release, and benchmark evidence."
 severity = "P1"
-verification = "manual"
+verification = "none"
 evidence_file = "docs/stability-gate.md"
 anchor = "## Local Stability Gate"
 
@@ -848,7 +769,7 @@ id = "planning-status-hygiene"
 steward = "plan"
 statement = "Active, proposed, shipped, superseded, rejected, and historical plans remain distinguishable from current commands and approvals."
 severity = "P2"
-verification = "manual"
+verification = "none"
 evidence_file = "plan/README.md"
 anchor = "## Open Kida Work"
 

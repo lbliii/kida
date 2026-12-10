@@ -1,4 +1,5 @@
-"""Render compact AGENTS.md maps from the Kida steward manifest."""
+# Shared steward generator (kida lineage); candidate for a shared package.
+"""Render compact AGENTS.md maps from the steward manifest."""
 
 from __future__ import annotations
 
@@ -8,7 +9,6 @@ import tomllib
 from pathlib import Path
 
 MARKER = "<!-- generated from .stewards/manifest.toml — edit the manifest, not this file -->"
-BACKING = {"machine": "machine-backed", "manual": "manual", "none": "none"}
 
 
 def load_manifest(path: Path) -> dict:
@@ -16,132 +16,59 @@ def load_manifest(path: Path) -> dict:
         return tomllib.load(stream)
 
 
-def _proof(invariant: dict, checks: dict[str, dict]) -> str:
+def _section(output: list[str], heading: str, items: list[str]) -> None:
+    if not items:
+        return
+    output.extend(["", f"## {heading}", ""])
+    output.extend(f"- {item}" for item in items)
+
+
+def _owns_line(owns: dict) -> str | None:
+    parts: list[str] = []
+    for key in ("code", "tests", "docs"):
+        values = owns.get(key) or []
+        if values:
+            formatted = ", ".join(f"`{value}`" for value in values)
+            parts.append(f"{key}: {formatted}")
+    if not parts:
+        return None
+    return "Owns: " + " · ".join(parts)
+
+
+def _invariant_line(invariant: dict, checks: dict[str, dict]) -> str:
+    statement = invariant["statement"]
     if invariant.get("verification") == "machine":
         check_id = invariant.get("enforced_by", "?")
         invoke = checks.get(check_id, {}).get("invoke")
-        if invoke:
-            return f"`{invoke.replace('|', '\\|')}` (`{check_id}`)"
-        return f"`{check_id}`"
-    if invariant.get("evidence_file"):
-        anchor = invariant.get("anchor", "")
-        return f"{invariant['evidence_file']} · `{anchor}`"
-    return "—"
+        proof = f"`{invoke}`" if invoke else f"`{check_id}`"
+    else:
+        proof = "none"
+    return f"- {statement} — {proof}"
 
 
-def _bullets(output: list[str], heading: str, items: list[str]) -> None:
-    if items:
-        output.extend(["", f"## {heading}", ""])
-        output.extend(f"- {item}" for item in items)
-
-
-def render_node(
-    steward: dict,
-    invariants: list[dict],
-    checks: dict[str, dict],
-    judgment: dict,
-) -> str:
-    output = [
-        MARKER,
-        "",
-        f"# Steward: {steward['id']}",
-        "",
-        steward.get("point_of_view", ""),
-        "",
-        "Ordinary work: use this map directly with the root map and run only affected checks.",
-        "Do not open `.stewards/PROTOCOL.md` or `.stewards/manifest.toml` unless the task is an explicit review/audit or steward-network maintenance.",
-        "",
-        "## Protects",
-        "",
-        "| Invariant | Sev | Backing | Proof / anchor |",
-        "| --- | --- | --- | --- |",
-    ]
-    for invariant in invariants:
-        statement = invariant["statement"].replace("|", "\\|")
-        output.append(
-            f"| {statement} | {invariant.get('severity', '')} | "
-            f"{BACKING.get(invariant.get('verification'), 'none')} | {_proof(invariant, checks)} |"
-        )
-    _bullets(output, "Guardrails", steward.get("guardrails", []))
-    edges = steward.get("edges", [])
-    if edges:
-        output.extend(["", "## Edges", ""])
-        output.extend(
-            f"- {edge.get('type', '?')} → **{edge.get('to')}** ({edge.get('what', '')})"
-            for edge in edges
-        )
-    owns = steward.get("owns", {})
+def render_node(steward: dict, invariants: list[dict], checks: dict[str, dict]) -> str:
+    output = [MARKER, "", f"# Steward: {steward['id']}", ""]
+    owns = _owns_line(steward.get("owns", {}))
     if owns:
-        output.extend(["", "## Owns", ""])
-        for key in ("code", "tests", "docs"):
-            if owns.get(key):
-                values = ", ".join(f"`{value}`" for value in owns[key])
-                output.append(f"- **{key}:** {values}")
-    _bullets(output, "Advocate", judgment.get("advocate", []))
-    _bullets(output, "Do Not", judgment.get("do_not", []))
-    _bullets(output, "Serves", judgment.get("serves", []))
+        output.append(owns)
+    output.extend(_invariant_line(invariant, checks) for invariant in invariants)
+    output.extend(f"- {item}" for item in steward.get("guardrails", []))
     return "\n".join(output).rstrip() + "\n"
 
 
-def render_root(data: dict, stewards: list[dict], grouped: dict[str, list[dict]]) -> str:
+def render_root(data: dict) -> str:
     output = [
         MARKER,
         "",
         f"# Agent Constitution — {data.get('network', 'repository')}",
         "",
-        "Ordinary work: use this root map plus only scoped maps on the target path.",
-        "Do not open `.stewards/PROTOCOL.md` or `.stewards/manifest.toml` unless the task is an explicit review/audit or steward-network maintenance.",
-        "",
-        "## Pillars",
-        "",
+        "Ordinary work: this map plus the scoped map on the path you change.",
+        "Do not open `.stewards/PROTOCOL.md` or `.stewards/manifest.toml` unless the task "
+        "is an explicit review/audit or steward-network maintenance.",
     ]
-    output.extend(f"- {pillar}" for pillar in data.get("pillars", []))
-    _bullets(output, "Search Discipline", data.get("search_policy", []))
-    _bullets(output, "Operating Rules", data.get("operating_rules", []))
-    output.extend(
-        [
-            "",
-            "## Network",
-            "",
-            "| Steward | Map | Invariants | Automated backing |",
-            "| --- | --- | --- | --- |",
-        ]
-    )
-    for steward in sorted(stewards, key=lambda item: item["id"]):
-        invariants = grouped.get(steward["id"], [])
-        machine = sum(item.get("verification") == "machine" for item in invariants)
-        percent = f"{100 * machine // len(invariants)}%" if invariants else "—"
-        output.append(f"| {steward['id']} | `{steward['path']}` | {len(invariants)} | {percent} |")
-    root_invariants = grouped.get("root", [])
-    if root_invariants:
-        output.extend(
-            [
-                "",
-                "## Protects (constitution)",
-                "",
-                "| Invariant | Sev | Backing | Proof / anchor |",
-                "| --- | --- | --- | --- |",
-            ]
-        )
-        for invariant in root_invariants:
-            statement = invariant["statement"].replace("|", "\\|")
-            output.append(
-                f"| {statement} | {invariant.get('severity', '')} | "
-                f"{BACKING.get(invariant.get('verification'), 'none')} | "
-                f"{_proof(invariant, data.get('check', {}))} |"
-            )
-    _bullets(output, "Stop & Ask", data.get("stop_and_ask", []))
-    _bullets(output, "Done Criteria", data.get("done_criteria", []))
-    output.extend(
-        [
-            "",
-            "---",
-            "",
-            "Explicit review/audit only: [.stewards/PROTOCOL.md](.stewards/PROTOCOL.md). "
-            "Steward maintenance only: [.stewards/manifest.toml](.stewards/manifest.toml), "
-            "then `python .stewards/verify.py --coverage`.",
-        ]
-    )
+    _section(output, "Commands", data.get("commands", []))
+    _section(output, "Gotchas", data.get("gotchas", []))
+    _section(output, "Pointers", data.get("pointers", []))
     return "\n".join(output).rstrip() + "\n"
 
 
@@ -150,16 +77,16 @@ def build_maps(data: dict) -> dict[str, str]:
     grouped: dict[str, list[dict]] = {}
     for invariant in data.get("invariant", []):
         grouped.setdefault(invariant.get("steward", ""), []).append(invariant)
+    checks = data.get("check", {})
     maps: dict[str, str] = {}
     for steward in stewards:
         if steward["id"] == "root":
-            maps[steward["path"]] = render_root(data, stewards, grouped)
+            maps[steward["path"]] = render_root(data)
         else:
             maps[steward["path"]] = render_node(
                 steward,
                 grouped.get(steward["id"], []),
-                data.get("check", {}),
-                data.get("judgment", {}).get(steward["id"], {}),
+                checks,
             )
     return maps
 
