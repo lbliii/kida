@@ -22,6 +22,7 @@ jobs:
   # Fast check: unit tests for quick PR feedback
   test:
     name: Pytest + Coverage
+    needs: preflight
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -167,9 +168,9 @@ jobs:
           kida-command: uv run kida
         continue-on-error: true
 
-  # Linting
-  lint:
-    name: Lint (ruff)
+  # Cheap gate before pytest. Ty stays in the typecheck job (one authoritative lane).
+  preflight:
+    name: preflight
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -267,6 +268,7 @@ jobs:
   # Thread safety tests
   thread-safety:
     name: Thread Safety
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -320,6 +322,7 @@ jobs:
   # Async tests
   async-tests:
     name: Async Tests
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -350,6 +353,7 @@ jobs:
   # Slow/comprehensive tests (weekly/manual only)
   slow-tests:
     name: Full Test Suite
+    needs: preflight
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
