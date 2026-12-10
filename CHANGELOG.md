@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-10
+
+### Added
+
+- `{% include %}` with keyword arguments reports `K-PAR-007` and suggests
+  `{% from %}`. `kida components --json` adds paste-ready `import` and `call`
+  fields. (`#394`)
+
 ## [0.13.0] - 2026-12-06
 
 ### Added
