@@ -169,7 +169,8 @@ kida components templates/ --json
 
 `kida check` validates known calls and props. Component metadata preserves
 definition names, parameters, slots, template paths, and source lines for human,
-agent, and adapter tooling.
+agent, and adapter tooling. `kida components --json` also includes paste-ready
+`import` and `call` strings for each `{% def %}`.
 
 ### CSS ownership
 

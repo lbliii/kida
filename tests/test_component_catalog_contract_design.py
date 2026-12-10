@@ -1,8 +1,11 @@
-"""Design-only probes for the canonical component catalog contract.
+"""Design probes for the canonical component catalog contract.
 
 The adapter in this test is intentionally private. It proves that the proposed
-v1 record can be derived from and projected back to today's ``ComponentRow``
-without changing the public CLI or metadata APIs.
+v1 record can be derived from and projected back to today's ``ComponentRow``.
+Paste-ready ``import`` and ``call`` strings are known facts on that row and on
+the v1 record. They are not the unknown ``imports`` edge list and not
+``documentation.examples``. Promoting the rest of this fixture to a stable
+public schema remains kida #383.
 """
 
 from __future__ import annotations
@@ -80,11 +83,13 @@ def _component_record(row: ComponentRow) -> dict[str, object]:
             "examples": _unknown("documentation-provider-not-configured"),
         },
         "extensions": {},
+        "import": _known(row["import"], "component-row.import"),
         "imports": _unknown("component-import-edges-not-exposed"),
         "name": row["name"],
         "props": props,
         "provides": _unknown("provide-consume-facts-not-exposed"),
         "slots": [_slot_record(name) for name in slot_names],
+        "call": _known(row["call"], "component-row.call"),
         "source": {
             "column": _unknown("source-column-not-exposed"),
             "line": row["lineno"],
@@ -140,6 +145,8 @@ def _legacy_row(component: dict[str, Any]) -> ComponentRow:
         "depends_on": dependencies["value"],
         "vararg": variadic["args"]["value"],
         "kwarg": variadic["kwargs"]["value"],
+        "import": component["import"]["value"],
+        "call": component["call"]["value"],
     }
 
 
@@ -184,7 +191,14 @@ def test_unknown_evidence_is_explicit_and_null_means_known_absence(tmp_path: Pat
     button = components[0]
 
     assert button["imports"]["state"] == "unknown"
+    assert button["import"]["state"] == "known"
+    assert button["import"]["evidence"] == "component-row.import"
+    assert button["import"]["value"] == '{% from "button.html" import button %}'
+    assert button["call"]["state"] == "known"
+    assert button["call"]["evidence"] == "component-row.call"
+    assert button["call"]["value"] == "{{ button(label=..., disabled=...) }}"
     assert button["documentation"]["description"]["state"] == "unknown"
+    assert button["documentation"]["examples"]["state"] == "unknown"
     assert button["variadic"]["args"] == {
         "state": "known",
         "value": None,

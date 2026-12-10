@@ -118,6 +118,28 @@ Fix: Use underscores instead of hyphens. For example, `{% block settings-status 
 
 Fix: Check the error message for the specific construct. Common case: `{% set x %}...{% endset %}` block capture is not supported — use `{% let x = ... %}` or `{% capture x %}...{% end %}` instead.
 
+`{% include %}` does not take arguments. A Jinja-style call is rejected with
+`K-PAR-007` and a suggestion to import the component, then call it:
+
+```kida
+{% include "activity.html", tool="x", result=y %}
+```
+
+```text
+K-PAR-007: include does not take arguments
+Suggestion: Kida components are {% def %} blocks. Import and call:
+{% from "activity.html" import <component> %} then
+{{ <component>(tool=..., result=...) }}.
+```
+
+Replace `<component>` with the `{% def %}` name. `kida components --json`
+prints that name in the `import` and `call` fields. `...` in the suggestion
+is a placeholder for a value. `include` still shares the current context;
+set variables with `{% let %}` before the include when you need to pass
+values into a partial that is not a component. The older
+`{% include "file.html" with var=value %}` hint is unchanged and still tells
+you to use `{% let %}`.
+
 ## Runtime Errors (K-RUN-xxx)
 
 Runtime errors occur during template rendering.

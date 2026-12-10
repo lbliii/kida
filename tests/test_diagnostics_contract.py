@@ -79,6 +79,8 @@ def test_components_json_output_snapshot(tmp_path: Path, capsys) -> None:
             "depends_on": [],
             "vararg": None,
             "kwarg": None,
+            "import": '{% from "card.html" import badge %}',
+            "call": "{{ badge(label=...) }}",
         },
         {
             "name": "card",
@@ -103,6 +105,13 @@ def test_components_json_output_snapshot(tmp_path: Path, capsys) -> None:
             "depends_on": [],
             "vararg": None,
             "kwarg": None,
+            "import": '{% from "card.html" import card %}',
+            "call": (
+                "{% call card(title=..., subtitle=...) %}\n"
+                "  {% slot header %}...{% end %}\n"
+                "  ...\n"
+                "{% end %}"
+            ),
         },
     ]
 

@@ -337,9 +337,20 @@ components/nav.html
 ```
 
 JSON output produces an array of objects with `name`, `template`, `lineno`,
-`params`, `slots`, `has_default_slot`, `depends_on`, `vararg`, and `kwarg`
-fields. Each param includes `name`, `annotation`, `has_default`, and
-`required`.
+`params`, `slots`, `has_default_slot`, `depends_on`, `vararg`, `kwarg`,
+`import`, and `call` fields. Each param includes `name`, `annotation`,
+`has_default`, and `required`.
+
+`import` and `call` are paste-ready strings generated from the component
+signature. `import` is `{% from "<template>" import <name> %}`, where
+`<template>` is that row's `template` value (a `namespace/relative` loader
+name when `--root` is used). `call` is `{{ name(...) }}` when the component
+has no slots, or a `{% call name(...) %}...{% end %}` skeleton when it does.
+Every declared parameter appears as `name=...`, followed by `*<vararg>` and
+`**<kwarg>` when those exist. Named slot blocks follow the `slots` array.
+`...` is a placeholder for a value, not a Kida expression. These two fields
+are additive. They are not the component's import edges, and they do not
+include scoped-slot parameters. Human-readable output is unchanged.
 
 ## kida manifest
 

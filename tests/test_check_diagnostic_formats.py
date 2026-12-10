@@ -383,6 +383,47 @@ def test_jinja_set_read_warning_has_text_json_and_sarif_parity(
     assert "fixes" not in result
 
 
+def test_include_keyword_arguments_have_json_and_sarif_suggestions(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The Sunwell include-with-arguments reproduction suggests {% from %}."""
+    source = '{% include "activity.html", tool="x", result=y %}\n'
+    (tmp_path / "page.html").write_text(source, encoding="utf-8")
+
+    text_exit = main(["check", str(tmp_path)])
+    text = capsys.readouterr()
+    json_exit = main(["check", str(tmp_path), "--format", "json"])
+    json_capture = capsys.readouterr()
+    sarif_exit = main(["check", str(tmp_path), "--format", "sarif"])
+    sarif_capture = capsys.readouterr()
+
+    assert text_exit == json_exit == sarif_exit == 1
+    assert text.out == ""
+    assert "K-PAR-007" in text.err
+    assert '{% from "activity.html" import <component> %}' in text.err
+    assert json_capture.err == sarif_capture.err == ""
+
+    payload = json.loads(json_capture.out)
+    sarif = json.loads(sarif_capture.out)
+    diagnostic = payload["diagnostics"][0]
+    result = sarif["runs"][0]["results"][0]
+    suggestion = diagnostic["suggestion"]
+
+    assert diagnostic["code"] == result["ruleId"] == "K-PAR-007"
+    assert diagnostic["message"] == "include does not take arguments"
+    assert diagnostic["range"]["start"] == {"line": 1, "column": source.index(",")}
+    assert "{% from" in suggestion
+    assert "import <component>" in suggestion
+    assert "tool=..." in suggestion
+    assert "result=..." in suggestion
+    assert suggestion == result["properties"]["suggestion"]
+    assert diagnostic["safe_edit"] is None
+    assert "fixes" not in result
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    assert _validate_schema(payload, schema, schema) == []
+
+
 def test_deduplication_keeps_first_exact_diagnostic_event(tmp_path: Path) -> None:
     collector = _Collector(tmp_path)
     diagnostic = Diagnostic(

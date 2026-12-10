@@ -21,18 +21,92 @@ class ComponentParamRow(TypedDict):
     required: bool
 
 
-class ComponentRow(TypedDict):
-    name: str
-    template: str
-    lineno: int
-    params: list[ComponentParamRow]
-    slots: list[str]
-    has_default_slot: bool
-    depends_on: list[str]
-    vararg: str | None
-    kwarg: str | None
-    owner: NotRequired[str]
-    source_path: NotRequired[str]
+# ``import`` is a Python keyword, so this record uses the functional form.
+# JSON keys stay ``import`` and ``call``.
+ComponentRow = TypedDict(
+    "ComponentRow",
+    {
+        "name": str,
+        "template": str,
+        "lineno": int,
+        "params": list[ComponentParamRow],
+        "slots": list[str],
+        "has_default_slot": bool,
+        "depends_on": list[str],
+        "vararg": str | None,
+        "kwarg": str | None,
+        "import": str,
+        "call": str,
+        "owner": NotRequired[str],
+        "source_path": NotRequired[str],
+    },
+)
+
+
+def component_import_snippet(template: str, name: str) -> str:
+    """Return a paste-ready ``{% from %}`` tag for one component.
+
+    ``template`` is the loader name from the catalog row, including a
+    ``namespace/`` prefix when the row came from ``--root``.
+    """
+    from kida.parser.errors import quote_kida_string
+
+    return f"{{% from {quote_kida_string(template)} import {name} %}}"
+
+
+def component_call_snippet(
+    name: str,
+    params: list[ComponentParamRow],
+    slots: list[str],
+    *,
+    has_default_slot: bool,
+    vararg: str | None,
+    kwarg: str | None,
+) -> str:
+    """Return a paste-ready call for one component.
+
+    Every declared parameter appears as ``name=...``. ``...`` is a placeholder
+    for the caller-supplied value, not a Kida expression. Named slot blocks
+    follow ``slots`` order. A default slot contributes a ``...`` body line.
+    Scoped slot parameters are not part of this skeleton.
+    """
+    arguments: list[str] = [f"{param['name']}=..." for param in params]
+    if vararg:
+        arguments.append(f"*{vararg}")
+    if kwarg:
+        arguments.append(f"**{kwarg}")
+    signature = f"{name}({', '.join(arguments)})"
+    if not slots and not has_default_slot:
+        return "{{ " + signature + " }}"
+    lines = [f"{{% call {signature} %}}"]
+    lines.extend(f"  {{% slot {slot} %}}...{{% end %}}" for slot in slots)
+    if has_default_slot:
+        lines.append("  ...")
+    lines.append("{% end %}")
+    return "\n".join(lines)
+
+
+def _snippets(
+    *,
+    name: str,
+    template: str,
+    params: list[ComponentParamRow],
+    slots: list[str],
+    has_default_slot: bool,
+    vararg: str | None,
+    kwarg: str | None,
+) -> tuple[str, str]:
+    return (
+        component_import_snippet(template, name),
+        component_call_snippet(
+            name,
+            params,
+            slots,
+            has_default_slot=has_default_slot,
+            vararg=vararg,
+            kwarg=kwarg,
+        ),
+    )
 
 
 def collect_components(root: Path, *, filter_name: str | None) -> list[ComponentRow]:
@@ -60,17 +134,29 @@ def collect_components(root: Path, *, filter_name: str | None) -> list[Component
                 }
                 for param in metadata.params
             ]
+            slots = list(metadata.slots)
+            import_snippet, call_snippet = _snippets(
+                name=metadata.name,
+                template=relative,
+                params=params,
+                slots=slots,
+                has_default_slot=metadata.has_default_slot,
+                vararg=metadata.vararg,
+                kwarg=metadata.kwarg,
+            )
             rows.append(
                 {
                     "name": metadata.name,
                     "template": relative,
                     "lineno": metadata.lineno,
                     "params": params,
-                    "slots": list(metadata.slots),
+                    "slots": slots,
                     "has_default_slot": metadata.has_default_slot,
                     "depends_on": sorted(metadata.depends_on),
                     "vararg": metadata.vararg,
                     "kwarg": metadata.kwarg,
+                    "import": import_snippet,
+                    "call": call_snippet,
                 }
             )
     return rows
@@ -78,24 +164,37 @@ def collect_components(root: Path, *, filter_name: str | None) -> list[Component
 
 def _record_to_row(record: ComponentRecord) -> ComponentRow:
     metadata = record.metadata
+    params: list[ComponentParamRow] = [
+        {
+            "name": param.name,
+            "annotation": param.annotation,
+            "has_default": param.has_default,
+            "required": param.is_required,
+        }
+        for param in metadata.params
+    ]
+    slots = list(metadata.slots)
+    import_snippet, call_snippet = _snippets(
+        name=metadata.name,
+        template=record.template,
+        params=params,
+        slots=slots,
+        has_default_slot=metadata.has_default_slot,
+        vararg=metadata.vararg,
+        kwarg=metadata.kwarg,
+    )
     return {
         "name": metadata.name,
         "template": record.template,
         "lineno": metadata.lineno,
-        "params": [
-            {
-                "name": param.name,
-                "annotation": param.annotation,
-                "has_default": param.has_default,
-                "required": param.is_required,
-            }
-            for param in metadata.params
-        ],
-        "slots": list(metadata.slots),
+        "params": params,
+        "slots": slots,
         "has_default_slot": metadata.has_default_slot,
         "depends_on": sorted(metadata.depends_on),
         "vararg": metadata.vararg,
         "kwarg": metadata.kwarg,
+        "import": import_snippet,
+        "call": call_snippet,
         "owner": record.owner,
         "source_path": record.source_path,
     }

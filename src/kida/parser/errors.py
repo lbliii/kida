@@ -5,11 +5,14 @@ Provides ParseError class with rich source context and suggestions.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, final
 
 from kida.exceptions import ErrorCode, TemplateSyntaxError
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from kida.tokens import Token
 
 
@@ -21,6 +24,68 @@ JINJA2_TRAPS: dict[str, str] = {
     "fill": "Kida has no {% fill %} tag — use {% slot name %}...{% end %} inside a {% call %} block.",
     "endfill": "Kida has no {% fill %}/{% endfill %} — use {% slot name %}...{% end %} inside a {% call %} block.",
 }
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class TagShapeTrap:
+    """A misuse of a known tag, matched by tag name plus a token shape.
+
+    ``JINJA2_TRAPS`` only fires for unknown keywords. A valid tag such as
+    ``include`` needs a sibling table so ``{% include "x.html", tool=value %}``
+    can explain the component-call form without changing valid includes.
+    """
+
+    tag: str
+    shape: str
+    code: ErrorCode
+    message: str
+
+
+INCLUDE_KEYWORD_ARGUMENTS = TagShapeTrap(
+    tag="include",
+    shape="keyword_arguments",
+    code=ErrorCode.UNSUPPORTED_SYNTAX,
+    message="include does not take arguments",
+)
+
+# Keyed by (tag, shape). Lookup is the contract; do not special-case the
+# message at the call site.
+TAG_SHAPE_TRAPS: dict[tuple[str, str], TagShapeTrap] = {
+    (INCLUDE_KEYWORD_ARGUMENTS.tag, INCLUDE_KEYWORD_ARGUMENTS.shape): INCLUDE_KEYWORD_ARGUMENTS,
+}
+
+
+def quote_kida_string(value: str) -> str:
+    """Return ``value`` as a Kida double-quoted string literal."""
+    escaped = (
+        value.replace("\\", "\\\\").replace('"', '\\"').replace("\r", "\\r").replace("\n", "\\n")
+    )
+    return f'"{escaped}"'
+
+
+def include_keyword_argument_suggestion(
+    template: str | None,
+    arg_names: Sequence[str],
+) -> str:
+    """Suggest ``{% from %}`` plus a call for an include that passes arguments.
+
+    The parser does not load the included template, so the component name is
+    the placeholder ``<component>``. ``kida components --json`` supplies the
+    real name in the ``import`` and ``call`` fields. ``...`` is a placeholder
+    for a value, not the Kida exclusive-range token.
+    """
+    quoted = '"<template>"' if template is None else quote_kida_string(template)
+    call_args = ", ".join(f"{name}=..." for name in arg_names) if arg_names else "..."
+    return (
+        "Kida components are {% def %} blocks. Import and call: "
+        f"{{% from {quoted} import <component> %}} then "
+        f"{{{{ <component>({call_args}) }}}}. "
+        "Replace <component> with the {% def %} name and each ... with a value. "
+        "`kida components --json` includes ready-to-paste import and call fields. "
+        "include shares the current context; set variables with {% let %} first "
+        "if you need to pass values."
+    )
 
 
 # Appended to suggestions for bulk end-tag mismatches (extra, mismatched, or
