@@ -33,6 +33,13 @@ _COMMAND_MODULES: Mapping[str, str] = MappingProxyType(
 
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and load only the selected command implementation."""
+    import sys
+
+    raw = list(sys.argv[1:] if argv is None else argv)
+    if raw and raw[0] in {"--version", "-V"}:
+        from kida._cli.version import print_version
+
+        return print_version(raw[1:])
     args = parse_args(argv)
     module = import_module(_COMMAND_MODULES[args.command])
     handler = cast("_CommandHandler", module.run)

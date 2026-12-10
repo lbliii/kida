@@ -28,7 +28,7 @@ icon: terminal
 
 # CLI Reference
 
-Kida ships eight subcommands: `check`, `render`, `fmt`, `components`, `readme`, `extract`, `manifest`, and `diff`. All are available through the `kida` entry point or `python -m kida`.
+Kida ships eight subcommands: `check`, `render`, `fmt`, `components`, `readme`, `extract`, `manifest`, and `diff`. All are available through the `kida` entry point or `python -m kida`. `kida --version` (`-V`) prints the installed version, and `kida --version --json` prints the `kida.version/1` document (version, Python, free-threading, and `dialect_id`).
 
 ```bash
 kida <command> [options]

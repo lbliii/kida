@@ -14,3 +14,7 @@ Useful entry points:
 
 Package: kida-templates
 Repository: https://github.com/lbliii/kida
+
+Agent commands:
+- `kida --version --json` prints `kida.version/1` (kida version, Python version, free-threading, dialect_id).
+- `kida components <dir> --json` lists components. Each row includes paste-ready `import` and `call` strings.
