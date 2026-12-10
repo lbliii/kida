@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lbliii/kida/schemas/taste/v1/verdict.schema.json",
+  "title": "Taste verdict v1",
+  "description": "One design-perception verdict: a single rule's answer for one component on one route. Stored as one JSON object per line in a local JSONL log. FROZEN: v1 never changes shape; additions or breaking changes ship as v2 with a migration path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "rule_id",
+    "skill",
+    "severity",
+    "component",
+    "route",
+    "screenshot_ref",
+    "verdict",
+    "rationale",
+    "timestamp"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Always the integer 1 in this schema."
+    },
+    "rule_id": {
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*\\.[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "description": "Stable '<skill>.<check>' id in kebab-case, for example 'color-theory.semantic-color'. The part before the dot must equal 'skill' (checked by kida.taste, not expressible here)."
+    },
+    "skill": {
+      "type": "string",
+      "maxLength": 60,
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "description": "Name of the design-perception skill that produced the verdict, for example 'color-theory'."
+    },
+    "severity": {
+      "enum": ["info", "minor", "major", "blocker"],
+      "description": "How much a non-pass matters. 'pass' verdicts are always 'info'; 'warn' and 'fail' use minor, major or blocker."
+    },
+    "component": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "The element judged, named as the UI names it: '#run-button', 'composer', 'workbench header'."
+    },
+    "route": {
+      "type": ["string", "null"],
+      "maxLength": 500,
+      "description": "Route or screen the element was seen on, for example '/workbench'. null when it has no route (a token, a gallery specimen)."
+    },
+    "screenshot_ref": {
+      "type": ["string", "null"],
+      "maxLength": 1000,
+      "description": "Where the render lives: a path relative to the JSONL log's directory, an absolute path, or a file:// or https:// URL. null when the verdict came from code or a checked-in capture only."
+    },
+    "verdict": {
+      "enum": ["pass", "warn", "fail"],
+      "description": "The rule's outcome for this component on this route."
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "One or two sentences quoting the real element and the evidence."
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$",
+      "description": "RFC 3339 UTC time the verdict was reached, always ending in 'Z'."
+    },
+    "level": {
+      "enum": ["primitive", "component", "layout", "view"],
+      "description": "Optional. Perception-loop level the component was judged at."
+    },
+    "layer": {
+      "enum": ["structure", "experience", "signal"],
+      "description": "Optional. Perception-loop layer the skill belongs to."
+    },
+    "applicable": {
+      "type": "boolean",
+      "description": "Optional, default true. false records the hard gate's 'not applicable (reason)' answer: the verdict must be 'pass' and the rationale carries the reason. Pass-rate metrics skip these."
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "description": "Optional. Groups the verdicts of one perception-loop pass."
+    },
+    "plugin_version": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$",
+      "description": "Optional. design-perception plugin version that emitted the verdict, for example '0.4.0'."
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "verdict": { "const": "pass" } }, "required": ["verdict"] },
+      "then": { "properties": { "severity": { "const": "info" } } },
+      "else": { "properties": { "severity": { "enum": ["minor", "major", "blocker"] } } }
+    },
+    {
+      "if": { "properties": { "applicable": { "const": false } }, "required": ["applicable"] },
+      "then": { "properties": { "verdict": { "const": "pass" } } }
+    }
+  ]
+}

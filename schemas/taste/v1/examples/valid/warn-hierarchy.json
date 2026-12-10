@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "rule_id": "hierarchy.first-glance",
+  "skill": "hierarchy",
+  "severity": "minor",
+  "component": "workbench header",
+  "route": "/workbench",
+  "screenshot_ref": "file:///Users/lbeezr/roadmap-exec/sunwell-perception/shots/header.png",
+  "verdict": "warn",
+  "rationale": "The project name and the model picker carry equal weight; the eye has no clear first stop.",
+  "timestamp": "2026-12-10T22:16:31.250000Z"
+}

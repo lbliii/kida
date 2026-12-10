@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "rule_id": "signal-mapping.visibility-decision",
+  "skill": "signal-mapping",
+  "severity": "info",
+  "component": "#run-button",
+  "route": "/workbench",
+  "screenshot_ref": null,
+  "verdict": "pass",
+  "rationale": "N/A (no show, hide, collapse or remove recommendation was made for this element).",
+  "timestamp": "2026-12-10T22:17:40Z",
+  "applicable": false,
+  "level": "component",
+  "layer": "signal"
+}

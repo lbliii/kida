@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "rule_id": "capability-unification.group-verdict",
+  "skill": "capability-unification",
+  "severity": "major",
+  "component": "composer: mic and Send",
+  "route": "/workbench",
+  "screenshot_ref": "shots/workbench-composer-draft.png",
+  "verdict": "fail",
+  "rationale": "On a non-empty draft the mic still wears the accent fill and #run-button is display:none, so the loudest control is Record instead of Send.",
+  "timestamp": "2026-12-10T22:15:09Z",
+  "level": "component",
+  "layer": "structure"
+}
