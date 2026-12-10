@@ -9,6 +9,11 @@
   },
   "components": [
     {
+      "call": {
+        "evidence": "component-row.call",
+        "state": "known",
+        "value": "{{ button(label=..., disabled=...) }}"
+      },
       "component_id": "button.html#button",
       "consumes": {
         "reason": "provide-consume-facts-not-exposed",
@@ -30,6 +35,11 @@
         }
       },
       "extensions": {},
+      "import": {
+        "evidence": "component-row.import",
+        "state": "known",
+        "value": "{% from \"button.html\" import button %}"
+      },
       "imports": {
         "reason": "component-import-edges-not-exposed",
         "state": "unknown"
@@ -101,6 +111,11 @@
       }
     },
     {
+      "call": {
+        "evidence": "component-row.call",
+        "state": "known",
+        "value": "{% call card(title=..., subtitle=..., *items, **attrs) %}\n  {% slot header %}...{% end %}\n  ...\n{% end %}"
+      },
       "component_id": "card.html#card",
       "consumes": {
         "reason": "provide-consume-facts-not-exposed",
@@ -124,6 +139,11 @@
         }
       },
       "extensions": {},
+      "import": {
+        "evidence": "component-row.import",
+        "state": "known",
+        "value": "{% from \"card.html\" import card %}"
+      },
       "imports": {
         "reason": "component-import-edges-not-exposed",
         "state": "unknown"

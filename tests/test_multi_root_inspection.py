@@ -203,6 +203,8 @@ def test_components_multi_root_json_includes_ownership(tmp_path: Path, capsys) -
             "source_path": str((framework / "components.html").resolve()),
             "template": "framework/components.html",
             "vararg": None,
+            "import": '{% from "framework/components.html" import card %}',
+            "call": "{{ card(title=...) }}",
         }
     ]
 

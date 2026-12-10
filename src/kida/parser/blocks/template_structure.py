@@ -14,6 +14,7 @@ from kida.exceptions import ErrorCode
 from kida.nodes import (
     Block,
     BlockModifier,
+    Const,
     Extends,
     FromImport,
     Globals,
@@ -354,8 +355,9 @@ class TemplateStructureBlockParsingMixin(BlockStackMixin):
         with_context = True
         ignore_missing = False
 
-        # Parse optional modifiers
-        while self._current.type == TokenType.NAME:
+        # Parse optional modifiers. A following `name=` is a keyword argument,
+        # not a modifier, even when the name is `with`, `without`, or `ignore`.
+        while self._current.type == TokenType.NAME and self._peek(1).type != TokenType.ASSIGN:
             keyword = self._current.value
             if keyword == "with":
                 self._advance()  # consume 'with'
@@ -403,6 +405,9 @@ class TemplateStructureBlockParsingMixin(BlockStackMixin):
             else:
                 break
 
+        if self._include_has_keyword_arguments():
+            self._raise_include_keyword_arguments(template)
+
         self._expect(TokenType.BLOCK_END)
 
         return Include(
@@ -412,6 +417,47 @@ class TemplateStructureBlockParsingMixin(BlockStackMixin):
             with_context=with_context,
             ignore_missing=ignore_missing,
         )
+
+    def _include_has_keyword_arguments(self) -> bool:
+        """True when the include tag continues with comma or ``name=`` arguments."""
+        if self._current.type == TokenType.COMMA:
+            return True
+        return self._current.type == TokenType.NAME and self._peek(1).type == TokenType.ASSIGN
+
+    def _raise_include_keyword_arguments(self, template: Expr) -> None:
+        """Reject Jinja-style include arguments and point at ``{% from %}``."""
+        from kida.parser.errors import (
+            TAG_SHAPE_TRAPS,
+            include_keyword_argument_suggestion,
+        )
+
+        error_token = self._current
+        arg_names = self._collect_include_argument_names()
+        literal = None
+        if isinstance(template, Const) and isinstance(template.value, str):
+            literal = template.value
+        trap = TAG_SHAPE_TRAPS[("include", "keyword_arguments")]
+        raise self._error(
+            trap.message,
+            token=error_token,
+            suggestion=include_keyword_argument_suggestion(literal, arg_names),
+            code=trap.code,
+        )
+
+    def _collect_include_argument_names(self) -> list[str]:
+        """Collect ``name=`` tokens leniently until the block tag closes."""
+        names: list[str] = []
+        seen: set[str] = set()
+        while self._current.type not in (TokenType.BLOCK_END, TokenType.EOF):
+            if (
+                self._current.type == TokenType.NAME
+                and self._peek(1).type == TokenType.ASSIGN
+                and self._current.value not in seen
+            ):
+                names.append(self._current.value)
+                seen.add(self._current.value)
+            self._advance()
+        return names
 
     def _parse_import(self) -> Import:
         """Parse {% import "template.html" as f [with context] %}."""

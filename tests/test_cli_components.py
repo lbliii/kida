@@ -6,7 +6,9 @@ import json
 
 import pytest
 
+from kida._cli.components import component_call_snippet, component_import_snippet
 from kida.cli import main
+from kida.parser.errors import include_keyword_argument_suggestion
 
 
 @pytest.fixture
@@ -28,6 +30,30 @@ def component_dir(tmp_path):
 def empty_dir(tmp_path):
     """Create a temp directory with no templates."""
     return tmp_path
+
+
+def test_snippets_escape_template_quotes_the_same_way() -> None:
+    """Catalog snippets and the include diagnostic share one quoting rule."""
+    template = 'say "hi".html'
+    snippet = component_import_snippet(template, "card")
+    suggestion = include_keyword_argument_suggestion(template, ["tool"])
+
+    assert snippet == r'{% from "say \"hi\".html" import card %}'
+    assert '{% from "say \\"hi\\".html" import <component> %}' in suggestion
+    assert (
+        component_call_snippet(
+            "card",
+            [{"name": "title", "annotation": "str", "has_default": False, "required": True}],
+            ["actions"],
+            has_default_slot=True,
+            vararg="items",
+            kwarg="attrs",
+        )
+        == "{% call card(title=..., *items, **attrs) %}\n"
+        "  {% slot actions %}...{% end %}\n"
+        "  ...\n"
+        "{% end %}"
+    )
 
 
 class TestComponentsCommand:
@@ -90,6 +116,8 @@ class TestComponentsCommand:
                 "depends_on": [],
                 "vararg": None,
                 "kwarg": None,
+                "import": '{% from "card.html" import badge %}',
+                "call": "{{ badge(label=...) }}",
             },
             {
                 "name": "card",
@@ -114,6 +142,13 @@ class TestComponentsCommand:
                 "depends_on": ["site.title"],
                 "vararg": None,
                 "kwarg": None,
+                "import": '{% from "card.html" import card %}',
+                "call": (
+                    "{% call card(title=..., subtitle=...) %}\n"
+                    "  {% slot header %}...{% end %}\n"
+                    "  ...\n"
+                    "{% end %}"
+                ),
             },
             {
                 "name": "nav",
@@ -132,6 +167,8 @@ class TestComponentsCommand:
                 "depends_on": [],
                 "vararg": None,
                 "kwarg": None,
+                "import": '{% from "page.html" import nav %}',
+                "call": "{{ nav(items=...) }}",
             },
         ]
 
@@ -223,5 +260,7 @@ class TestComponentsCommand:
                 "depends_on": ["site.title"],
                 "vararg": "items",
                 "kwarg": "attrs",
+                "import": '{% from "flex.html" import flex %}',
+                "call": "{{ flex(title=..., *items, **attrs) }}",
             }
         ]

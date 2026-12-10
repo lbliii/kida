@@ -19,7 +19,8 @@ uv run kida components \
 ```
 
 The final command returns machine-readable component signatures, named slots,
-logical template IDs, source ownership, and file locations.
+logical template IDs, source ownership, file locations, and paste-ready
+`import` and `call` snippets.
 
 ## Boundaries
 

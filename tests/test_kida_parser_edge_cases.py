@@ -8,8 +8,9 @@ from __future__ import annotations
 import pytest
 
 from kida import Environment, TemplateSyntaxError
+from kida.exceptions import ErrorCode
 from kida.lexer import LexerError
-from kida.parser.errors import ParseError
+from kida.parser.errors import TAG_SHAPE_TRAPS, ParseError
 
 
 class TestSyntaxErrors:
@@ -452,6 +453,16 @@ class TestIncludeExtendsParsing:
         tmpl = env.from_string("{% include template_name %}")
         assert "partial content" in tmpl.render(template_name="partial.html")
 
+    def test_include_modifiers_still_parse(self, env: Environment) -> None:
+        """Context and ignore-missing modifiers are not keyword arguments."""
+        tmpl = env.from_string('{% include "partial.html" with context ignore missing %}')
+        assert tmpl.render() == "partial content"
+
+    def test_include_without_context_still_parses(self, env: Environment) -> None:
+        """``without context`` stays a modifier."""
+        tmpl = env.from_string('{% include "missing.html" without context ignore missing %}')
+        assert tmpl.render() == ""
+
 
 class TestSetStatement:
     """Test set statement parsing."""
@@ -545,3 +556,77 @@ class TestSpecialCases:
             assert result == "value"
         except TemplateSyntaxError, ParseError, LexerError:
             pytest.skip("Unicode variable names not supported")
+
+
+class TestIncludeArgumentDiagnostics:
+    """Include-with-arguments is a component-call trap, not a generic token error."""
+
+    @pytest.fixture
+    def env(self) -> Environment:
+        return Environment()
+
+    def test_shape_trap_table_names_include_keyword_arguments(self) -> None:
+        trap = TAG_SHAPE_TRAPS[("include", "keyword_arguments")]
+        assert trap.code is ErrorCode.UNSUPPORTED_SYNTAX
+        assert trap.message == "include does not take arguments"
+
+    def test_comma_kwargs_suggest_from_import(self, env: Environment) -> None:
+        source = '{% include "activity.html", tool="x", result=y %}'
+        with pytest.raises(ParseError) as caught:
+            env.from_string(source)
+
+        error = caught.value
+        assert error.code is ErrorCode.UNSUPPORTED_SYNTAX
+        assert error.message == "include does not take arguments"
+        assert error.lineno == 1
+        assert error.col_offset == source.index(",")
+        suggestion = error.suggestion or ""
+        assert '{% from "activity.html" import <component> %}' in suggestion
+        assert "{{ <component>(tool=..., result=...) }}" in suggestion
+        assert "{% let %}" in suggestion
+
+    def test_name_equals_without_comma_suggests_from_import(self, env: Environment) -> None:
+        source = '{% include "activity.html" tool="x" result=y %}'
+        with pytest.raises(ParseError) as caught:
+            env.from_string(source)
+
+        error = caught.value
+        assert error.code is ErrorCode.UNSUPPORTED_SYNTAX
+        assert error.col_offset == source.index("tool")
+        suggestion = error.suggestion or ""
+        assert "{% from" in suggestion
+        assert "import <component>" in suggestion
+        assert "tool=..." in suggestion
+        assert "result=..." in suggestion
+
+    def test_dynamic_template_uses_placeholder(self, env: Environment) -> None:
+        source = "{% include template_name, tool=x %}"
+        with pytest.raises(ParseError) as caught:
+            env.from_string(source)
+
+        suggestion = caught.value.suggestion or ""
+        assert '{% from "<template>" import <component> %}' in suggestion
+        assert "tool=..." in suggestion
+
+    def test_with_equals_is_a_keyword_argument(self, env: Environment) -> None:
+        """``with=value`` is an argument, not the ``with context`` modifier."""
+        source = '{% include "activity.html" with="x" %}'
+        with pytest.raises(ParseError) as caught:
+            env.from_string(source)
+
+        error = caught.value
+        assert error.code is ErrorCode.UNSUPPORTED_SYNTAX
+        assert error.col_offset == source.index("with")
+        assert "with=..." in (error.suggestion or "")
+
+    def test_jinja_with_assignment_trap_is_unchanged(self, env: Environment) -> None:
+        with pytest.raises(ParseError) as caught:
+            env.from_string('{% include "activity.html" with var=value %}')
+
+        error = caught.value
+        assert error.code is ErrorCode.UNEXPECTED_TOKEN
+        assert error.message == 'Jinja2\'s "include with var=value" syntax is not supported'
+        suggestion = error.suggestion or ""
+        assert "{% let var = value %}" in suggestion
+        assert "{% include 'template.html' %}" in suggestion
+        assert "{% from" not in suggestion
