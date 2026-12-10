@@ -41,10 +41,10 @@ a passing and failing case, and review that boundary.
 
 Read these repository guides before starting:
 
-- `AGENTS.md` for project-wide contracts, risk boundaries, and completion
-  criteria.
+- `AGENTS.md` for commands, gotchas, and pointers.
 - The closest scoped `AGENTS.md` for the files you will change.
-- `CLAUDE.md` for syntax, APIs, project structure, and common semantic traps.
+- `site/content/docs/` for syntax, APIs, and migration traps. `CLAUDE.md` only
+  points at those maps.
 
 Stop and discuss the approach before changing a public API or CLI, syntax or AST
 shape, runtime dependencies, sandbox policy, shared mutable state, concurrency

@@ -56,17 +56,25 @@ verification = "none"
     assert "STALE maps" in result.stdout
 
 
-def test_generated_root_exposes_commands_and_search_contracts() -> None:
+def test_generated_maps_keep_commands_and_line_budgets() -> None:
     root_map = (PROJECT / "AGENTS.md").read_text(encoding="utf-8")
 
+    assert len(root_map.splitlines()) <= 40
     assert "Do not open `.stewards/PROTOCOL.md`" in root_map
-    assert "read the root map before repository discovery" in root_map
-    assert "Before reading or searching content beneath a path" in root_map
-    assert "record the current frontier, remaining uncertainty" in root_map
-    assert "semantic pipeline closure" in root_map
-    assert "docs/downstream-pilot-policy.md" in root_map
+    assert "make preflight" in root_map
     assert "make lint" in root_map
     assert "make verify-stability" in root_map
+    assert "docs/downstream-pilot-policy.md" in root_map
+    assert "## Pillars" not in root_map
+    assert "## Search Discipline" not in root_map
+    for path in PROJECT.rglob("AGENTS.md"):
+        if path == PROJECT / "AGENTS.md":
+            continue
+        parts = path.relative_to(PROJECT).parts
+        if ".git" in parts or ".venv" in parts or "public" in parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        assert len(text.splitlines()) <= 15, path
 
 
 def test_zero_runtime_dependency_contract_is_current() -> None:

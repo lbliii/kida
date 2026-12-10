@@ -146,10 +146,16 @@ def verify(repo: Path, manifest_path: Path, coverage: bool) -> list[str]:
     projector = _load_projector(Path(__file__).with_name("project.py"))
     maps = projector.build_maps(data)
     max_bytes = int(data.get("max_active_bytes", 24576))
+    root_line_budget = 40
+    nested_line_budget = 15
     for path, expected in maps.items():
         target = repo / path
         if not target.exists() or target.read_text(encoding="utf-8") != expected:
             errors.append(f"stale generated map: {path}")
+        line_count = len(expected.splitlines())
+        line_budget = root_line_budget if path == "AGENTS.md" else nested_line_budget
+        if line_count > line_budget:
+            errors.append(f"map exceeds line budget: {path} ({line_count} > {line_budget})")
         chain = _ancestor_maps(path, set(maps))
         active_bytes = sum(len(maps[item].encode()) for item in chain)
         if active_bytes > max_bytes:
