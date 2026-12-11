@@ -39,6 +39,16 @@ def _smoke_code() -> str:
 
         assert kida.__version__
 
+        from kida import PackageLoader
+        from kida.markdown import markdown_env
+        from kida.terminal import terminal_env
+
+        # Built-in templates must ship in the wheel, not only in the source tree.
+        presets = PackageLoader("kida", "readme/presets").list_templates()
+        assert "default.kida" in presets, presets
+        assert terminal_env().loader.get_source("components.txt")[0]
+        assert markdown_env().loader.get_source("components.md")[0]
+
         env = Environment(loader=DictLoader({
             "components.html": "{% def card(title: str) %}<h1>{{ title }}</h1>{% end %}",
             "page.html": "{% from 'components.html' import card %}{{ card('Hello') }}",
