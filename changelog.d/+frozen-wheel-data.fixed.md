@@ -1,0 +1,1 @@
+Wheels now include the built-in templates (readme presets, terminal and markdown components); earlier wheels shipped only the Python modules, so those helpers could not find their templates after a pip install.

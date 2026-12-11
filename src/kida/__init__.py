@@ -79,12 +79,12 @@ attribute access:
 from __future__ import annotations
 
 from functools import wraps
-from importlib.metadata import version
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+from kida.__about__ import __version__
 from kida.coverage import CoverageCollector, CoverageResult
 from kida.environment import (
     ChoiceLoader,
@@ -168,8 +168,6 @@ except ImportError:
     # Pre-3.14 Python - t-strings not available
     k = None
     plain = None
-
-__version__ = version("kida-templates")
 
 
 def pure(func: Callable[..., object]) -> Callable[..., object]:

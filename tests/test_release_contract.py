@@ -30,6 +30,15 @@ def test_current_release_collateral_is_aligned() -> None:
     assert f"/releases/{version}/" in readme
 
 
+def test_embedded_version_matches_pyproject() -> None:
+    from kida.__about__ import __version__
+
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    assert __version__ == pyproject["project"]["version"], (
+        "bump src/kida/__about__.py together with pyproject.toml"
+    )
+
+
 def test_towncrier_inserts_after_unreleased_heading() -> None:
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text())
     assert pyproject["tool"]["towncrier"]["start_string"] == "## [Unreleased]\n"

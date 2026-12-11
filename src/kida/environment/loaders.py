@@ -413,15 +413,41 @@ class PackageLoader:
             raise TemplateNotFoundError(
                 f"Template '{name}' not found in package "
                 f"'{self._package_name}/{self._package_path}'"
+                f"{self._missing_root_hint(root)}"
             ) from None
 
         # Provide a meaningful filename for error messages
         filename = f"{self._package_name}/{self._package_path}/{name}"
         return source, filename
 
+    def _missing_root_hint(self, root: importlib.resources.abc.Traversable) -> str:
+        """Explain a missing template directory, which usually means uncollected data."""
+        try:
+            present = root.is_dir()
+        except OSError, TypeError:
+            present = False
+        if present:
+            return ""
+        return (
+            f". The package's '{self._package_path}' directory is missing or unreadable."
+            " In a frozen app (PyInstaller or similar), collect the package's data"
+            " files so its templates are part of the frozen layout."
+        )
+
     def list_templates(self) -> list[str]:
-        """List all templates in the package directory."""
+        """List all templates in the package directory.
+
+        Raises:
+            TemplateNotFoundError: If the package's template directory is
+                missing or unreadable, for example because a frozen app did
+                not collect the package's data files.
+        """
         root = self._get_root()
+        hint = self._missing_root_hint(root)
+        if hint:
+            raise TemplateNotFoundError(
+                f"No templates found in package '{self._package_name}/{self._package_path}'{hint}"
+            )
         return sorted(self._walk(root, ""))
 
     def _walk(self, traversable: importlib.resources.abc.Traversable, prefix: str) -> list[str]:

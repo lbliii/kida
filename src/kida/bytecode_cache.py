@@ -43,11 +43,11 @@ import struct
 import sys
 import time
 from dataclasses import dataclass
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, cast
 
+from kida.__about__ import __version__ as _kida_version
 from kida.utils.template_keys import normalize_template_name
 
 logger = logging.getLogger("kida.bytecode_cache")
@@ -80,10 +80,10 @@ _PY_VERSION_TAG = f"py{sys.version_info.major}{sys.version_info.minor}"
 # Cache ABI tag for Kida compiler/AST changes. Bytecode cache entries contain
 # compiled Python code and, optionally, pickled Kida AST nodes; both are tied to
 # the engine version and to AST dataclass shape.
-try:
-    _KIDA_VERSION_TAG = re.sub(r"[^A-Za-z0-9]+", "_", version("kida-templates")).strip("_")
-except PackageNotFoundError:  # pragma: no cover - package metadata may be absent in ad-hoc embeds
-    _KIDA_VERSION_TAG = "unknown"
+# The tag comes from ``kida.__about__`` rather than package metadata so that a
+# cache precompiled at build time matches at runtime even when a frozen app
+# ships without Kida's ``.dist-info`` directory.
+_KIDA_VERSION_TAG = re.sub(r"[^A-Za-z0-9]+", "_", _kida_version).strip("_")
 _CACHE_ABI_TAG = f"{_PY_VERSION_TAG}_kida{_KIDA_VERSION_TAG}_ast2_warn1"
 
 
@@ -135,12 +135,20 @@ class BytecodeCache:
         """Initialize bytecode cache.
 
         Args:
-            directory: Cache directory (created if missing)
+            directory: Cache directory (created if missing). When it cannot
+                be created (read-only or sealed location), lookups miss and
+                writes are skipped instead of raising.
             pattern: Filename pattern with {version}, {name}, {hash} placeholders
         """
         self._dir = directory
         self._pattern = pattern
-        self._dir.mkdir(parents=True, exist_ok=True)
+        try:
+            self._dir.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            # A read-only or sealed location (for example inside a signed app
+            # bundle) must not make Environment construction fail. Reads miss
+            # and writes are skipped by the existing best-effort OSError paths.
+            logger.debug("Bytecode cache: directory %s is unavailable: %s", directory, exc)
 
     def _make_path(self, name: str, source_hash: str, context_hash: str | None = None) -> Path:
         """Generate cache file path.

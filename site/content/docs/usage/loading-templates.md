@@ -321,6 +321,21 @@ are recomputed against the current imported component signatures. Cache records
 are versioned; incompatible or malformed records are treated as misses and
 replaced atomically.
 
+### Frozen and Read-Only Apps
+
+When no `bytecode_cache` is passed, a `FileSystemLoader` environment caches in
+`<first path>/__pycache__/kida/`. Inside a frozen app (PyInstaller and similar),
+or when that directory is not writable, Kida uses a per-user cache directory
+instead (`~/Library/Caches/kida` on macOS, `$XDG_CACHE_HOME/kida` or
+`~/.cache/kida` on Linux, `%LOCALAPPDATA%\kida` on Windows). It never writes
+inside the app bundle, and a cache that cannot be created is skipped.
+
+Kida ships a PyInstaller hook, so `pyinstaller` collects Kida's built-in
+templates and package metadata without `--collect-data` or `--copy-metadata`
+flags. Your own template directories still need `--add-data` (or the
+equivalent in your spec file). If a `PackageLoader` directory was not
+collected, Kida raises `TemplateNotFoundError` and says so.
+
 ## See Also
 
 - [[docs/reference/api|API Reference]] — Environment, loaders

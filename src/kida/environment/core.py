@@ -658,7 +658,9 @@ class Environment:
             - If bytecode_cache is False: disabled
             - If bytecode_cache is BytecodeCache: use it
             - If bytecode_cache is None and loader is FileSystemLoader:
-              auto-create cache in first search path's __pycache__/kida/
+              auto-create cache in first search path's __pycache__/kida/,
+              or in a per-user cache directory when Kida is frozen or that
+              location is not writable (see kida.environment.frozen)
 
         Returns:
             Resolved BytecodeCache or None if disabled/unavailable.
@@ -683,8 +685,13 @@ class Environment:
             # the working directory with garbage.
             if not first_path.is_absolute():
                 return None
-            # Use __pycache__/kida/ in first search path (follows Python convention)
-            cache_dir = first_path / "__pycache__" / "kida"
+            # Use __pycache__/kida/ in first search path (follows Python
+            # convention) unless frozen or read-only; then a per-user cache.
+            from kida.environment.frozen import auto_bytecode_cache_dir
+
+            cache_dir = auto_bytecode_cache_dir(first_path)
+            if cache_dir is None:
+                return None
             return BytecodeCache(cache_dir)
 
         # No auto-detection possible (DictLoader, no loader, etc.)

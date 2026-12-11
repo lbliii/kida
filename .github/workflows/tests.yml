@@ -234,6 +234,28 @@ jobs:
         run: |
           uv run python scripts/check_template_privacy.py
 
+  frozen-bundle:
+    name: Frozen bundle (${{ matrix.os }})
+    needs: preflight
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14t"
+
+      - name: Install dependencies
+        run: uv sync --group dev
+
+      - name: Build and run a PyInstaller app from a read-only bundle
+        run: uv run --with pyinstaller pytest tests/test_frozen_bundle.py tests/test_frozen_layout.py -q --tb=short
+
   release-collector:
     name: Release Collector Integration
     if: github.event_name == 'pull_request'
