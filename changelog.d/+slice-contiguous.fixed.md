@@ -1,1 +1,0 @@
-`slice` now splits a sequence into contiguous groups like Jinja (`[1, 2, 3] | slice(2)` gives `[[1, 2], [3]]`, not `[[1, 3], [2]]`) and honors `fill_with`. The old round-robin split was never documented or tested beyond the group count. Templates that relied on it will see different groups.
