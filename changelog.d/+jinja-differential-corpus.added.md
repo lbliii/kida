@@ -1,0 +1,1 @@
+A differential test corpus renders shared-syntax templates with Kida and Jinja2 and fails CI on unexpected divergence. Intentional differences are listed with reasons; see docs/jinja-differential-corpus.md.
