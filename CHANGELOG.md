@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-11
+
+### Added
+
+- Add `kida --version` and `kida --version --json`. The JSON document is `kida.version/1`: Kida version, Python version, free-threading, and the opaque `dialect_id`. The syntax manifest and its content digest are a separate follow-up. (`#395`)
+- A differential test corpus renders shared-syntax templates with Kida and Jinja2 and fails CI on unexpected divergence. Intentional differences are listed with reasons; see docs/jinja-differential-corpus.md.
+- Added `kida.taste`: the frozen v1 verdict format that the design-perception plugin
+  emits (JSON Schema at `schemas/taste/v1/verdict.schema.json`, a zero-dependency
+  `TasteVerdict` dataclass, and a validator), an append-only JSONL verdict log, a
+  `python -m kida.taste` CLI to validate and append verdicts, and an experimental
+  candidate-rule stub. Nothing in the template engine uses it yet.
+- Added a report-only Furatena seam canary. It installs Furatena's locked
+  dependencies, replaces only `kida-templates` with the candidate checkout, and
+  runs the component-seam and packaged-layout tests. The job does not gate a
+  release, and Furatena's lock stays at `kida-templates` 0.12.0.
+
+### Changed
+
+- `LiveRenderer` no longer writes output after `stop_auto()` returns or the context manager exits, including exit by exception. A render already in progress may finish internally, but its output is discarded. (`#377`)
+- `import kida` no longer loads `kida.coverage` and `kida.render_manifest`. The nine root exports they provide (`CoverageCollector`, `CoverageResult`, `FreezeCache`, `FreezeCacheStats`, `ManifestDiff`, `RenderManifest`, `SearchEntry`, `SearchManifestBuilder`, `default_field_extractor`) load on first access and stay in `kida.__all__`; each is the same object as in its module. `from kida import X`, `from kida import *` and `dir(kida)` behave as before. This removes two modules from the basic import and render path.
+
+### Fixed
+
+- Kida now works inside frozen apps such as PyInstaller bundles. The automatic bytecode cache moves to a per-user cache directory when Kida is frozen or the template directory is read-only, so nothing is written inside a signed bundle and `Environment` construction no longer fails on a read-only directory. `kida.__version__` and the cache key no longer depend on package metadata, and a PyInstaller hook collects Kida's built-in templates and metadata automatically, so apps no longer need `--copy-metadata kida-templates`. `PackageLoader` now raises `TemplateNotFoundError` with a frozen-layout hint when a package's template directory is missing, instead of listing no templates. (`#392`)
+- Wheels now include the built-in templates (readme presets, terminal and markdown components); earlier wheels shipped only the Python modules, so those helpers could not find their templates after a pip install.
+- `reverse` on a string now returns the reversed string instead of a list of characters. Other sequences still return a reversed list.
+- `selectattr` and `rejectattr` without a test now keep or drop items by the truthiness of the attribute, like Jinja, and read mapping keys as well as object attributes. Before, mapping items were never matched.
+- `slice` now splits a sequence into contiguous groups like Jinja (`[1, 2, 3] | slice(2)` gives `[[1, 2], [3]]`, not `[[1, 3], [2]]`) and honors `fill_with`. The old round-robin split was never documented or tested beyond the group count. Templates that relied on it will see different groups.
+
+### Security
+
+- The default `tojson` output now escapes `<`, `>`, `&` and `'` as `\u003c`, `\u003e`, `\u0026` and `\u0027`, like Jinja's `htmlsafe_json_dumps`. It is safe in script blocks (including `<!--<script>`) and in single-quoted attributes. Before, only `</` was escaped. JSON parsers decode the escapes back to the same data; `tojson(attr=true)` is unchanged.
+
+
 ## [0.13.1] - 2026-12-10
 
 ### Added

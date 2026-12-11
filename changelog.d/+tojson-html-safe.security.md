@@ -1,1 +1,0 @@
-The default `tojson` output now escapes `<`, `>`, `&` and `'` as `\u003c`, `\u003e`, `\u0026` and `\u0027`, like Jinja's `htmlsafe_json_dumps`. It is safe in script blocks (including `<!--<script>`) and in single-quoted attributes. Before, only `</` was escaped. JSON parsers decode the escapes back to the same data; `tojson(attr=true)` is unchanged.

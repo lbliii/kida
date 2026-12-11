@@ -174,7 +174,7 @@ core commitments are stable: typed composition, static validation, render-
 surface parity, zero runtime dependencies, and free-threaded safety.
 
 For migrations, start with the
-[0.13.1 release notes](https://lbliii.github.io/kida/releases/0.13.1/) and follow
+[0.14.0 release notes](https://lbliii.github.io/kida/releases/0.14.0/) and follow
 the linked upgrade guides.
 
 ## Python Components Ecosystem
