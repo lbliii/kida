@@ -56,9 +56,9 @@ from kida.exceptions import (
 from kida.render_capture import get_capture
 from kida.render_context import (
     NULL_RENDER_CONTEXT,
-    _make_render_context,
     async_render_context,
     get_render_context,
+    make_render_context,
     render_context,
     reset_render_context,
     set_render_context,
@@ -766,7 +766,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         parent_ctx = get_render_context()
         parent_meta = parent_ctx._meta if parent_ctx else None
         max_extends, max_include = self._get_env_limits()
-        render_ctx = _make_render_context(
+        render_ctx = make_render_context(
             template_name=self._name,
             filename=self._filename,
             source=self._source,

@@ -427,10 +427,10 @@ def _collect_extension_diagnostics(
         return
 
     from kida.extensions import ExtensionDiagnosticContext
-    from kida.template.introspection import _collect_def_metadata
+    from kida.template.introspection import collect_def_metadata
 
     imported_defs = env._collect_imported_def_metadata(ast, name)
-    definitions = {**imported_defs, **_collect_def_metadata(ast, name)}
+    definitions = {**imported_defs, **collect_def_metadata(ast, name)}
     context = ExtensionDiagnosticContext(
         template_name=name,
         source=source,

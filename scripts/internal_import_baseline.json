@@ -17,11 +17,6 @@
       "count": 1
     },
     {
-      "path": "src/kida/_cli/check.py",
-      "symbol": "kida.inspection._collect_root_check_result",
-      "count": 1
-    },
-    {
       "path": "src/kida/_cli/components.py",
       "symbol": "kida._diagnostic_renderers.diagnostic_to_dict",
       "count": 1
@@ -64,16 +59,6 @@
     {
       "path": "src/kida/diagnostic_collection.py",
       "symbol": "kida._diagnostic_adapters.convert_type_mismatch",
-      "count": 1
-    },
-    {
-      "path": "src/kida/diagnostic_collection.py",
-      "symbol": "kida.template.introspection._collect_def_metadata",
-      "count": 1
-    },
-    {
-      "path": "src/kida/template/core.py",
-      "symbol": "kida.render_context._make_render_context",
       "count": 1
     }
   ]

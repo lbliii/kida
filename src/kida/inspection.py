@@ -236,7 +236,7 @@ def diagnose_roots(
     options: DiagnosticOptions = _DEFAULT_OPTIONS,
 ) -> DiagnosticReport:
     """Diagnose explicitly namespaced roots with one deterministic inventory."""
-    result = _collect_root_check_result(
+    result = collect_root_check_result(
         roots,
         environment=environment,
         options=options,
@@ -244,7 +244,7 @@ def diagnose_roots(
     return DiagnosticReport(diagnostics=result.diagnostics, partial=result.partial)
 
 
-def _collect_root_check_result(
+def collect_root_check_result(
     roots: Iterable[TemplateRoot],
     *,
     environment: Environment | None,

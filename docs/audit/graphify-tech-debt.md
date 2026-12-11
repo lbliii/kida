@@ -32,7 +32,7 @@ There is no module-level or package-level import cycle in `src/kida`.
 | 2 | Private token vocabulary in `kida._types` | High | Medium | Done. `Token` and `TokenType` live in `kida.tokens`; `kida._types` re-exports them |
 | 3 | Diagnostics and inspection call private `_check` and analysis helpers | Medium | Medium | Resolved. See §3. Adapter converter rows remain |
 | 4 | Fixed. `import kida.diagnostics` no longer constructs `Environment` | Medium | Low | Guarded by `tests/test_diagnostics_import_boundary.py` |
-| 5 | Cross-package sentinels and regexes | Medium | Low | Done for six symbols; `_make_render_context` remains |
+| 5 | Cross-package sentinels and regexes | Medium | Low | Done. Remaining rows are the inventory in §3a |
 | 6 | `Loader`, `Filter`, and `Test` are unchecked protocols | Medium | Medium | Fixed: registration checks the call shape |
 | 7 | CLI used `argparse._SubParsersAction` | Low | Low | **Resolved.** Commands are configured on the public `ArgumentParser` returned by `add_parser` |
 
@@ -146,13 +146,51 @@ private analysis imports; and `kida.inspection._RootInventory`. The seven
 `_diagnostic_adapters` converter imports and
 `kida.template.introspection._collect_def_metadata` moved with the collector
 to `src/kida/diagnostic_collection.py` and stay baselined. The check command
-still imports `kida.inspection._collect_root_check_result`.
+now imports the public-named `kida.inspection.collect_root_check_result`; see §3a for the 12 rows that remain.
 
 ```text
 No downstream pilot: internal refactors, tests, docs, type-only cleanup, or performance work with no observable contract change;
 replacement proof: uv run pytest tests/test_diagnostic_collection_contract.py tests/test_public_diagnostics.py tests/test_check_diagnostic_formats.py tests/test_multi_root_inspection.py tests/analysis/test_extraction_advice.py tests/analysis/test_encapsulation_advice.py tests/test_internal_imports.py -q;
 affected contracts: none.
 ```
+
+## 3a. Remaining private cross-package imports
+
+The baseline in `scripts/internal_import_baseline.json` holds 12 rows. Three
+more were closed by giving the owning module a public name for the function
+(a rename, same object, no new export from `kida`):
+
+| Closed row | Public name |
+| --- | --- |
+| `kida.render_context._make_render_context` | `kida.render_context.make_render_context` |
+| `kida.template.introspection._collect_def_metadata` | `kida.template.introspection.collect_def_metadata` |
+| `kida.inspection._collect_root_check_result` | `kida.inspection.collect_root_check_result` (not in `__all__`; in-repo contract) |
+
+Each remaining row has a disposition:
+
+| Rows | Importer | Disposition |
+| --- | --- | --- |
+| `_diagnostic_renderers.render_check_json`, `render_check_sarif`, `render_check_text` | `_cli/check.py` | Keep, documented exception. The module is private by design and its functions already have public names. Moving it would add a public module for the check command only. |
+| `_diagnostic_renderers.diagnostic_to_dict` | `_cli/components.py` | Keep, same reason. |
+| `_cli.bootstrap.main` | `cli.py` | Keep. The console-script entry point lazily dispatches into the private CLI package so `import kida` stays light. |
+| `_diagnostic_adapters.convert_*` (seven rows) | `diagnostic_collection.py` | Keep, documented exception. `diagnostic_collection` is the only caller and is the in-repo seam; the adapters are its private implementation. |
+
+No row needs a new public export, so the 1.0 freeze list is unchanged.
+
+### Template privacy gate and Chirp
+
+`make check-template-privacy` has no `Template._optimized_ast` rows left, so every in-repo
+caller already reads `Template.optimized_ast`. The remaining gate rows are
+`block_recompile.py` and `environment/core.py` reads inside Kida's own compiler.
+Chirp's adapter can switch to `template.optimized_ast` (the pinned pilot already
+proved the two are the same object). No Chirp change is required; a Chirp
+follow-up issue is not opened by this change.
+
+### Private reads on non-Template objects
+
+These remain outside every gate. A gate for them needs a receiver-type
+analysis that the AST scripts do not have, so it is left as a follow-up
+rather than guessed at here.
 
 ## 4. Diagnosing one string imports the renderer
 
@@ -187,10 +225,9 @@ affected contracts: none.
 
 ## 5. Cross-package sentinels and helpers
 
-Status: done for the six symbols below. `_make_render_context` remains a
-private import from `src/kida/template/core.py` into `kida.render_context`.
-The template steward owns both files, and this pass did not move that
-constructor.
+Status: done for the six symbols below. `_make_render_context` is now
+`kida.render_context.make_render_context` (renamed, same object, no remaining
+private name). See §3a.
 
 Each symbol keeps its original object. Cross-package callers use a public
 name in the owning module. The underscore name stays importable and is that

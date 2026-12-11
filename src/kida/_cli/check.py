@@ -33,9 +33,9 @@ def execute(
 
     if template_roots:
         from kida.diagnostics import DiagnosticOptions
-        from kida.inspection import _collect_root_check_result
+        from kida.inspection import collect_root_check_result
 
-        result = _collect_root_check_result(
+        result = collect_root_check_result(
             template_roots,
             environment=None,
             options=DiagnosticOptions(

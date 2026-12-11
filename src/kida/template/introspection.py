@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from kida.template.core import Template
 
 
-def _collect_def_metadata(ast: TemplateNode, template_name: str | None) -> dict[str, DefMetadata]:
+def collect_def_metadata(ast: TemplateNode, template_name: str | None) -> dict[str, DefMetadata]:
     """Build component metadata from a parsed template without compiling it."""
     from kida.analysis.dependencies import DependencyWalker
     from kida.analysis.metadata import DefMetadata, DefParamInfo
@@ -454,4 +454,4 @@ class TemplateIntrospectionMixin:
         """Walk the AST to extract DefMetadata for all {% def %} nodes."""
         if self._optimized_ast is None:
             return
-        self._def_metadata_cache = _collect_def_metadata(self._optimized_ast, self._name)
+        self._def_metadata_cache = collect_def_metadata(self._optimized_ast, self._name)
