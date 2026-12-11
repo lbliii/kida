@@ -319,6 +319,12 @@ _COMMANDS = (
 def build_parser() -> argparse.ArgumentParser:
     """Build the stable public command and flag tree."""
     parser = argparse.ArgumentParser(prog="kida", description="Kida template engine CLI")
+    parser.add_argument(
+        "--version",
+        "-V",
+        action="store_true",
+        help=("Print the Kida version and dialect id, then exit. Add --json for kida.version/1."),
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     for name, help_text, configure in _COMMANDS:
         configure(commands.add_parser(name, help=help_text))

@@ -15,3 +15,5 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+  --version, -V         Print the Kida version and dialect id, then exit. Add
+                        --json for kida.version/1.
