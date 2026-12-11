@@ -109,6 +109,11 @@ invoke = "uv run pytest tests/templates/test_amp_schema_contracts.py tests/test_
 location = "tests/templates/test_amp_schema_contracts.py"
 proof_contains = "test_amp_report_fixture_matches_schema"
 
+[check.taste-suite]
+invoke = "uv run pytest tests/taste -q"
+location = "tests/taste/test_verdict_format.py"
+proof_contains = "test_schema_is_frozen_v1_and_matches_python_constants"
+
 [check.examples-suite]
 invoke = "uv run pytest tests/test_examples.py -q"
 location = "tests/test_examples.py"
@@ -322,6 +327,15 @@ owns.code = ["schemas/"]
 owns.tests = ["tests/templates/test_amp_schema_contracts.py", "tests/test_check_diagnostic_formats.py"]
 owns.docs = ["site/content/docs/usage/amp.md"]
 edges = [{ to = "templates", type = "rendered-by", what = "report templates" }, { to = "cli", type = "emitted-by", what = "structured diagnostics" }]
+
+[[steward]]
+id = "taste"
+path = "src/kida/taste/AGENTS.md"
+guardrails = ["The v1 verdict schema is frozen: additions or breaking changes ship as v2 with a migration path, never by editing v1.", "kida.taste stays zero-dependency and keeps no module-level mutable state; the verdict log is append-only local state."]
+owns.code = ["src/kida/taste/", "schemas/taste/"]
+owns.tests = ["tests/taste/"]
+owns.docs = ["docs/taste/"]
+edges = [{ to = "schemas", type = "versioned-by", what = "schema versioning rules" }]
 
 [[steward]]
 id = "templates"
@@ -705,6 +719,14 @@ statement = "AMP and diagnostic v1 payloads validate against versioned schemas w
 severity = "P0"
 verification = "machine"
 enforced_by = "schema-suite"
+
+[[invariant]]
+id = "taste-verdict-v1-frozen"
+steward = "taste"
+statement = "The taste verdict v1 schema, its examples, and the kida.taste dataclass and validator agree; v1 changes only by adding v2."
+severity = "P0"
+verification = "machine"
+enforced_by = "taste-suite"
 
 [[invariant]]
 id = "report-template-contract"

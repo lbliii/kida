@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "rule_id": "color-theory.semantic-color",
+  "skill": "color-theory",
+  "severity": "major",
+  "component": "state indicator: warning and danger",
+  "route": "/workbench",
+  "screenshot_ref": "shots/workbench-light.png",
+  "verdict": "fail",
+  "rationale": "Warning and danger both render as purple (#3730a3 and #5b21b6), so hue cannot separate 'needs you' from 'failed'.",
+  "timestamp": "2026-12-10T22:15:04.512Z",
+  "level": "primitive",
+  "layer": "experience",
+  "run_id": "sunwell-run-4",
+  "plugin_version": "0.4.0",
+  "applicable": false
+}

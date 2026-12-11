@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "rule_id": "typography.scale-carries-hierarchy",
+  "skill": "typography",
+  "severity": "info",
+  "component": "--type-* roles",
+  "route": null,
+  "screenshot_ref": null,
+  "verdict": "pass",
+  "rationale": "Thirty-five type roles map onto fourteen sizes with no two roles sharing a job.",
+  "timestamp": "2026-12-10T22:17:02Z",
+  "level": "primitive",
+  "layer": "experience"
+}
