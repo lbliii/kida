@@ -177,7 +177,7 @@ const data = {{ user_data | tojson }};
 </script>
 ```
 
-Untrusted or attacker-controlled data can contain `</script>` (or `<`) and **close the script element early**, which breaks parsing and can enable XSS. Prefer `<script type="application/json">` plus `JSON.parse` on `textContent`, or serve JSON from an endpoint, instead of inlining raw `tojson` output in executable script for untrusted content.
+The default `tojson` output escapes `<`, `>`, `&` and `'` as `\u003c`, `\u003e`, `\u0026` and `\u0027`, so attacker-controlled data cannot close the script element (`</script>`) or open an HTML comment (`<!--<script>`). JSON parsers decode the escapes back to the original text. For data you do not control, `<script type="application/json">` plus `JSON.parse` on `textContent` is still the most defensive layout.
 
 ### JSON in HTML attributes
 
@@ -194,7 +194,7 @@ Use `tojson(attr=true)` so the JSON is HTML-entity-encoded (`"` → `&quot;`, et
 <div x-data="{{ config | tojson(attr=true) }}">
 ```
 
-Alternatively, keep default `tojson` and wrap the attribute in single quotes, or put JSON in `<script type="application/json">` and read it from script.
+Alternatively, keep default `tojson` and wrap the attribute in single quotes (the default output escapes `'`, so it cannot end the attribute), or put JSON in `<script type="application/json">` and read it from script.
 
 ## Security Best Practices
 

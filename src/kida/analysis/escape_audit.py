@@ -153,8 +153,11 @@ def audit_escaping(
                             lineno=expr_node.lineno,
                             col_offset=expr_node.col_offset,
                             expression=_expr_label(expr_node.value),
-                            message="tojson returns trusted JSON markup for safe embedding.",
-                            suggestion="Use tojson(attr=true) inside HTML attributes.",
+                            message=(
+                                "tojson returns trusted JSON markup. Default output escapes <, >, & and ' "
+                                "so it is safe in script blocks and single-quoted attributes."
+                            ),
+                            suggestion="Use tojson(attr=true) inside double-quoted HTML attributes.",
                         )
                     )
                 elif expr_node.name == "xmlattr":

@@ -433,7 +433,9 @@ Fix: Enable escaping or make the trust boundary explicit.
 ### k-esc-004
 
 **Trusted JSON markup** — `tojson` intentionally returns trusted JSON markup.
-Use `tojson(attr=true)` inside HTML attributes.
+Its default output escapes `<`, `>`, `&` and `'` as unicode escapes, so it is safe in
+script blocks and single-quoted attributes. Use `tojson(attr=true)` inside
+double-quoted HTML attributes.
 
 ### k-esc-005
 

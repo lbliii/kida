@@ -346,8 +346,42 @@ class TestListFilters:
         """slice filter."""
         tmpl = env.from_string("{{ foo|slice(3)|list }}")
         result = tmpl.render(foo=list(range(10)))
-        # Slice divides into 3 roughly equal parts
-        assert "[[" in result
+        # Contiguous groups; earlier groups take the extra items
+        assert result == "[[0, 1, 2, 3], [4, 5, 6], [7, 8, 9]]"
+
+    def test_slice_is_contiguous_like_jinja(self, env):
+        """slice splits [1, 2, 3] into [1, 2] and [3], not [1, 3] and [2]."""
+        tmpl = env.from_string("{{ foo|slice(2)|list }}")
+        assert tmpl.render(foo=[1, 2, 3]) == "[[1, 2], [3]]"
+
+    def test_slice_fill_with_pads_short_groups(self, env):
+        """fill_with pads only the groups that did not get an extra item."""
+        tmpl = env.from_string("{{ foo|slice(3, 0)|list }}")
+        assert tmpl.render(foo=[1, 2, 3, 4]) == "[[1, 2], [3, 0], [4, 0]]"
+
+    def test_slice_more_groups_than_items(self, env):
+        tmpl = env.from_string("{{ foo|slice(4)|list }}")
+        assert tmpl.render(foo=[1, 2]) == "[[1], [2], [], []]"
+
+    def test_reverse_string_returns_string(self, env):
+        """reverse on a string returns the reversed string, not a list."""
+        tmpl = env.from_string("{{ s|reverse }}")
+        assert tmpl.render(s="abc") == "cba"
+
+    def test_selectattr_without_test_keeps_truthy_dict_items(self, env):
+        items = [{"on": True, "n": "a"}, {"on": False, "n": "b"}, {"n": "c"}]
+        tmpl = env.from_string("{{ items|selectattr('on')|map(attribute='n')|join }}")
+        assert tmpl.render(items=items) == "a"
+
+    def test_rejectattr_without_test_keeps_falsy_dict_items(self, env):
+        items = [{"on": True, "n": "a"}, {"on": False, "n": "b"}, {"n": "c"}]
+        tmpl = env.from_string("{{ items|rejectattr('on')|map(attribute='n')|join }}")
+        assert tmpl.render(items=items) == "bc"
+
+    def test_selectattr_with_test_reads_dict_keys(self, env):
+        items = [{"n": "a"}, {"n": "b"}]
+        tmpl = env.from_string("{{ items|selectattr('n', 'eq', 'b')|map(attribute='n')|join }}")
+        assert tmpl.render(items=items) == "b"
 
 
 class TestNumericFilters:
@@ -741,6 +775,46 @@ class TestJsonFilter:
         assert "\\u003c/" in result
         # Round-trip: JSON.parse decodes \u003c back to <
         assert json.loads(result) == data
+
+    def test_tojson_escapes_html_significant_characters(self, env):
+        """tojson escapes <, >, & and ' as unicode escapes that JSON decodes back."""
+        data = {"x": "<a> & 'b'"}
+        result = env.from_string("{{ data|tojson }}").render(data=data)
+        for raw in ("<", ">", "&", "'"):
+            assert raw not in result
+        assert result == '{"x": "\\u003ca\\u003e \\u0026 \\u0027b\\u0027"}'
+        assert json.loads(result) == data
+
+    def test_tojson_script_breakout_is_neutralised(self, env):
+        """A </script> inside data cannot end the surrounding script block."""
+        data = {"x": "</script><script>alert(1)</script>"}
+        page = env.from_string("<script>const d = {{ data|tojson }};</script>").render(data=data)
+        assert page.lower().count("</script>") == 1
+        assert page.lower().count("<script>") == 1
+
+    def test_tojson_html_comment_opener_is_neutralised(self, env):
+        """<!--<script> inside data cannot put the script block into its escaped state."""
+        data = {"x": "<!--<script>"}
+        result = env.from_string("{{ data|tojson }}").render(data=data)
+        assert "<!--" not in result
+        assert "<script" not in result.lower()
+        assert json.loads(result) == data
+
+    def test_tojson_single_quoted_attribute_breakout_is_neutralised(self, env):
+        """An apostrophe in data cannot end a single-quoted attribute."""
+        data = {"x": "' onmouseover='alert(1)"}
+        page = env.from_string("<div data-x='{{ data|tojson }}'></div>").render(data=data)
+        assert page.count("'") == 2
+        value = page.split("'")[1]
+        assert json.loads(value) == data
+
+    def test_tojson_attr_mode_unchanged(self, env):
+        """attr=true still entity-encodes for double-quoted attributes."""
+        data = {"x": "<a> & 'b'"}
+        result = env.from_string("{{ data|tojson(attr=true) }}").render(data=data)
+        assert result == "{&quot;x&quot;: &quot;&lt;a&gt; &amp; &#39;b&#39;&quot;}"
+        assert "\\u003c" not in result
+        assert json.loads(html.unescape(result)) == data
 
     def test_tojson_escapes_script_close_case_insensitive(self, env):
         """tojson escapes all </ sequences, not just </script>."""
