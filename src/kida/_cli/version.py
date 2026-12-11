@@ -7,7 +7,7 @@ import sys
 from typing import TypedDict
 
 from kida._cli.common import write_stderr, write_stdout
-from kida._dialect import DIALECT_ID
+from kida.dialect import DIALECT_ID
 
 VERSION_SCHEMA = "kida.version/1"
 
@@ -44,10 +44,7 @@ def render_version(info: VersionInfo, *, as_json: bool) -> str:
     if as_json:
         return json.dumps(info, indent=2, sort_keys=True)
     runtime = "free-threaded" if info["free_threaded"] else "GIL enabled"
-    return (
-        f"kida {info['kida']} (dialect {info['dialect_id']}, "
-        f"Python {info['python']}, {runtime})"
-    )
+    return f"kida {info['kida']} (dialect {info['dialect_id']}, Python {info['python']}, {runtime})"
 
 
 def print_version(rest: list[str]) -> int:

@@ -323,10 +323,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--version",
         "-V",
         action="store_true",
-        help=(
-            "Print the Kida version and dialect id, then exit. "
-            "Add --json for kida.version/1."
-        ),
+        help=("Print the Kida version and dialect id, then exit. Add --json for kida.version/1."),
     )
     commands = parser.add_subparsers(dest="command", required=True)
     for name, help_text, configure in _COMMANDS:

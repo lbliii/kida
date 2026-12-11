@@ -43,7 +43,9 @@ def test_version_text_and_json(capsys) -> None:
 
     assert main(["--version"]) == 0
     text = capsys.readouterr().out.strip()
-    assert text.startswith(f"kida {__version__} (dialect {DIALECT_ID}, Python {sys.version.split()[0]}, ")
+    assert text.startswith(
+        f"kida {__version__} (dialect {DIALECT_ID}, Python {sys.version.split()[0]}, "
+    )
     assert text.endswith(("free-threaded)", "GIL enabled)"))
 
     assert main(["-V", "--json"]) == 0
