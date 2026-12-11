@@ -23,6 +23,11 @@ from kida.utils.terminal_escape import Styled
 if TYPE_CHECKING:
     from kida.template.core import Template
 
+# Seconds stop_auto() waits for the auto-refresh thread to finish. This is a
+# courtesy bound, not part of the shutdown contract: output is suppressed as soon
+# as stop_auto() marks the run stopped, whether or not the join completes.
+_AUTO_JOIN_TIMEOUT = 2.0
+
 # ─── ANSI control sequences (written directly, not through template engine) ──
 
 _CURSOR_UP = "\033[A"
@@ -204,9 +209,12 @@ class LiveRenderer:
         self._original_sigint: Any = None
         self._atexit_registered = False
 
-        # Auto-refresh state
-        self._auto_stop = threading.Event()
+        # Auto-refresh state. Each start_auto() run owns its own stop event so a
+        # run that outlives stop_auto() can never be revived by a later start.
+        # The gate makes "check stopped, then write" atomic against stop_auto().
+        self._auto_stop: threading.Event | None = None
         self._auto_thread: threading.Thread | None = None
+        self._auto_gate = threading.RLock()
 
     def __enter__(self) -> LiveRenderer:
         if self._is_live:
@@ -251,7 +259,19 @@ class LiveRenderer:
         The merge, render, and write are one serialized operation so each
         concurrent caller observes its own update plus earlier completed ones.
         """
+        self._update(context, None)
+
+    def _update(self, context: dict[str, Any], auto_stop: threading.Event | None) -> None:
+        """Render and write once.
+
+        *auto_stop* is the stop event of the auto-refresh run making this call
+        (``None`` for explicit updates). Once it is set, the render may still
+        finish but nothing is written.
+        """
         with self._lock:
+            if auto_stop is not None and auto_stop.is_set():
+                return
+
             self._context.update(context)
 
             # Always provide spinner
@@ -264,14 +284,24 @@ class LiveRenderer:
 
             output = self._template.render(**self._context)
 
-            if self._is_live:
-                self._clear_previous()
-                self._write_output(output)
-            else:
-                # Non-TTY fallback: append each render
-                if self._prev_line_count > 0:
-                    self._file.write("\n")
-                self._write_output(output)
+            if auto_stop is None:
+                self._emit(output)
+                return
+
+            with self._auto_gate:
+                if not auto_stop.is_set():
+                    self._emit(output)
+
+    def _emit(self, output: str) -> None:
+        """Write one rendered frame (TTY: replace in place; non-TTY: append)."""
+        if self._is_live:
+            self._clear_previous()
+            self._write_output(output)
+        else:
+            # Non-TTY fallback: append each render
+            if self._prev_line_count > 0:
+                self._file.write("\n")
+            self._write_output(output)
 
     def start_auto(self, **context: Any) -> None:
         """Start auto-refreshing in a background thread.
@@ -286,22 +316,35 @@ class LiveRenderer:
 
         with self._lock:
             self._context.update(context)
-        self._auto_stop.clear()
+
+        stop = threading.Event()
+        self._auto_stop = stop
 
         def _loop() -> None:
-            while not self._auto_stop.is_set():
-                self.update()
-                self._auto_stop.wait(self._refresh_rate)
+            while not stop.is_set():
+                self._update({}, stop)
+                stop.wait(self._refresh_rate)
 
         self._auto_thread = threading.Thread(target=_loop, daemon=True)
         self._auto_thread.start()
 
     def stop_auto(self) -> None:
-        """Stop the auto-refresh background thread."""
-        if self._auto_thread is not None:
-            self._auto_stop.set()
-            self._auto_thread.join(timeout=2.0)
-            self._auto_thread = None
+        """Stop the auto-refresh background thread.
+
+        Once this returns, no further output reaches the stream from
+        auto-refresh. A render already in progress may finish internally (the
+        wait for the thread is bounded), but its output is discarded. The same
+        holds when the context manager exits, including exit by exception.
+        """
+        thread, stop = self._auto_thread, self._auto_stop
+        if thread is None:
+            return
+        with self._auto_gate:
+            if stop is not None:
+                stop.set()
+        thread.join(timeout=_AUTO_JOIN_TIMEOUT)
+        self._auto_thread = None
+        self._auto_stop = None
 
     # ── Internal ──────────────────────────────────────────────────────────
 

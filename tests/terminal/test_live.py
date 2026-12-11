@@ -2,6 +2,7 @@
 
 import io
 import signal
+import threading
 from typing import Any
 
 import pytest
@@ -347,3 +348,155 @@ class TestLiveRenderer:
 
         assert lock_available_during_render == [False]
         assert buf.getvalue() == "atomic\n"
+
+
+class _GatedTemplate:
+    """Fake template whose render() from call *block_from* on waits for release.
+
+    The entered/release events order the in-flight render against shutdown, so
+    the tests below need no sleeps.
+    """
+
+    def __init__(self, *, block_from: int = 1) -> None:
+        self.block_from = block_from
+        self.calls = 0
+        self.entered = threading.Event()
+        self.release = threading.Event()
+
+    def render(self, **context: Any) -> str:
+        self.calls += 1
+        if self.calls >= self.block_from:
+            self.entered.set()
+            assert self.release.wait(timeout=5), "test never released the render"
+        return f"frame-{self.calls}"
+
+
+@pytest.fixture
+def no_join_wait(monkeypatch):
+    """Do not wait on the in-flight render: shutdown must not depend on the join."""
+    monkeypatch.setattr(live_module, "_AUTO_JOIN_TIMEOUT", 0.0)
+
+
+def _finish_in_flight_render(live: LiveRenderer, tpl: _GatedTemplate, thread: threading.Thread):
+    tpl.release.set()
+    thread.join(timeout=5)
+    assert not thread.is_alive()
+
+
+class TestLiveRendererAutoShutdown:
+    """No output reaches the stream after stop_auto() returns or the context exits."""
+
+    @pytest.mark.parametrize("block_from", [1, 2])
+    def test_no_output_after_stop_auto_returns(self, no_join_wait, block_from):
+        tpl = _GatedTemplate(block_from=block_from)
+        buf = io.StringIO()
+        live = LiveRenderer(tpl, file=buf, refresh_rate=0.001)
+
+        live.start_auto()
+        thread = live._auto_thread
+        assert thread is not None
+        assert tpl.entered.wait(timeout=5)
+
+        live.stop_auto()
+        written_at_stop = buf.getvalue()
+        assert thread.is_alive()  # the in-flight render outlives stop_auto()
+
+        _finish_in_flight_render(live, tpl, thread)
+
+        assert buf.getvalue() == written_at_stop
+        assert "frame-" + str(block_from) not in buf.getvalue()
+
+    def test_no_output_after_context_exit(self, no_join_wait):
+        tpl = _GatedTemplate()
+        buf = io.StringIO()
+
+        with LiveRenderer(tpl, file=buf, refresh_rate=0.001) as live:
+            live.start_auto()
+            thread = live._auto_thread
+            assert thread is not None
+            assert tpl.entered.wait(timeout=5)
+
+        _finish_in_flight_render(live, tpl, thread)
+
+        assert buf.getvalue() == ""
+
+    def test_no_output_after_exit_by_exception(self, no_join_wait):
+        tpl = _GatedTemplate()
+        buf = io.StringIO()
+
+        live = LiveRenderer(tpl, file=buf, refresh_rate=0.001)
+        with pytest.raises(RuntimeError, match="boom"), live:
+            live.start_auto()
+            thread = live._auto_thread
+            assert thread is not None
+            assert tpl.entered.wait(timeout=5)
+            raise RuntimeError("boom")
+
+        _finish_in_flight_render(live, tpl, thread)
+
+        assert buf.getvalue() == ""
+
+    def test_tty_no_output_after_context_exit(self, monkeypatch, no_join_wait):
+        buf = _FakeTTY()
+        _capture_live_hooks(monkeypatch, buf)
+        tpl = _GatedTemplate(block_from=2)
+
+        with LiveRenderer(tpl, file=buf, refresh_rate=0.001) as live:
+            live.start_auto()
+            thread = live._auto_thread
+            assert thread is not None
+            assert tpl.entered.wait(timeout=5)
+
+        written_at_exit = buf.getvalue()
+        assert written_at_exit == "\033[?25lframe-1\n\033[?25h"
+        events_at_exit = list(buf.events)
+
+        _finish_in_flight_render(live, tpl, thread)
+
+        assert buf.getvalue() == written_at_exit
+        assert buf.events == events_at_exit
+
+    def test_tty_transient_exit_leaves_no_late_redraw(self, monkeypatch, no_join_wait):
+        buf = _FakeTTY()
+        _capture_live_hooks(monkeypatch, buf)
+        tpl = _GatedTemplate(block_from=2)
+
+        with LiveRenderer(tpl, file=buf, refresh_rate=0.001, transient=True) as live:
+            live.start_auto()
+            thread = live._auto_thread
+            assert thread is not None
+            assert tpl.entered.wait(timeout=5)
+
+        written_at_exit = buf.getvalue()
+        assert written_at_exit == "\033[?25lframe-1\n\r\033[A\033[2K\r\033[?25h"
+
+        _finish_in_flight_render(live, tpl, thread)
+
+        assert buf.getvalue() == written_at_exit
+
+    def test_stop_auto_is_idempotent_and_joins_idle_worker(self):
+        class IdleTemplate:
+            def __init__(self) -> None:
+                self.rendered = threading.Event()
+
+            def render(self, **context: Any) -> str:
+                self.rendered.set()
+                return "tick"
+
+        tpl = IdleTemplate()
+        buf = io.StringIO()
+        live = LiveRenderer(tpl, file=buf, refresh_rate=0.001)
+
+        live.start_auto()
+        thread = live._auto_thread
+        assert thread is not None
+        assert tpl.rendered.wait(timeout=5)
+
+        live.stop_auto()
+        live.stop_auto()
+
+        assert not thread.is_alive()
+        settled = buf.getvalue()
+        assert settled.startswith("tick\n") or settled == ""
+        live.update()
+        assert buf.getvalue().endswith("tick\n")

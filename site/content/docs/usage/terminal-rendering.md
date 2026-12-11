@@ -489,6 +489,8 @@ with LiveRenderer(tpl, refresh_rate=0.1) as live:
     live.update(status="done")
 ```
 
+`stop_auto()` and leaving the `with` block (including by exception) are a hard stop: after either one, auto-refresh writes nothing more to the output stream. A render that was already running may finish in the background, but its output is discarded. Output you write yourself with `update()` is not affected.
+
 ### Spinner
 
 `Spinner` is a callable that returns a different frame on each call. It is automatically provided as `spinner` in `LiveRenderer` context.
