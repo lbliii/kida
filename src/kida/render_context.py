@@ -420,7 +420,7 @@ def get_render_context_required() -> RenderContext:
     return ctx
 
 
-def _make_render_context(
+def make_render_context(
     template_name: str | None = None,
     filename: str | None = None,
     source: str | None = None,
@@ -500,7 +500,7 @@ def render_context(
             # When template.render() is called, it inherits this metadata
             html = template.render(user=user)
     """
-    ctx = _make_render_context(
+    ctx = make_render_context(
         template_name=template_name,
         filename=filename,
         source=source,
@@ -546,7 +546,7 @@ async def async_render_context(
     Yields:
         The new RenderContext
     """
-    ctx = _make_render_context(
+    ctx = make_render_context(
         template_name=template_name,
         filename=filename,
         source=source,
