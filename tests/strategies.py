@@ -31,7 +31,11 @@ plain_text = st.text(
 )
 
 # Valid kida variable expressions: {{ identifier }}
-_identifier = st.from_regex(r"[a-z_][a-z0-9_]{0,12}", fullmatch=True)
+# Operator words tokenize as operators, not NAME, so they are not valid variable names here.
+_OPERATOR_WORDS = frozenset({"and", "or", "not", "in", "is"})
+_identifier = st.from_regex(r"[a-z_][a-z0-9_]{0,12}", fullmatch=True).filter(
+    lambda name: name not in _OPERATOR_WORDS
+)
 kida_variable = _identifier.map(lambda name: f"{{{{ {name} }}}}")
 
 # Valid kida comments: {# text #}

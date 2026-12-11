@@ -268,6 +268,10 @@ and preserved cached ASTs require render-surface, hot-path, introspection,
 sandbox, and error-attribution design. They are not candidates for a root-only
 import change.
 
+### Slice 1 result
+
+Implemented. On CPython 3.14.2 free-threaded (macOS, a diagnostic run rather than the Linux 3.14t baseline), `import kida` went from 44 to 42 Kida modules and import plus first render from 94 to 92. Alternating 60 fresh interpreters per side (first five discarded), the median `import kida` moved from 33.5 to 30.1 ms and 28.8 to 26.9 ms in two runs, and the first render from 25.6 to 24.1 ms and 22.1 to 21.9 ms. Treat the timings as a small, repeatable gain, not a benchmark claim. The module count is the audit's two-module prediction. `kida.coverage` and `kida.render_manifest` also stay reachable as attributes of `kida`.
+
 ## Benchmark And Regression Plan For Any Slice
 
 Capture distinct before and after reports on the documented Linux 3.14t host:
