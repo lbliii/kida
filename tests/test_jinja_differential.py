@@ -36,6 +36,12 @@ class _Obj:
     name = "z"
 
 
+class _Flag:
+    def __init__(self, on: bool, n: str) -> None:
+        self.on = on
+        self.n = n
+
+
 CASES: tuple[Case, ...] = (
     Case("text_only", "Hello, world!"),
     Case("var", "Hello {{ name }}!", context={"name": "Kida"}),
@@ -188,6 +194,44 @@ CASES: tuple[Case, ...] = (
     Case("filter_urlencode", "{{ s | urlencode }}", context={"s": "a b&c"}),
     Case("filter_format", "{{ '%s-%d' | format('a', 3) }}"),
     Case("filter_tojson", "{{ d | tojson }}", context={"d": {"a": [1, "<x>"]}}),
+    Case(
+        "filter_tojson_script_breakout",
+        "{{ d | tojson }}",
+        context={"d": {"a": "</script><script>alert(1)</script>"}},
+    ),
+    Case("filter_tojson_comment", "{{ d | tojson }}", context={"d": {"a": "<!--<script>"}}),
+    Case("filter_tojson_quote_amp", "{{ d | tojson }}", context={"d": {"a": "it's a&b"}}),
+    Case("filter_reverse_list", "{{ xs | reverse | join(',') }}", context={"xs": [1, 2, 3]}),
+    Case(
+        "filter_selectattr_object",
+        "{{ xs | selectattr('on') | map(attribute='n') | join }}",
+        context={"xs": [_Flag(True, "a"), _Flag(False, "b"), _Flag(True, "c")]},
+    ),
+    Case(
+        "filter_rejectattr_dict",
+        "{{ xs | rejectattr('on') | map(attribute='n') | join }}",
+        context={"xs": [{"on": True, "n": "a"}, {"on": False, "n": "b"}, {"n": "c"}]},
+    ),
+    Case(
+        "filter_selectattr_test",
+        "{{ xs | selectattr('n', 'equalto', 'b') | map(attribute='n') | join }}",
+        context={"xs": [{"n": "a"}, {"n": "b"}]},
+    ),
+    Case(
+        "filter_slice_even",
+        "{% for s in xs | slice(2) %}{{ s | join }}|{% endfor %}",
+        context={"xs": [1, 2, 3, 4]},
+    ),
+    Case(
+        "filter_slice_more_groups_than_items",
+        "{% for s in xs | slice(4) %}{{ s | join }}|{% endfor %}",
+        context={"xs": [1, 2]},
+    ),
+    Case(
+        "filter_slice_fill",
+        "{% for s in xs | slice(3, 0) %}{{ s | join('.') }}|{% endfor %}",
+        context={"xs": [1, 2, 3, 4]},
+    ),
     Case("filter_attr", "{{ u | attr('name') }}", context={"u": _Obj()}),
     Case("filter_wordwrap", "{{ s | wordwrap(5) }}", context={"s": "aaa bbb ccc"}),
     Case("filter_filesizeformat", "{{ 1000000 | filesizeformat }}"),
@@ -288,12 +332,7 @@ KNOWN_DIFFERENCES: dict[str, str] = {
     "filter_join_attr": "Kida's join filter has no attribute= argument; map(attribute=...) first.",
 }
 
-SUSPECTED_BUGS: dict[str, str] = {
-    "filter_reverse": "reverse on a string returns a list representation instead of the reversed string.",
-    "filter_selectattr": "selectattr with no test drops truthy items instead of keeping them.",
-    "filter_slice": "slice distributes items column-wise differently from Jinja (13|2| instead of 12|3|).",
-    "filter_tojson": "tojson does not escape <, > and & for safe use inside <script> tags.",
-}
+SUSPECTED_BUGS: dict[str, str] = {}
 
 _MAIN = "__main__.html"
 

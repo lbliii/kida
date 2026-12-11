@@ -127,6 +127,16 @@ def _filter_typeof(value: Any) -> str:
     return type(value).__name__
 
 
+# Characters that can end a script block, open an HTML comment, start an entity,
+# or end a single-quoted attribute. JSON parsers decode the escapes back.
+_JSON_HTML_ESCAPES = {
+    ord("<"): "\\u003c",
+    ord(">"): "\\u003e",
+    ord("&"): "\\u0026",
+    ord("'"): "\\u0027",
+}
+
+
 def _filter_tojson(
     value: Any,
     indent: int | None = None,
@@ -135,15 +145,20 @@ def _filter_tojson(
 ) -> Markup:
     """Convert value to JSON string (marked safe to prevent escaping).
 
+    The default output is safe inside script blocks and single-quoted HTML
+    attributes: <, >, & and ' become \\u003c, \\u003e, \\u0026 and \\u0027, which
+    JSON parsers decode back to the original characters (the same escaping as
+    Jinja's htmlsafe_json_dumps). It still contains double quotes, so use
+    attr=True inside double-quoted attributes.
+
     Args:
         value: Value to serialize as JSON.
-        indent: JSON indentation level (``None`` for compact).
+        indent: JSON indentation level (None for compact).
         attr: If True, HTML-entity-encode the output for safe embedding in
             double-quoted HTML attributes. The browser decodes entities before
             JavaScript reads the attribute value.
     """
     raw = json.dumps(value, indent=indent, default=str)
     # attr mode: entity-encode for double-quoted HTML attributes.
-    # default mode: escape "</" to prevent </script> XSS breakout.
-    raw = html_escape(raw) if attr else raw.replace("</", "\\u003c/")
+    raw = html_escape(raw) if attr else raw.translate(_JSON_HTML_ESCAPES)
     return Markup(raw)

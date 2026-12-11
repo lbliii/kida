@@ -1,0 +1,1 @@
+`selectattr` and `rejectattr` without a test now keep or drop items by the truthiness of the attribute, like Jinja, and read mapping keys as well as object attributes. Before, mapping items were never matched.

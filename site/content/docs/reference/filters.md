@@ -366,7 +366,7 @@ Skip first N items.
 
 ### slice
 
-Slice into groups.
+Split into a number of contiguous groups, like Jinja. Earlier groups take the extra items, so `[1, 2, 3] | slice(2)` gives `[[1, 2], [3]]`. Pass `fill_with` to pad the groups that did not get an extra item.
 
 ```kida
 {% for column in items | slice(3) %}
@@ -612,7 +612,12 @@ Convert a value to a JSON string (marked safe so the autoescaper does not double
 | `indent` | `int \| None` | `None` | JSON indentation level |
 | `attr` | `bool` | `False` | HTML-entity-encode for safe use in double-quoted HTML attributes |
 
-**In `<script>` tags** (default — raw JSON; fine for trusted data and `<script type="application/json">`):
+The default output escapes `<`, `>`, `&` and `'` as `\u003c`, `\u003e`, `\u0026` and `\u0027`
+(the same escaping as Jinja's `htmlsafe_json_dumps`). JSON parsers decode them back, so the
+data is unchanged, and the text cannot close a script block, open an HTML comment, or end a
+single-quoted attribute.
+
+**In `<script>` tags** (default; safe against `</script>` and `<!--<script>` breakouts):
 
 ```kida
 <script type="application/json">{{ data | tojson }}</script>
@@ -620,7 +625,7 @@ Convert a value to a JSON string (marked safe so the autoescaper does not double
 {{ data | tojson(indent=2) }}
 ```
 
-Raw `tojson` output does not escape `</script>` or `<` inside the JSON text. If the serialized data is not trusted, avoid inlining it in an executable `<script>` block; use `type="application/json"` and parse in JS, or fetch JSON separately.
+The output is JSON, not JavaScript: inline it only where JSON is valid JavaScript (an assignment or argument), never inside a JavaScript string you build by hand.
 
 
 **In HTML attributes** (use `attr=true` so quotes do not break the attribute):
@@ -629,7 +634,7 @@ Raw `tojson` output does not escape `</script>` or `<` inside the JSON text. If 
 <div x-data="{{ config | tojson(attr=true) }}">
 ```
 
-You can also use a single-quoted attribute with the default filter: `x-data='{{ config | tojson }}'`.
+You can also use a single-quoted attribute with the default filter: `x-data='{{ config | tojson }}'`. The default output escapes `'`, so it cannot end the attribute.
 
 ### typeof
 

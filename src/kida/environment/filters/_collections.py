@@ -110,8 +110,14 @@ def _filter_join(value: Any, separator: str = "") -> str:
     return separator.join(str(x) for x in value)
 
 
-def _filter_reverse(value: Any) -> list[Any]:
-    """Reverse sequence."""
+def _filter_reverse(value: Any) -> Any:
+    """Reverse a string or a sequence.
+
+    A string comes back as a reversed string, like Jinja. Anything else comes
+    back as a reversed list.
+    """
+    if isinstance(value, str):
+        return value[::-1]
     return list(reversed(value))
 
 
@@ -133,10 +139,24 @@ def _filter_batch(value: Any, linecount: int, fill_with: Any = None) -> list[lis
 
 
 def _filter_slice(value: Any, slices: int, fill_with: Any = None) -> list[list[Any]]:
-    """Slice items into number of groups."""
-    result: list[list[Any]] = [[] for _ in range(slices)]
-    for idx, item in enumerate(value):
-        result[idx % slices].append(item)
+    """Split items into `slices` contiguous groups, like Jinja.
+
+    Earlier groups take the extra items, so `[1, 2, 3] | slice(2)` is
+    `[[1, 2], [3]]`. When `fill_with` is given, the groups that did not get an
+    extra item are padded with it so every group has the same length.
+    """
+    items = list(value)
+    per_slice, with_extra = divmod(len(items), slices)
+    result: list[list[Any]] = []
+    offset = 0
+    for number in range(slices):
+        start = offset + number * per_slice
+        if number < with_extra:
+            offset += 1
+        group = items[start : offset + (number + 1) * per_slice]
+        if fill_with is not None and number >= with_extra:
+            group.append(fill_with)
+        result.append(group)
     return result
 
 
@@ -275,13 +295,23 @@ def _filter_map(
         return []
 
 
+def _item_attr(item: Any, attr: str) -> Any:
+    """Read `attr` from a mapping key or an object attribute; None when missing."""
+    if isinstance(item, dict):
+        return item.get(attr)
+    return getattr(item, attr, None)
+
+
 def _filter_selectattr(value: Any, attr: str, *args: Any) -> list[Any]:
-    """Select items where attribute passes test."""
+    """Select items where the attribute is truthy, or passes the given test.
+
+    Items may be mappings (read by key) or objects (read by attribute).
+    """
     from kida.environment.tests import _apply_test
 
     result = []
     for item in value:
-        val = getattr(item, attr, None)
+        val = _item_attr(item, attr)
         if args:
             test_name = args[0]
             test_args = args[1:] if len(args) > 1 else ()
@@ -293,12 +323,15 @@ def _filter_selectattr(value: Any, attr: str, *args: Any) -> list[Any]:
 
 
 def _filter_rejectattr(value: Any, attr: str, *args: Any) -> list[Any]:
-    """Reject items where attribute passes test."""
+    """Reject items where the attribute is truthy, or passes the given test.
+
+    Items may be mappings (read by key) or objects (read by attribute).
+    """
     from kida.environment.tests import _apply_test
 
     result = []
     for item in value:
-        val = getattr(item, attr, None)
+        val = _item_attr(item, attr)
         if args:
             test_name = args[0]
             test_args = args[1:] if len(args) > 1 else ()
