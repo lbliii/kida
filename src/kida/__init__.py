@@ -84,8 +84,18 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from kida.coverage import CoverageCollector, CoverageResult
+    from kida.render_manifest import (
+        FreezeCache,
+        FreezeCacheStats,
+        ManifestDiff,
+        RenderManifest,
+        SearchEntry,
+        SearchManifestBuilder,
+        default_field_extractor,
+    )
+
 from kida.__about__ import __version__
-from kida.coverage import CoverageCollector, CoverageResult
 from kida.environment import (
     ChoiceLoader,
     CoercionWarning,
@@ -128,15 +138,6 @@ from kida.render_context import (
     get_render_context,
     get_render_context_required,
     render_context,
-)
-from kida.render_manifest import (
-    FreezeCache,
-    FreezeCacheStats,
-    ManifestDiff,
-    RenderManifest,
-    SearchEntry,
-    SearchManifestBuilder,
-    default_field_extractor,
 )
 from kida.sandbox import SandboxedEnvironment, SandboxPolicy, SecurityError
 from kida.template import AsyncLoopContext, LoopContext, Markup, RenderedTemplate, Template
@@ -287,6 +288,23 @@ _LAZY_ANALYSIS = frozenset(
     }
 )
 _LAZY_EXPORTS = frozenset({"strip_colors"})
+# Authoring and tooling exports. Each name resolves to the same object as in its
+# defining module, so identity, star imports and type checking are unchanged.
+_LAZY_SUBMODULES = {
+    "coverage": "kida.coverage",
+    "render_manifest": "kida.render_manifest",
+}
+_LAZY_TOOLING = {
+    "CoverageCollector": "kida.coverage",
+    "CoverageResult": "kida.coverage",
+    "FreezeCache": "kida.render_manifest",
+    "FreezeCacheStats": "kida.render_manifest",
+    "ManifestDiff": "kida.render_manifest",
+    "RenderManifest": "kida.render_manifest",
+    "SearchEntry": "kida.render_manifest",
+    "SearchManifestBuilder": "kida.render_manifest",
+    "default_field_extractor": "kida.render_manifest",
+}
 
 
 # Free-threading declaration (PEP 703) + lazy analysis imports
@@ -323,4 +341,22 @@ def __getattr__(name: str) -> object:
 
         globals()["strip_colors"] = strip_colors
         return strip_colors
+    if name in _LAZY_SUBMODULES:
+        import importlib
+
+        # Keep `kida.coverage` and `kida.render_manifest` reachable as attributes
+        # after `import kida`, as they were when the root imported them eagerly.
+        return importlib.import_module(_LAZY_SUBMODULES[name])
+    if name in _LAZY_TOOLING:
+        import importlib
+
+        value = getattr(importlib.import_module(_LAZY_TOOLING[name]), name)
+        # Populate globals so subsequent access is direct (no __getattr__)
+        globals()[name] = value
+        return value
     raise AttributeError(f"module 'kida' has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    """List every public export, including ones that load on first access."""
+    return sorted({*globals(), *__all__})
