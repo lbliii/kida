@@ -60,7 +60,7 @@ LiveRenderer(
 **Public methods**:
 - `update(**context)` — Re-render with merged context. Thread-safe.
 - `start_auto(**context)` — Start background auto-refresh loop (for spinners)
-- `stop_auto()` — Stop background auto-refresh
+- `stop_auto()` — Stop background auto-refresh; no output is written after it returns
 
 **Guaranteed behavior**:
 - Hides cursor on enter, restores on exit (including Ctrl+C)
@@ -73,6 +73,11 @@ LiveRenderer(
   explicit `update()` calls
 - Context-manager entry/exit and `start_auto()`/`stop_auto()` are lifecycle
   operations owned by one controlling thread
+- **No output after shutdown**: once `stop_auto()` returns, or the context manager
+  exits (normally or by exception, TTY or not), nothing more is written to the
+  stream by auto-refresh. A render already in progress may still finish
+  internally, but its output is discarded. `stop_auto()` waits a bounded time
+  (two seconds) for the worker and does not depend on that wait for the guarantee.
 
 ---
 
