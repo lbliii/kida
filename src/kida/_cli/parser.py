@@ -283,6 +283,36 @@ def _add_diff(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_compile(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "roots",
+        nargs="+",
+        type=Path,
+        help="Template root directories passed to FileSystemLoader",
+    )
+    parser.add_argument(
+        "--out",
+        required=True,
+        type=Path,
+        help="Directory for the precompiled bytecode cache",
+    )
+
+
+def _add_syntax(parser: argparse.ArgumentParser) -> None:
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument(
+        "--json",
+        action="store_true",
+        dest="syntax_json",
+        help="Write the kida.syntax/1 manifest to stdout",
+    )
+    mode.add_argument(
+        "--prompt",
+        action="store_true",
+        help="Write an agent cheat sheet of at most 80 lines",
+    )
+
+
 def _add_fmt(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "paths",
@@ -306,6 +336,11 @@ def _add_fmt(parser: argparse.ArgumentParser) -> None:
 # (command name, one-line help, argument configurator)
 _COMMANDS = (
     ("check", "Parse all templates under a directory (syntax + loader resolution)", _add_check),
+    (
+        "compile",
+        "Compile templates into a bytecode cache (JSON report on stdout)",
+        _add_compile,
+    ),
     ("render", "Render a template to stdout", _add_render),
     ("extract", "Extract translatable messages from templates into a .pot file", _add_extract),
     ("readme", "Generate a README from auto-detected project metadata", _add_readme),
@@ -313,6 +348,7 @@ _COMMANDS = (
     ("manifest", "Render templates and output a capture manifest as JSON", _add_manifest),
     ("diff", "Semantic diff between two render manifests", _add_diff),
     ("fmt", "Auto-format Kida template files", _add_fmt),
+    ("syntax", "Print the Kida syntax manifest for agents", _add_syntax),
 )
 
 
@@ -323,7 +359,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--version",
         "-V",
         action="store_true",
-        help=("Print the Kida version and dialect id, then exit. Add --json for kida.version/1."),
+        help=(
+            "Print the Kida version and dialect id, then exit. "
+            "Add --json for kida.version/1, including dialect_digest."
+        ),
     )
     commands = parser.add_subparsers(dest="command", required=True)
     for name, help_text, configure in _COMMANDS:

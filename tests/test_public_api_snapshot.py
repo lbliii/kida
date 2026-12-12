@@ -210,7 +210,9 @@ EXPECTED_PUBLIC_API = {
         "list_defs": "(self) -> 'list[str]'",
         "def_metadata": "(self) -> 'dict[str, DefMetadata]'",
         "block_metadata": "(self) -> 'dict[str, BlockMetadata]'",
-        "template_metadata": "(self) -> 'TemplateMetadata | None'",
+        "template_metadata": (
+            "(self, *, follow_extends: 'bool' = False) -> 'TemplateMetadata | None'"
+        ),
     },
     "metadata_fields": {
         "BlockMetadata": [
@@ -273,6 +275,7 @@ EXPECTED_PUBLIC_API = {
 EXPECTED_CLI_CONTRACT = {
     "subcommands": [
         "check",
+        "compile",
         "components",
         "diff",
         "extract",
@@ -280,6 +283,7 @@ EXPECTED_CLI_CONTRACT = {
         "manifest",
         "readme",
         "render",
+        "syntax",
     ],
     "flags": {
         "check": [
@@ -293,6 +297,7 @@ EXPECTED_CLI_CONTRACT = {
             "--validate-calls",
             "-h",
         ],
+        "compile": ["--help", "--out", "-h"],
         "components": ["--filter", "--help", "--json", "--root", "-h"],
         "diff": ["--help", "-h"],
         "extract": ["--ext", "--help", "--output", "-h", "-o"],
@@ -323,6 +328,7 @@ EXPECTED_CLI_CONTRACT = {
             "--width",
             "-h",
         ],
+        "syntax": ["--help", "--json", "--prompt", "-h"],
     },
 }
 

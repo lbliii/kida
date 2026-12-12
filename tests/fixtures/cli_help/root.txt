@@ -1,9 +1,11 @@
 Kida template engine CLI
 
 positional arguments:
-  {check,render,extract,readme,components,manifest,diff,fmt}
+  {check,compile,render,extract,readme,components,manifest,diff,fmt,syntax}
     check               Parse all templates under a directory (syntax + loader
                         resolution)
+    compile             Compile templates into a bytecode cache (JSON report
+                        on stdout)
     render              Render a template to stdout
     extract             Extract translatable messages from templates into a
                         .pot file
@@ -12,8 +14,9 @@ positional arguments:
     manifest            Render templates and output a capture manifest as JSON
     diff                Semantic diff between two render manifests
     fmt                 Auto-format Kida template files
+    syntax              Print the Kida syntax manifest for agents
 
 options:
   -h, --help            show this help message and exit
   --version, -V         Print the Kida version and dialect id, then exit. Add
-                        --json for kida.version/1.
+                        --json for kida.version/1, including dialect_digest.

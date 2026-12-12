@@ -256,6 +256,41 @@ template = env.get_template("page.html")
 
 **Raises**: `TemplateNotFoundError`, `TemplateSyntaxError`
 
+#### precompile(names=None, *, cache)
+
+Compile every reachable template into `cache` and return a `PrecompileReport`.
+
+`names` selects the starting templates. When it is omitted, the loader's full list is the start. Static `include`, `extends`, `import`, and `embed` targets are compiled too. `./page.html` and `page.html` are one template. A syntax or missing-template error is a row on the report. The other templates are still written.
+
+`cache` is a writable `BytecodeCache` or a directory path. The directory receives bytecode files and a sorted `kida.precompile/1` manifest with no timestamps.
+
+```python
+from pathlib import Path
+
+from kida import Environment, FileSystemLoader
+from kida.bytecode_cache import BytecodeCache
+
+env = Environment(
+    loader=FileSystemLoader("templates"),
+    auto_reload=False,
+    bytecode_cache=False,
+)
+report = env.precompile(cache=Path("build/kida-cache"))
+
+runtime = Environment(
+    loader=FileSystemLoader("templates"),
+    auto_reload=False,
+    bytecode_cache=BytecodeCache(Path("build/kida-cache"), readonly=True),
+)
+html = runtime.get_template("index.html").render()
+```
+
+Load the same directory with `readonly=True` and `auto_reload=False`. The first render uses the manifest's template name and ABI tag and does not hash the source. A missing entry or an ABI mismatch raises `kida.bytecode_cache.PrecompiledCacheError`. `on_mismatch="recompile"` compiles that template in memory and still does not write. A writable cache ignores `on_mismatch` and keeps hashing source.
+
+The ABI tag includes a `t` on free-threaded Python (`py314t_...`) and no `t` on a regular build (`py314_...`). A cache built on one does not load on the other.
+
+**Raises**: `TemplateRuntimeError` when no loader is configured, `ValueError` when `cache` is readonly, `TypeError` when `cache` is not a cache or a path.
+
 #### from_string(source, name=None)
 
 Compile a template from string (not cached in the template cache).
@@ -497,9 +532,11 @@ for w in template.warnings:
 
 ### Template Introspection (frameworks, build systems)
 
-#### template_metadata()
+#### template_metadata(follow_extends=False)
 
 Return full template analysis (blocks, extends, dependencies). Returns `None` if AST was not preserved.
+
+By default this looks only at the template in hand. `{% extends %}` records the parent name and does not load that file. Pass `follow_extends=True` to load the parent chain and include its blocks.
 
 ```python
 meta = template.template_metadata()
@@ -521,7 +558,7 @@ if nav and nav.cache_scope == "site":
 
 #### depends_on()
 
-Return all context paths this template may access.
+Return context paths this template reads from the outside. Names the template assigns itself are omitted; a name read before it is assigned is still included.
 
 ```python
 deps = template.depends_on()
@@ -748,7 +785,7 @@ Check if a block exists in a loaded Template instance.
 
 ### get_structure(env, template_name) → TemplateStructureManifest | None
 
-Get lightweight structure manifest (block names, extends, dependencies). Cached by Environment.
+Get lightweight structure manifest (block names, including inherited blocks, extends, dependencies). This loads the parent chain. Cached by Environment.
 
 ```python
 struct = get_structure(env, "page.html")

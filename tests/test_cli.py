@@ -40,6 +40,7 @@ def test_version_text_and_json(capsys) -> None:
     from kida._cli.version import free_threaded
     from kida._dialect import DIALECT_ID
     from kida.cli import main
+    from kida.dialect_manifest import dialect_digest
 
     assert main(["--version"]) == 0
     text = capsys.readouterr().out.strip()
@@ -50,14 +51,23 @@ def test_version_text_and_json(capsys) -> None:
 
     assert main(["-V", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    assert list(payload) == ["dialect_id", "free_threaded", "kida", "python", "schema"]
+    assert list(payload) == [
+        "dialect_digest",
+        "dialect_id",
+        "free_threaded",
+        "kida",
+        "python",
+        "schema",
+    ]
     assert payload == {
+        "dialect_digest": dialect_digest(),
         "dialect_id": DIALECT_ID,
         "free_threaded": free_threaded(),
         "kida": __version__,
         "python": sys.version.split()[0],
         "schema": "kida.version/1",
     }
+    assert len(payload["dialect_digest"]) == 64
 
 
 def test_version_rejects_extra_flags(capsys) -> None:
