@@ -582,7 +582,7 @@ One of `--json` or `--prompt` is required.
 
 The sheet tells the agent to run `kida components <root> --json` for paste-ready `import` and `call` strings. It does not copy the component catalog.
 
-`dialect_digest` on `kida --version --json` is the sha256 of the canonical syntax JSON (sorted keys, no extra whitespace). The human-readable `--version` line still names the dialect id (`kida-1`) and does not compute the digest. The JSON Schema is `schemas/syntax/v1/syntax.schema.json`. A later Bangle file format reuses this manifest to tell an agent exactly which Kida syntax is valid.
+`dialect_digest` on `kida --version --json` is the sha256 of the canonical syntax JSON (sorted keys, no extra whitespace). The human-readable `--version` line still names the dialect id (`kida-1`) and does not compute the digest. The JSON Schema is `schemas/syntax/v1/syntax.schema.json`. A later [Plume](https://github.com/lbliii/plume) file format reuses this manifest to tell an agent exactly which Kida syntax is valid.
 
 ## Exit Codes
 
