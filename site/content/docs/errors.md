@@ -246,6 +246,12 @@ Fix: Pass a loader when creating the environment: `Environment(loader=FileSystem
 
 Fix: Only call `get_render_context()` or context-dependent functions during `template.render()`.
 
+### k-run-018
+
+**Size limit exceeded** — Template arithmetic would build a value larger than the Environment allows. Kida checks `**`, `*` (numbers and str/list/tuple repetition), `+` and `~` on sequences, `range()` and the `center`, `indent`, `batch` and `slice` filters *before* building the result, so `{{ 9 ** 9 ** 9 }}` or `{{ "a" * n }}` with a huge `n` fails immediately instead of consuming memory. The error names the limit and the template line.
+
+Fix: Use smaller operands, or raise `Environment(max_int_bits=...)` / `Environment(max_sequence_size=...)` if the size is intentional. Pass `None` to turn a limit off.
+
 ## Template Loading Errors (K-TPL-xxx)
 
 Template loading errors occur when resolving or loading template files.

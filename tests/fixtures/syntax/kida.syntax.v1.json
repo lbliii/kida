@@ -252,6 +252,11 @@
       "name": "NOT_IN_RENDER_CONTEXT"
     },
     {
+      "code": "K-RUN-018",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-018",
+      "name": "SIZE_LIMIT"
+    },
+    {
       "code": "K-SEC-001",
       "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-sec-001",
       "name": "BLOCKED_ATTRIBUTE"
@@ -688,7 +693,7 @@
     },
     {
       "name": "range",
-      "signature": "(...)"
+      "signature": "(*args)"
     },
     {
       "name": "reversed",

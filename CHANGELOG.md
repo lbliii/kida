@@ -7,9 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-12
+
 ### Added
 
 - `kida syntax --json` writes the `kida.syntax/1` manifest generated from the parser, filter, test, global, and error registries. `kida syntax --prompt` writes an agent cheat sheet of at most 80 lines. `kida --version --json` adds `dialect_digest`, the sha256 of that manifest. A later Bangle file format can reuse the manifest to tell agents which Kida syntax is valid. (`#395`)
+- Templates can be compiled ahead of time into a read-only bytecode cache. `Environment.precompile(names=None, *, cache)` walks the loader and static `include`, `extends`, `import`, and `embed` targets, writes the bytecode files and a sorted `kida.precompile/1` manifest, and returns a report that lists each syntax or missing-file error as one row. `kida compile <root>... --out DIR` prints the same report as JSON. At runtime, `BytecodeCache(directory, readonly=True)` with `auto_reload=False` loads by template name and ABI tag without hashing the source or writing. A missing entry or an ABI mismatch raises `PrecompiledCacheError`; `on_mismatch="recompile"` compiles that template in memory and still writes nothing. (`#393`)
+- A Hypothesis harness fuzzes Kida the way a Plume page uses it: sandboxed, autoescaped, strict layouts rendered with typed data, at valid, near-valid, and garbage input levels, with oracles comparing whole renders with `render_block`, source compiles with the bytecode cache, and serial with concurrent renders. Known gaps are recorded as strict expected failures. Tests only.
+
+### Changed
+
+- `import kida` no longer loads `kida.utils.workers` or `kida.extensions`. `Extension`, `WorkerEnvironment`, and the worker-planning helpers load on first access and are the same objects as before. `from kida import X`, `from kida.utils import X`, star imports, and type checking behave as before.
+- The bytecode cache ABI tag ends its Python segment with `t` on a free-threaded build (`py314t_...`) and has no `t` on a regular build (`py314_...`). Writable caches built by 0.14.0 are ignored and rebuilt; nothing needs to be cleared by hand.
+- **Behavior change:** `template_metadata()`, `block_metadata()`, and `depends_on()` on a template that uses `{% extends %}` analyze that template only and no longer load the parent. Before, with no loader configured, `template_metadata()` raised; with a loader, the parent's blocks and dependencies were included. `template_metadata(follow_extends=True)` restores the merged view: the parent chain is loaded and its blocks placed underneath this template's own blocks, and the child's blocks win on a name clash. A missing parent falls back to this template's own metadata, and an extends cycle stops. `get_structure()` and `list_blocks()` still follow the parent chain.
+- **Behavior change:** `depends_on()` and block dependency lists report only names read from the outside context. Names the template assigns itself (`{% let %}`, `{% set %}`, loop targets, `{% with %}` bindings, `{% def %}` parameters, slot bindings, and names imported with `{% from ... import %}`) are omitted. A name read before it is assigned is still reported, and an assignment inside an `{% if %}` or loop does not hide a later read.
+
+### Fixed
+
+- `Template.render_block` and `Template.render_block_stream_async` no longer raise `NameError: name '_ls' is not defined` when the template has a top-level `{% let %}` whose value depends on context or filters, such as `{% let n = xs | length %}`. Every block failed before, including blocks that never used the name. Block setup now evaluates those lets the same way a full render does.
+- In the sandboxed environment, a data field named like a mutating collection method (`add`, `pop`, `append`, `update`, `clear`, `remove`, `discard`, `extend`, `insert`, `sort`, `reverse`) now renders when it is stored data: a mapping key, an instance or slot attribute, or a non-callable class attribute such as a property or namedtuple field. Mapping keys win over attributes, including for mappings that are not dict subclasses (`UserDict`, `ChainMap`, `MappingProxyType`), so `{{ item.items }}` reads the stored value instead of the bound method. Names supplied only through a custom `__getattr__`, real methods, and explicitly blocked names stay blocked. (`#422`)
 
 ## [0.14.0] - 2026-12-11
 
