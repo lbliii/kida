@@ -113,12 +113,14 @@ class ErrorCode(Enum):
     # Component validation errors/warnings (K-CMP-xxx)
     COMPONENT_CALL_SIGNATURE = "K-CMP-001"
     COMPONENT_TYPE_MISMATCH = "K-CMP-002"
+    COMPONENT_DUPLICATE_DEFINITION = "K-CMP-003"
 
     # Extended runtime errors (K-RUN-xxx continued)
     ENV_GARBAGE_COLLECTED = "K-RUN-014"
     NOT_COMPILED = "K-RUN-015"
     NO_LOADER = "K-RUN-016"
     NOT_IN_RENDER_CONTEXT = "K-RUN-017"
+    SIZE_LIMIT = "K-RUN-018"
 
     # Extended parser errors (K-PAR-xxx continued)
     UNSUPPORTED_SYNTAX = "K-PAR-007"
@@ -928,6 +930,33 @@ class RequiredValueError(TemplateRuntimeError):
             suggestion=f"Ensure '{field_name}' is set before this point, or use | default(fallback)",
             **kwargs,
         )
+
+
+class SizeLimitError(TemplateRuntimeError):
+    """Template arithmetic would build an absurdly large value.
+
+    Raised before the value is built, when `**`, `*`, `+`/`~` or `range()`
+    would produce an integer wider than `Environment.max_int_bits` or a
+    string, list or range longer than `Environment.max_sequence_size`. It
+    carries the limit and the name of the setting that controls it.
+
+    Example:
+            >>> {{ 9 ** 9 ** 9 }}
+        SizeLimitError: Exponentiation result would exceed the max_int_bits limit of 1,000,000 bits
+          Location: page.html:3
+
+    Attributes:
+        limit: The limit that was exceeded.
+        setting: The Environment setting that controls the limit.
+    """
+
+    code: ErrorCode | None = ErrorCode.SIZE_LIMIT
+
+    def __init__(self, message: str, *, limit: int, setting: str, **kwargs: Any):
+        self.limit = limit
+        self.setting = setting
+        kwargs.setdefault("code", ErrorCode.SIZE_LIMIT)
+        super().__init__(message, **kwargs)
 
 
 class NoneComparisonError(TemplateRuntimeError):

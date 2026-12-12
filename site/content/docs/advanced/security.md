@@ -191,6 +191,8 @@ Kida enforces limits to prevent resource exhaustion from malicious or pathologic
 | `MAX_FILTER_CHAIN_LEN` | 200 | No | Maximum filters in a `\|` or `\|>` chain. Exceeding raises `TemplateSyntaxError`. |
 | Partial evaluator depth | 100 | No | Maximum nested attribute lookups in compile-time partial evaluation. Prevents stack overflow. |
 
+Arithmetic size limits (`max_int_bits`, `max_sequence_size`) are on by default for every `Environment`, with tighter defaults on `SandboxedEnvironment`. They stop `{{ 9 ** 9 ** 9 }}`, `{{ "a" * 10**12 }}` and `range(10**12)` from consuming memory, and raise `SizeLimitError` (`K-RUN-018`). See [[docs/reference/configuration|Configuration]].
+
 The extends and include limits are configurable via `Environment(max_extends_depth=..., max_include_depth=...)` for deployments with deep template hierarchies. See [[docs/reference/configuration|Configuration]] for details.
 
 ## NUL Byte Stripping
