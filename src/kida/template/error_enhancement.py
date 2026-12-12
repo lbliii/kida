@@ -5,6 +5,7 @@ Pure function: no Template state, no side effects.
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -19,6 +20,49 @@ def _is_macro_iteration_error(error_str: str) -> bool:
         return True
     return "macrowrapper" in error_str and (
         "iterate" in error_lower or "iterable" in error_lower or "reversible" in error_lower
+    )
+
+
+_DEF_CALL_ERROR = re.compile(
+    r"_def_(?P<name>\w+)\(\) (?:"
+    r"missing \d+ required (?:positional|keyword-only) arguments?: (?P<missing>.+)"
+    r"|got an unexpected keyword argument '(?P<unexpected>\w+)'"
+    r"|takes (?P<takes>.+) but (?P<given>.+) (?:was|were) given)"
+)
+
+
+def _component_call_problem(error_str: str) -> tuple[str, str, str] | None:
+    """Describe a failed {% def %} call in template terms.
+
+    Python's own message names the compiled wrapper (_globals_setup.<locals>._def_card()).
+    Returns (component name, plain-language problem, suggestion) or None when the
+    error is not a def-call binding failure.
+    """
+    match = _DEF_CALL_ERROR.search(error_str)
+    if match is None:
+        return None
+    name = match.group("name")
+    if match.group("missing"):
+        props = re.findall(r"'(\w+)'", match.group("missing"))
+        listed = ", ".join(f"'{p}'" for p in props)
+        noun = "prop" if len(props) == 1 else "props"
+        return (
+            name,
+            f"missing required {noun} {listed}",
+            f"Pass {', '.join(p + '=...' for p in props)} at the call site, or give "
+            f"{'it' if len(props) == 1 else 'them'} a default in {{% def {name}(...) %}}.",
+        )
+    if match.group("unexpected"):
+        prop = match.group("unexpected")
+        return (
+            name,
+            f"unknown prop '{prop}'",
+            f"Remove '{prop}' from the call, or add it to the parameters of {{% def {name}(...) %}}.",
+        )
+    return (
+        name,
+        f"too many positional arguments ({match.group('given')} given, it takes {match.group('takes')})",
+        f"Pass extra values by name, or add parameters to {{% def {name}(...) %}}.",
     )
 
 
@@ -86,6 +130,22 @@ def enhance_template_error(
             error_code = ErrorCode.MACRO_ITERATION
         else:
             error_code = ErrorCode.TYPE_ERROR
+
+    # A {% def %} component called with the wrong props: name the component and the prop.
+    if isinstance(error, TypeError):
+        problem = _component_call_problem(error_str)
+        if problem is not None:
+            component, detail, how_to_fix = problem
+            return TemplateRuntimeError(
+                f"Component '{component}' called with invalid props: {detail}",
+                template_name=template_name,
+                lineno=lineno,
+                source_snippet=snippet,
+                template_stack=list(render_ctx.template_stack),
+                component_stack=list(render_ctx.component_stack),
+                suggestion=how_to_fix,
+                code=ErrorCode.COMPONENT_CALL_SIGNATURE,
+            )
 
     # TypeError from arithmetic (e.g. str // int) - YAML/config may pass strings
     suggestion = None

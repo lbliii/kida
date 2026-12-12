@@ -118,11 +118,13 @@ def _emit_template_warnings(template_warnings: list[Any]) -> None:
     from kida.exceptions import (
         ComponentWarning,
         ErrorCode,
+        KidaWarning,
         MigrationWarning,
         PrecedenceWarning,
     )
 
     warning_categories = {
+        ErrorCode.BLOCK_NOT_IN_PARENT: KidaWarning,
         ErrorCode.COMPONENT_CALL_SIGNATURE: ComponentWarning,
         ErrorCode.COMPONENT_DUPLICATE_DEFINITION: ComponentWarning,
         ErrorCode.JINJA2_SET_SCOPING: MigrationWarning,
@@ -155,7 +157,9 @@ def _canonicalize_template_name(name: str) -> str:
     return resolve_template_name(name)
 
 
-def _static_template_dependencies(ast: object, caller: str) -> list[str]:
+def _static_template_dependencies(
+    ast: object, caller: str, *, extends_only: bool = False
+) -> list[str]:
     """Return statically named include, extends, import, and embed targets."""
     from kida.nodes.expressions import Const
     from kida.nodes.structure import Embed, Extends, FromImport, Import, Include
@@ -164,6 +168,8 @@ def _static_template_dependencies(ast: object, caller: str) -> list[str]:
     seen: set[str] = set()
     for node in _iter_nodes(ast):
         if not isinstance(node, (Include, Extends, Import, FromImport, Embed)):
+            continue
+        if extends_only and not isinstance(node, Extends):
             continue
         template = node.template
         if not isinstance(template, Const) or not isinstance(template.value, str):
@@ -805,6 +811,88 @@ class Environment:
             )
         return results
 
+    def _inherited_block_names(self, start: str, child: str | None) -> set[str] | None:
+        """Every block name defined by the parent chain starting at start.
+
+        Returns None when the chain cannot be known: a parent uses a dynamic
+        extends, or its AST was not preserved. Cycles stop at the first repeat.
+        """
+        from kida.nodes import Block, Const, Extends
+
+        names: set[str] = set()
+        seen = {child} if child else set()
+        current: str | None = start
+        while current is not None and current not in seen:
+            seen.add(current)
+            ast = self.get_template(current).optimized_ast
+            if ast is None:
+                return None
+            body = getattr(ast, "body", ())
+            names.update(n.name for n in _iter_nodes(ast) if isinstance(n, Block))
+            extends = next((n for n in body if isinstance(n, Extends)), None)
+            if extends is None:
+                current = None
+            elif isinstance(extends.template, Const) and isinstance(extends.template.value, str):
+                current = extends.template.value
+            else:
+                return None
+        return names
+
+    def _check_orphan_blocks(self, ast: TemplateNode, name: str | None) -> list[Any]:
+        """Warn about {% block %} overrides that the parent template does not have.
+
+        A child that overrides a block its parent never defines renders nothing
+        for that block, with no error. This is the usual cause of an empty page
+        body after a typo or a rename in a layout. Only a literal
+        {% extends "x" %} is checked, and only when the parent loads.
+        """
+        from kida.exceptions import ErrorCode, TemplateWarning
+        from kida.nodes import Block, Const, Extends
+
+        body = getattr(ast, "body", ())
+        extends = next((n for n in body if isinstance(n, Extends)), None)
+        if extends is None or not isinstance(extends.template, Const):
+            return []
+        if not isinstance(extends.template.value, str):
+            return []
+        own = [n for n in body if isinstance(n, Block)]
+        if not own:
+            return []
+        parent_name = extends.template.value
+        if parent_name == name or parent_name in self._collecting_imports:
+            return []
+        if name is not None:
+            self._collecting_imports.add(name)
+        try:
+            try:
+                parent = self.get_template(parent_name)
+                parent_blocks = self._inherited_block_names(parent_name, name)
+            except TemplateError, TemplateNotFoundError:
+                return []
+        finally:
+            if name is not None:
+                self._collecting_imports.discard(name)
+        if parent_blocks is None:
+            return []
+        where = f"'{parent_name}'"
+        if parent.filename:
+            where += f" ({parent.filename})"
+        available = ", ".join(sorted(parent_blocks)) or "none"
+        return [
+            TemplateWarning(
+                code=ErrorCode.BLOCK_NOT_IN_PARENT,
+                message=(
+                    f"Block '{block.name}' overrides nothing: parent {where} has no block with "
+                    f"that name, so its content is never rendered. Parent blocks: {available}."
+                ),
+                template_name=name,
+                lineno=block.lineno,
+                suggestion="Rename the block to match the parent, or add it to the parent template.",
+            )
+            for block in own
+            if block.name not in parent_blocks
+        ]
+
     def _collect_component_call_warnings(
         self,
         ast: TemplateNode,
@@ -1388,6 +1476,7 @@ class Environment:
             )
         validation_warnings = (
             self._check_duplicate_definitions(analysis_ast, name, filename, source)
+            + self._check_orphan_blocks(analysis_ast, name)
             + self._collect_component_call_warnings(analysis_ast, name)
             if analysis_ast is not None
             else []
@@ -1524,9 +1613,11 @@ class Environment:
                 exc.args = (exc._format_message(),)
             raise
 
-        validation_warnings = self._check_duplicate_definitions(
-            ast, name, filename, source
-        ) + self._collect_component_call_warnings(ast, name)
+        validation_warnings = (
+            self._check_duplicate_definitions(ast, name, filename, source)
+            + self._check_orphan_blocks(ast, name)
+            + self._collect_component_call_warnings(ast, name)
+        )
 
         # Preserve AST for introspection if enabled
         optimized_ast = ast if self.preserve_ast else None
@@ -1644,13 +1735,13 @@ class Environment:
         those imports are still the same objects.
         """
         self._template_deps.pop(name, None)
-        if not self.validate_calls:
-            return
         ast = template.optimized_ast
         if ast is None:
             return
         deps: dict[str, Any] = {}
-        for dep_name in _static_template_dependencies(ast, name):
+        for dep_name in _static_template_dependencies(
+            ast, name, extends_only=not self.validate_calls
+        ):
             dep = self._cache.get(dep_name)
             if dep is not None:
                 deps[dep_name] = dep

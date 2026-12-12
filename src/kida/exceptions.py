@@ -129,6 +129,7 @@ class ErrorCode(Enum):
     # Warnings (K-WARN-xxx) — used with TemplateWarning, not exceptions
     FILTER_PRECEDENCE = "K-WARN-001"
     JINJA2_SET_SCOPING = "K-WARN-002"
+    BLOCK_NOT_IN_PARENT = "K-WARN-003"
 
     # Static analysis findings (K-{DOMAIN}-xxx)
     PRIVACY_SENSITIVE_CONTEXT = "K-PRI-001"

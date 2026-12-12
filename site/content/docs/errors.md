@@ -562,6 +562,22 @@ The warning is also available through `kida check`, `diagnose_source()`, and
 `diagnose_directory()` with its template path, line, suggestion, and proven
 confidence. It is advisory and has no automatic edit.
 
+### k-warn-003
+
+**Block overrides nothing** — A child template defines a {% block %} that its
+parent chain does not have, so the block's content is never rendered. Jinja2
+ignores this silently too; in Kida it is the usual cause of a page that renders
+with an empty body after a typo or a rename in the layout.
+
+Only a literal {% extends "x" %} is checked, and only when the parent template
+loads. Blocks defined anywhere up the inheritance chain count. The warning names
+the parent file and lists the blocks it does have, and is recomputed when the
+parent changes.
+
+Fix: Rename the block to match the parent, or add it to the parent. Suppress with
+warnings.filterwarnings("ignore", category=KidaWarning) if a child intentionally
+overrides blocks that only some parents define.
+
 ## See Also
 
 - [[docs/usage/error-handling|Error Handling]] — Exception types, format_compact(), SourceSnippet

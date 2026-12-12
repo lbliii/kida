@@ -23,6 +23,8 @@ LINE_TRACKED_NODE_TYPES: Final = frozenset(
         "CallBlock",
         "Do",
         "WithConditional",
+        "With",
+        "Provide",
         "Include",
         "FromImport",
         "Import",
