@@ -182,7 +182,7 @@ _BASE_TEMPLATE = "<html>{% block content %}{% end %}</html>"
 # failure output.
 _EXPECTED_AST_HASHES: dict[str, str] = {
     "access": "b89095b1a31bb6e0",
-    "binop": "547885996cb9f2b3",
+    "binop": "70087bfee18dba1f",
     "child": "7866afbc6d92b913",
     "const_and_name": "fcbe869b0bc9b79f",
     "containers": "4cc4818f80564e4e",
@@ -192,7 +192,7 @@ _EXPECTED_AST_HASHES: dict[str, str] = {
     "for_loop": "62fb937187a114fd",
     "funccall": "2893731dd74f67e9",
     "listcomp": "a4e0b1ec5febb68d",
-    "nested": "b375919b692f1c7f",
+    "nested": "1c2d50bf06bc53c1",
     "null_coalesce": "7c595473ee6e6efa",
     "operators": "75a2e7207415ce14",
     "optional_access": "9a3669fa54224ac1",

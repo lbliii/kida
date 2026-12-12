@@ -42,6 +42,14 @@ from kida.exceptions import (
 from kida.lexer import Lexer, LexerConfig
 from kida.template import Template
 from kida.utils.lru_cache import LRUCache
+from kida.utils.safe_ops import (
+    DEFAULT_MAX_INT_BITS,
+    DEFAULT_MAX_SEQUENCE_SIZE,
+    fold_limits,
+    guard_size_filters,
+    make_arithmetic_guards,
+    validate_limit,
+)
 from kida.utils.template_keys import normalize_template_name, resolve_template_name
 
 
@@ -346,6 +354,14 @@ class Environment:
     max_extends_depth: int = 50  # Maximum {% extends %} chain depth
     max_include_depth: int = 50  # Maximum {% include %}/{% embed %} depth
 
+    # Arithmetic size guards (DoS protection). `**`, `*`, `+`/`~` and `range()`
+    # raise SizeLimitError before building a value past these limits, whether the
+    # operands are literals or arrive through the render context. None turns a
+    # limit off. Read when a template is compiled: set them when you create the
+    # Environment, or call clear_cache() after changing them.
+    max_int_bits: int | None = DEFAULT_MAX_INT_BITS  # Widest integer a template may build
+    max_sequence_size: int | None = DEFAULT_MAX_SEQUENCE_SIZE  # Longest str/list/range
+
     # Call-site validation (RFC: typed-def-parameters)
     # When True, validate {% call %} and {{ func() }} sites against {% def %}
     # signatures at compile time. Reports warnings for unknown params, missing
@@ -498,6 +514,10 @@ class Environment:
 
     def __post_init__(self) -> None:
         """Initialize derived configuration."""
+        validate_limit("max_int_bits", self.max_int_bits)
+        validate_limit("max_sequence_size", self.max_sequence_size)
+        if self.max_sequence_size is not None:
+            self._install_size_guards(self.max_sequence_size)
         self._lexer_config = LexerConfig(
             block_start=self.block_start,
             block_end=self.block_end,
@@ -573,6 +593,14 @@ class Environment:
             self.globals["_n"] = _identity_ngettext
         self._gettext = self.globals.get("_", _identity_gettext)
         self._ngettext = self.globals.get("_n", _identity_ngettext)
+
+    def _install_size_guards(self, max_size: int) -> None:
+        """Swap the stock `range` global and size-taking filters for guarded versions."""
+        if self.globals.get("range") is range:
+            self.globals["range"] = make_arithmetic_guards(
+                self.max_int_bits, self.max_sequence_size
+            ).range
+        guard_size_filters(self._filters, DEFAULT_FILTERS, max_size)
 
     def _init_extensions(self) -> None:
         """Initialize registered extensions."""
@@ -1385,7 +1413,8 @@ class Environment:
 
         from kida.compiler.partial_eval import eliminate_dead_code
 
-        ast = eliminate_dead_code(ast)
+        with fold_limits(self.max_int_bits, self.max_sequence_size):
+            ast = eliminate_dead_code(ast)
         if not static_context:
             return ast
 
@@ -1399,14 +1428,15 @@ class Environment:
 
         from kida.utils.constants import PURE_FILTERS_ALL
 
-        return partial_evaluate(
-            ast,
-            static_context,
-            escape_func=escape_fn,
-            pure_filters=PURE_FILTERS_ALL | frozenset(self.pure_filters),
-            filter_callables=self._filters,
-            inline_components=self.inline_components,
-        )
+        with fold_limits(self.max_int_bits, self.max_sequence_size):
+            return partial_evaluate(
+                ast,
+                static_context,
+                escape_func=escape_fn,
+                pure_filters=PURE_FILTERS_ALL | frozenset(self.pure_filters),
+                filter_callables=self._filters,
+                inline_components=self.inline_components,
+            )
 
     def _template_from_cached_artifact(
         self,

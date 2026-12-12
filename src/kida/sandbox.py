@@ -37,14 +37,16 @@ Custom policy::
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, cast, final
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping
+    from collections.abc import Callable, Iterable
 
 from kida.environment.core import Environment
 from kida.exceptions import ErrorCode, TemplateError
+from kida.utils.safe_ops import SANDBOX_MAX_INT_BITS, SANDBOX_MAX_SEQUENCE_SIZE, range_length
 
 # Types that are never safe to expose in templates
 _FUNCTION_TYPE = type(lambda: 0)
@@ -274,6 +276,70 @@ def _is_attr_blocked(name: str, policy: SandboxPolicy) -> bool:
     return False
 
 
+def _is_stored_data_attribute(obj: object, name: str) -> bool:
+    """Return True when ``name`` is plain data held by ``obj`` itself.
+
+    Used by the sandbox so a data field named like a mutating method
+    (``add``, ``pop``, ``append``...) can be read. The name counts as data when:
+
+    - ``obj`` is a Mapping and holds ``name`` as a key, or
+    - ``name`` is set in the instance ``__dict__`` or in a slot, or
+    - the class defines ``name`` as a non-callable, non-classmethod attribute
+      (a plain class attribute, a property, or a namedtuple field).
+
+    Names supplied only by ``__getattr__``, and real methods, are not data.
+    """
+    if isinstance(obj, Mapping):
+        try:
+            if name in obj:
+                return True
+        except Exception:  # a hostile __contains__ does not make it data
+            return False
+    try:
+        instance_dict = object.__getattribute__(obj, "__dict__")
+    except AttributeError:
+        instance_dict = None
+    if isinstance(instance_dict, dict) and name in instance_dict:
+        return True
+    for cls in type(obj).__mro__:
+        slots = vars(cls).get("__slots__", ())
+        if isinstance(slots, str):
+            slots = (slots,)
+        if name in slots:
+            try:
+                object.__getattribute__(obj, name)
+            except AttributeError:
+                return False
+            return True
+    for cls in type(obj).__mro__:
+        if name in vars(cls):
+            raw = vars(cls)[name]
+            if isinstance(raw, classmethod):
+                return False
+            return not callable(raw)
+    return False
+
+
+def _blocked_unless_data(obj: object, name: str, policy: SandboxPolicy) -> bool:
+    """Sandbox name check that lets a mutating-method name through for data.
+
+    Explicit blocks (``blocked_attributes``, dunders) and allowlist misses still
+    win. Only the default mutating-method block is relaxed, and only when the
+    name resolves to stored data rather than to a method.
+    """
+    if not _is_attr_blocked(name, policy):
+        return False
+    if name not in _MUTATING_COLLECTION_METHODS or policy.allow_mutating_methods:
+        return True
+    if name in _BLOCKED_ATTRS or name in policy.blocked_attributes:
+        return True
+    if policy.allowed_attributes is not None and (
+        name not in policy.allowed_attributes and name not in _SAFE_COLLECTION_METHODS
+    ):
+        return True
+    return not _is_stored_data_attribute(obj, name)
+
+
 def _is_type_blocked(obj: object, policy: SandboxPolicy) -> bool:
     """Check if an object's type is blocked."""
     obj_type = type(obj)
@@ -286,8 +352,15 @@ def _make_sandboxed_getattr(policy: SandboxPolicy):
 
     def sandboxed_getattr(obj: object, name: str) -> object:
         if obj is None:
+            if _is_attr_blocked(name, policy):
+                raise SecurityError(
+                    f"Access to attribute {name!r} is blocked by sandbox policy",
+                    code=ErrorCode.BLOCKED_ATTRIBUTE,
+                    suggestion=f"Remove the attribute access, or add {name!r} to "
+                    "SandboxPolicy(allowed_attributes=...) if you trust this template.",
+                )
             return UNDEFINED
-        if _is_attr_blocked(name, policy):
+        if _blocked_unless_data(obj, name, policy):
             raise SecurityError(
                 f"Access to attribute {name!r} is blocked by sandbox policy",
                 code=ErrorCode.BLOCKED_ATTRIBUTE,
@@ -322,6 +395,18 @@ def _make_sandboxed_getattr(policy: SandboxPolicy):
                     return "" if val is None else val
                 except AttributeError:
                     return UNDEFINED
+        if isinstance(obj, Mapping):
+            # Same key-first order as dicts.
+            try:
+                val = cast("Mapping[str, Any]", obj)[name]
+            except KeyError:
+                pass
+            else:
+                return "" if val is None else val
+            val = getattr(obj, name, MISSING)
+            if val is not MISSING:
+                return "" if val is None else val
+            return UNDEFINED
         val = getattr(obj, name, MISSING)
         if val is not MISSING:
             return "" if val is None else val
@@ -339,7 +424,12 @@ def _make_sandboxed_getattr_none(policy: SandboxPolicy):
     from kida.template.helpers import MISSING
 
     def sandboxed_getattr_none(obj: object, name: str) -> object:
-        if _is_attr_blocked(name, policy):
+        blocked = (
+            _is_attr_blocked(name, policy)
+            if obj is None
+            else _blocked_unless_data(obj, name, policy)
+        )
+        if blocked:
             raise SecurityError(
                 f"Access to attribute {name!r} is blocked by sandbox policy",
                 code=ErrorCode.BLOCKED_ATTRIBUTE,
@@ -371,6 +461,16 @@ def _make_sandboxed_getattr_none(policy: SandboxPolicy):
                     return getattr(obj, name)
                 except AttributeError:
                     return None
+        if isinstance(obj, Mapping):
+            # Same key-first order as dicts.
+            try:
+                return cast("Mapping[str, Any]", obj)[name]
+            except KeyError:
+                pass
+            try:
+                return getattr(obj, name)
+            except AttributeError:
+                return None
         val = getattr(obj, name, MISSING)
         if val is not MISSING:
             return val
@@ -388,9 +488,10 @@ def _make_sandboxed_range(policy: SandboxPolicy):
 
     def sandboxed_range(*args: int) -> range:
         r = range(*args)
-        if len(r) > max_range:
+        size = range_length(r)
+        if size > max_range:
             raise SecurityError(
-                f"range() size {len(r)} exceeds sandbox limit of {max_range}",
+                f"range() size {size} exceeds sandbox limit of {max_range}",
                 code=ErrorCode.RANGE_LIMIT,
                 suggestion=f"Reduce the range size, or increase "
                 f"SandboxPolicy(max_range={max_range * 10}) if this is intentional.",
@@ -431,6 +532,9 @@ class SandboxedEnvironment(Environment):
     """
 
     sandbox_policy: SandboxPolicy | None = None
+    # Tighter arithmetic size limits than a plain Environment (see Environment).
+    max_int_bits: int | None = SANDBOX_MAX_INT_BITS
+    max_sequence_size: int | None = SANDBOX_MAX_SEQUENCE_SIZE
     _sandbox_marker: object = field(init=False, repr=False)
 
     def __post_init__(self) -> None:

@@ -113,9 +113,9 @@ def safe_getattr(obj: object, name: str) -> object:
     """Get attribute with dict fallback and None-safe handling.
 
     Resolution order:
-    - Dicts: subscript first (user data), getattr fallback (methods).
-      This prevents dict method names like ``items``, ``keys``,
-      ``values``, ``get`` from shadowing user data keys.
+    - Dicts and other Mappings: subscript first (user data), getattr
+      fallback (methods). This prevents dict method names like
+      ``items``, ``keys``, ``values``, ``get`` from shadowing user data keys.
     - Objects: getattr first, subscript fallback.
 
     None Handling (like Hugo/Go templates):
@@ -154,6 +154,20 @@ def safe_getattr(obj: object, name: str) -> object:
                 return "" if val is None else val
             except AttributeError:
                 return UNDEFINED
+    if isinstance(obj, Mapping):
+        # Non-dict mappings (UserDict, ChainMap, MappingProxyType, ...) follow
+        # the same key-first order as dicts, so keys named `items`, `keys`,
+        # `values` or `get` return the data, not the method.
+        try:
+            val = obj[name]  # ty: ignore[invalid-argument-type]
+        except KeyError:
+            pass
+        else:
+            return "" if val is None else val
+        val = getattr(obj, name, _MISS)
+        if val is not _MISS:
+            return "" if val is None else val
+        return UNDEFINED
     val = getattr(obj, name, _MISS)
     if val is not _MISS:
         return "" if val is None else val
@@ -294,6 +308,18 @@ def strict_getattr(obj: object, name: str) -> object:
                 return "" if val is None else val
             except AttributeError:
                 _raise_undefined_attr(obj, name)
+    if isinstance(obj, Mapping):
+        # Same key-first order as dicts (see safe_getattr).
+        try:
+            val = obj[name]  # ty: ignore[invalid-argument-type]
+        except KeyError:
+            pass
+        else:
+            return "" if val is None else val
+        val = getattr(obj, name, _MISS)
+        if val is not _MISS:
+            return "" if val is None else val
+        _raise_undefined_attr(obj, name)
     val = getattr(obj, name, _MISS)
     if val is not _MISS:
         return "" if val is None else val
