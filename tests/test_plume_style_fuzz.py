@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from hypothesis import HealthCheck, assume, given, settings
+from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from kida import (
@@ -47,18 +47,16 @@ from kida import (
 from kida.bytecode_cache import BytecodeCache
 from kida.dialect_manifest import syntax_document
 from kida.lexer import LexerError
+from tests.fuzz_budget import fuzz_settings
 
 # The documented failure surface. Anything else escaping compile or render is a bug.
 # LexerError is not yet a TemplateError; docs/audit/diagnostics-inventory.md tracks that
 # gap, and test_lexer_errors_are_template_errors flips when it closes.
 DOCUMENTED_ERRORS: tuple[type[BaseException], ...] = (TemplateError, LexerError)
 
-_FUZZ = settings(
-    max_examples=150,
-    deadline=None,
-    derandomize=True,
-    suppress_health_check=[HealthCheck.too_slow, HealthCheck.filter_too_much],
-)
+_FUZZ = fuzz_settings(150)
+_HEAVY_40 = fuzz_settings(40, weight=5)  # one cache directory per example
+_HEAVY_30 = fuzz_settings(30, weight=5)  # 32 threads per example
 
 
 def plume_env(**kwargs: object) -> SandboxedEnvironment:
@@ -220,7 +218,7 @@ class TestValidPages:
         template = compile_quiet(plume_env(), source)
         assert template.render_block(block, **ctx) in template.render(**ctx)
 
-    @settings(_FUZZ, max_examples=40)
+    @_HEAVY_40
     @given(page=typed_page())
     def test_bytecode_cache_renders_the_same_page(
         self, page: Page, tmp_path_factory: pytest.TempPathFactory
@@ -239,7 +237,7 @@ class TestValidPages:
         assert any(Path(cache_dir).iterdir())
         assert outputs[0] == outputs[1]
 
-    @settings(_FUZZ, max_examples=30)
+    @_HEAVY_30
     @given(page=typed_page())
     def test_concurrent_renders_match_the_serial_render(self, page: Page) -> None:
         """threads.parity"""
