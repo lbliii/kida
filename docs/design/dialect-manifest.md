@@ -9,7 +9,7 @@ lives at `tests/fixtures/syntax/kida.syntax.v1.json`.
 
 The syntax document is the API. It is generated from the parser and runtime
 registries, so a new tag or filter cannot render without an entry. A later
-Bangle file format reuses this manifest to tell an agent exactly which Kida
+[Plume](https://github.com/lbliii/plume) file format reuses this manifest to tell an agent exactly which Kida
 syntax is valid.
 
 Companion: [chirp#1111](https://github.com/lbliii/chirp/issues/1111), which
