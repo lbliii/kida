@@ -210,7 +210,9 @@ EXPECTED_PUBLIC_API = {
         "list_defs": "(self) -> 'list[str]'",
         "def_metadata": "(self) -> 'dict[str, DefMetadata]'",
         "block_metadata": "(self) -> 'dict[str, BlockMetadata]'",
-        "template_metadata": "(self) -> 'TemplateMetadata | None'",
+        "template_metadata": (
+            "(self, *, follow_extends: 'bool' = False) -> 'TemplateMetadata | None'"
+        ),
     },
     "metadata_fields": {
         "BlockMetadata": [

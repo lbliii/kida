@@ -625,7 +625,7 @@ See [Framework Integration](/docs/usage/framework-integration/) for the full ada
 | `audit_escaping()` | `(template_or_ast, include_output_sites=True) -> list[EscapeAuditFinding]` | Static escape and trusted-markup findings |
 | `lint_privacy()` | `(template_or_ast) -> list[PrivacyFinding]` | Sensitive path, secret literal, and broad-output findings |
 | `block_metadata()` | `() -> dict[str, BlockMetadata]` | Per-block analysis results |
-| `template_metadata()` | `() -> TemplateMetadata \| None` | Full template analysis |
+| `template_metadata(follow_extends=False)` | `(*, follow_extends: bool = False) -> TemplateMetadata \| None` | This template's analysis. The parent is loaded only when `follow_extends` is true |
 | `is_cacheable()` | `(block_name: str \| None) -> bool` | Cache safety check |
 | `list_blocks()` | `() -> list[str]` | Block names in template |
 
