@@ -497,9 +497,11 @@ for w in template.warnings:
 
 ### Template Introspection (frameworks, build systems)
 
-#### template_metadata()
+#### template_metadata(follow_extends=False)
 
 Return full template analysis (blocks, extends, dependencies). Returns `None` if AST was not preserved.
+
+By default this looks only at the template in hand. `{% extends %}` records the parent name and does not load that file. Pass `follow_extends=True` to load the parent chain and include its blocks.
 
 ```python
 meta = template.template_metadata()
@@ -748,7 +750,7 @@ Check if a block exists in a loaded Template instance.
 
 ### get_structure(env, template_name) → TemplateStructureManifest | None
 
-Get lightweight structure manifest (block names, extends, dependencies). Cached by Environment.
+Get lightweight structure manifest (block names, including inherited blocks, extends, dependencies). This loads the parent chain. Cached by Environment.
 
 ```python
 struct = get_structure(env, "page.html")

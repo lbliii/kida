@@ -194,7 +194,7 @@ class TemplateIntrospectionMixin:
         """
         return list(self.def_metadata().keys())
 
-    def template_metadata(self) -> TemplateMetadata | None:
+    def template_metadata(self, *, follow_extends: bool = False) -> TemplateMetadata | None:
         """Get full template metadata including inheritance info.
 
         Returns TemplateMetadata with:
@@ -202,6 +202,11 @@ class TemplateIntrospectionMixin:
         - extends: Parent template name (if any)
         - blocks: Mapping of block name -> BlockMetadata
         - top_level_depends_on: Context paths used outside blocks
+
+        The parent named by ``{% extends %}`` is recorded and not loaded.
+        Pass ``follow_extends=True`` to load that parent chain and place
+        its blocks underneath this template's own blocks. Child blocks win
+        when both define the same name.
 
         Returns None if AST was not preserved (preserve_ast=False or
         loaded from bytecode cache without source).
@@ -218,7 +223,10 @@ class TemplateIntrospectionMixin:
         if self._metadata_cache is None:
             self._analyze()
 
-        return self._metadata_cache
+        meta = self._metadata_cache
+        if meta is None or not follow_extends:
+            return meta
+        return self._metadata_following_extends(meta, seen=set())
 
     def depends_on(self) -> frozenset[str]:
         """Get context paths this template reads from the outside.
@@ -399,49 +407,18 @@ class TemplateIntrospectionMixin:
                 self._metadata_cache = cached
                 return
 
-        # Create template resolver for included template analysis
-        def resolve_template(name: str) -> Template | None:
-            """Resolve and analyze included templates."""
-            from kida.exceptions import (
-                TemplateNotFoundError,
-                TemplateSyntaxError,
-            )
-
-            if env_for_cache is None:
-                return None
-            try:
-                included = env_for_cache.get_template(name, caller=self._name)
-                # Trigger analysis of included template (will cache it)
-                if (
-                    hasattr(included, "_optimized_ast")
-                    and included._optimized_ast is not None
-                    and included._metadata_cache is None
-                ):
-                    included._analyze()
-                return included
-            except TemplateNotFoundError, TemplateSyntaxError, RuntimeError:
-                return None
-
-        analyzer = BlockAnalyzer(template_resolver=resolve_template)
+        # Included templates are loaded so purity can see them. The
+        # {% extends %} parent is not: that load is follow_extends=True.
+        analyzer = BlockAnalyzer(template_resolver=self._resolve_analysis_template)
         if self._optimized_ast is None:
             return
         result = analyzer.analyze(self._optimized_ast)
 
-        # Merge inherited blocks from parent when template extends another
-        blocks = dict(result.blocks)
-        if result.extends and env_for_cache is not None:
-            parent = resolve_template(result.extends)
-            if parent is not None:
-                parent_meta = parent.template_metadata()
-                if parent_meta is not None and parent_meta.blocks:
-                    # Parent blocks first, child overlay (child overrides parent)
-                    blocks = {**parent_meta.blocks, **blocks}
-
-        # Set template name from self
+        # Set template name from self. Blocks are only those defined here.
         self._metadata_cache = TemplateMetadata(
             name=self._name,
             extends=result.extends,
-            blocks=blocks,
+            blocks=dict(result.blocks),
             top_level_depends_on=result.top_level_depends_on,
         )
 
@@ -452,6 +429,55 @@ class TemplateIntrospectionMixin:
             and self._name is not None
         ):
             env_for_cache._analysis_cache[self._name] = self._metadata_cache
+
+    def _resolve_analysis_template(self, name: str) -> Template | None:
+        """Load a related template for analysis, or None if it cannot be loaded."""
+        from kida.exceptions import (
+            TemplateNotFoundError,
+            TemplateRuntimeError,
+            TemplateSyntaxError,
+        )
+
+        env = self._env_ref()
+        if env is None:
+            return None
+        try:
+            included = env.get_template(name, caller=self._name)
+        except TemplateNotFoundError, TemplateSyntaxError, TemplateRuntimeError, RuntimeError:
+            return None
+        if (
+            hasattr(included, "_optimized_ast")
+            and included._optimized_ast is not None
+            and included._metadata_cache is None
+        ):
+            included._analyze()
+        return included
+
+    def _metadata_following_extends(
+        self,
+        meta: TemplateMetadata,
+        seen: set[str],
+    ) -> TemplateMetadata:
+        """Overlay parent blocks onto ``meta`` without caching the overlay."""
+        identity = self._name if self._name is not None else f"id:{id(self)}"
+        if identity in seen or not meta.extends:
+            return meta
+        seen.add(identity)
+        parent = self._resolve_analysis_template(meta.extends)
+        if parent is None:
+            return meta
+        parent_own = parent._metadata_cache
+        if parent_own is None:
+            return meta
+        parent_meta = parent._metadata_following_extends(parent_own, seen)
+        if not parent_meta.blocks:
+            return meta
+        return type(meta)(
+            name=meta.name,
+            extends=meta.extends,
+            blocks={**parent_meta.blocks, **meta.blocks},
+            top_level_depends_on=meta.top_level_depends_on,
+        )
 
     def _analyze_defs(self) -> None:
         """Walk the AST to extract DefMetadata for all {% def %} nodes."""

@@ -272,7 +272,7 @@ class TestComponentMetadataContract:
         assert meta is not None
         assert meta.name == "page.html"
         assert meta.extends == "base.html"
-        assert sorted(meta.blocks) == ["shell", "sidebar"]
+        assert sorted(meta.blocks) == ["shell"]
         assert meta.top_level_depends_on == frozenset()
 
         shell = meta.blocks["shell"]
@@ -283,7 +283,10 @@ class TestComponentMetadataContract:
         assert shell.inferred_role == "unknown"
         assert shell.depends_on == frozenset({"page.title", "card"})
 
-        sidebar = meta.blocks["sidebar"]
+        followed = template.template_metadata(follow_extends=True)
+        assert followed is not None
+        assert sorted(followed.blocks) == ["shell", "sidebar"]
+        sidebar = followed.blocks["sidebar"]
         assert sidebar.name == "sidebar"
         assert sidebar.is_region is True
         assert sidebar.region_params == ("current",)
