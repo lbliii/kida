@@ -39,6 +39,7 @@ tracked = [
     "kida._cli.bootstrap",
     "kida._cli.parser",
     "kida._cli.check",
+    "kida._cli.compile",
     "kida._cli.render",
     "kida._cli.extract",
     "kida._cli.readme",
@@ -71,6 +72,7 @@ from kida.cli import main
 status = main(["fmt", "/path/that/does/not/exist"])
 tracked = [
     "kida._cli.check",
+    "kida._cli.compile",
     "kida._cli.render",
     "kida._cli.extract",
     "kida._cli.readme",
@@ -458,7 +460,17 @@ def test_readme_command_failure_boundaries(
 
 
 _CLI_HELP = Path(__file__).resolve().parent / "fixtures" / "cli_help"
-_COMMANDS = ("check", "render", "extract", "readme", "components", "manifest", "diff", "fmt")
+_COMMANDS = (
+    "check",
+    "compile",
+    "render",
+    "extract",
+    "readme",
+    "components",
+    "manifest",
+    "diff",
+    "fmt",
+)
 
 
 def _stable_cli_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -496,7 +508,7 @@ def _assert_help(text: str, command: str) -> None:
     assert body == _help_text(command)
     assert usage.startswith("usage: kida")
     if command == "root":
-        assert "{check,render,extract,readme,components,manifest,diff,fmt}" in usage
+        assert "{check,compile,render,extract,readme,components,manifest,diff,fmt}" in usage
     for line in body.splitlines():
         if not line.startswith("  ") or line.startswith("   "):
             continue
@@ -658,6 +670,7 @@ def test_invalid_choices_exit_two(
     ("argv", "command"),
     [
         (["check", "--root", "app=templates"], "check"),
+        (["compile", "templates", "--out", "cache"], "compile"),
         (["render", "page.html"], "render"),
         (["extract", "templates"], "extract"),
         (["readme"], "readme"),

@@ -187,6 +187,15 @@ application-owned directory, not a shared or user-writable location: cache files
 contain marshalled code and serialized compiler data, and the sandbox does not
 treat bytecode cache contents as untrusted input.
 
+`BytecodeCache(directory, readonly=True)` never creates or modifies files. Pair
+it with `auto_reload=False` and a manifest from `Environment.precompile` (or
+`kida compile`) to load by template name and ABI tag without hashing source.
+A missing manifest entry or an ABI mismatch raises `PrecompiledCacheError`.
+`on_mismatch="recompile"` compiles from source in memory instead. Writable
+caches ignore `on_mismatch`. The ABI tag ends its Python segment with `t` on a
+free-threaded build. See the [API reference](api.md) and
+[CLI reference](cli.md).
+
 ### static_context
 
 Static values for partial evaluation at compile time. Expressions that depend only on these values are evaluated during compilation and replaced with constants in the bytecode — enabling near-`str.format()` speed for static regions (e.g. `site.title`, `config.base_url`).

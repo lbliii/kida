@@ -41,6 +41,8 @@ import pickle
 import re
 import struct
 import sys
+import sysconfig
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -48,6 +50,7 @@ from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, cast
 
 from kida.__about__ import __version__ as _kida_version
+from kida.exceptions import TemplateError
 from kida.utils.template_keys import normalize_template_name
 
 logger = logging.getLogger("kida.bytecode_cache")
@@ -74,8 +77,13 @@ _FRAMED_MAGIC_V3 = b"\x01KDA"
 #         + warnings_len + JSON(warnings) + pickle(ast)?
 _FRAMED_MAGIC_V4 = b"\x02KDA"
 
-# Python version tag for cache invalidation across Python upgrades
-_PY_VERSION_TAG = f"py{sys.version_info.major}{sys.version_info.minor}"
+# Python version tag for cache invalidation across Python upgrades.
+# The trailing ``t`` marks a free-threaded build. Code objects from a 3.14
+# build and a 3.14t build are not interchangeable for this cache, even when a
+# trial shows ``marshal.dumps`` matches: a wrong hit is worse than a recompile,
+# and the marker gives a future compiler change a place to differ.
+_FREE_THREADED_MARKER = "t" if sysconfig.get_config_var("Py_GIL_DISABLED") else ""
+_PY_VERSION_TAG = f"py{sys.version_info.major}{sys.version_info.minor}{_FREE_THREADED_MARKER}"
 
 # Cache ABI tag for Kida compiler/AST changes. Bytecode cache entries contain
 # compiled Python code and, optionally, pickled Kida AST nodes; both are tied to
@@ -85,6 +93,11 @@ _PY_VERSION_TAG = f"py{sys.version_info.major}{sys.version_info.minor}"
 # ships without Kida's ``.dist-info`` directory.
 _KIDA_VERSION_TAG = re.sub(r"[^A-Za-z0-9]+", "_", _kida_version).strip("_")
 _CACHE_ABI_TAG = f"{_PY_VERSION_TAG}_kida{_KIDA_VERSION_TAG}_ast2_warn1"
+
+# Manifest written by Environment.precompile. Sorted template rows, no timestamps.
+PRECOMPILE_SCHEMA = "kida.precompile/1"
+_MANIFEST_FILENAME = "manifest.json"
+_MISMATCH_CHOICES = frozenset({"error", "recompile"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +111,69 @@ class _CachedArtifact:
 
 
 _INCOMPATIBLE_AST = object()
+
+
+class PrecompiledCacheError(TemplateError):
+    """A readonly precompiled cache cannot serve the requested template.
+
+    Raised when a manifest entry is missing or the manifest ABI does not match
+    this interpreter. ``on_mismatch='error'`` (the default) fails closed so a
+    stale desktop bundle cannot silently render a different page.
+    ``on_mismatch='recompile'`` compiles from source in memory and still does
+    not write. Writable caches ignore the manifest and never raise this error.
+    """
+
+
+@dataclass(frozen=True, slots=True)
+class PrecompileEntry:
+    """One template row from :meth:`kida.Environment.precompile`."""
+
+    name: str
+    source_hash: str | None = None
+    error: str | None = None
+
+    def to_dict(self) -> dict[str, str]:
+        """Return the JSON object for this row."""
+        if self.error is not None:
+            return {"name": self.name, "error": self.error}
+        if self.source_hash is None:
+            return {"name": self.name, "error": "compiled template is missing a source hash"}
+        return {"name": self.name, "source_hash": self.source_hash}
+
+
+@dataclass(frozen=True, slots=True)
+class PrecompileReport:
+    """Result of compiling a template set into a bytecode cache.
+
+    Successful rows carry a source hash. A syntax or load error is a row with
+    ``error`` set; it does not discard the other templates. The same mapping
+    is the ``kida compile`` JSON document.
+    """
+
+    abi: str
+    templates: tuple[PrecompileEntry, ...]
+    schema: str = PRECOMPILE_SCHEMA
+
+    @property
+    def ok(self) -> bool:
+        """True when every row compiled."""
+        return all(entry.error is None for entry in self.templates)
+
+    def to_dict(self) -> dict[str, object]:
+        """Return the stable JSON document for this report."""
+        return {
+            "schema": self.schema,
+            "abi": self.abi,
+            "templates": [entry.to_dict() for entry in self.templates],
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class _ManifestIndex:
+    """Parsed ``manifest.json``: ABI tag and name → source hash."""
+
+    abi: str
+    by_name: dict[str, str]
 
 
 class BytecodeCache:
@@ -131,17 +207,42 @@ class BytecodeCache:
         self,
         directory: Path,
         pattern: str = "__kida_{version}_{name}_{hash}.pyc",
+        *,
+        readonly: bool = False,
+        on_mismatch: str = "error",
     ):
         """Initialize bytecode cache.
 
         Args:
             directory: Cache directory (created if missing). When it cannot
                 be created (read-only or sealed location), lookups miss and
-                writes are skipped instead of raising.
+                writes are skipped instead of raising. ``readonly=True`` never
+                creates the directory and never writes.
             pattern: Filename pattern with {version}, {name}, {hash} placeholders
+            readonly: Load compiled templates and refuse every write. With
+                ``auto_reload=False`` and a ``kida.precompile/1`` manifest,
+                Environment loads by template name and ABI tag and does not
+                hash the source.
+            on_mismatch: ``error`` (default) or ``recompile``. Used only when
+                ``readonly=True``. A missing manifest entry or an ABI mismatch
+                raises :class:`PrecompiledCacheError`, or compiles from source
+                in memory when set to ``recompile``. Writable caches ignore it.
+
+        Raises:
+            ValueError: If ``on_mismatch`` is not ``error`` or ``recompile``.
         """
+        if on_mismatch not in _MISMATCH_CHOICES:
+            raise ValueError("on_mismatch must be 'error' or 'recompile'")
         self._dir = directory
         self._pattern = pattern
+        self.readonly = readonly
+        self.on_mismatch = on_mismatch
+        self.abi = _CACHE_ABI_TAG
+        self._manifest_lock = threading.Lock()
+        self._manifest_loaded = False
+        self._manifest: _ManifestIndex | None = None
+        if readonly:
+            return
         try:
             self._dir.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
@@ -168,6 +269,140 @@ class BytecodeCache:
             hash=hash_key,
         )
         return self._dir / filename
+
+    @property
+    def has_manifest(self) -> bool:
+        """True when a readable ``kida.precompile/1`` manifest is present.
+
+        Writable caches do not consult a manifest. A corrupt manifest raises
+        :class:`PrecompiledCacheError` instead of being treated as absent.
+        """
+        if not self.readonly:
+            return False
+        return self._manifest_index() is not None
+
+    def load_precompiled(
+        self,
+        name: str,
+        *,
+        context_hash: str | None = None,
+    ) -> _CachedArtifact:
+        """Load one manifest entry by template name and the current ABI tag.
+
+        Does not hash source. The source hash stored at compile time selects
+        the artifact file.
+
+        Raises:
+            PrecompiledCacheError: ABI mismatch, missing name, or an unreadable
+                artifact. Callers that pass ``on_mismatch='recompile'`` catch
+                this and compile from source without writing.
+        """
+        manifest = self._manifest_index()
+        if manifest is None:
+            raise PrecompiledCacheError("Readonly bytecode cache has no precompiled manifest")
+        normalized = normalize_template_name(name)
+        if manifest.abi != _CACHE_ABI_TAG:
+            raise PrecompiledCacheError(
+                f"Precompiled cache ABI mismatch for {normalized!r}: "
+                f"cache has {manifest.abi!r}, this interpreter expects {_CACHE_ABI_TAG!r}"
+            )
+        source_hash = manifest.by_name.get(normalized)
+        if source_hash is None:
+            raise PrecompiledCacheError(
+                f"Template {normalized!r} is not in the precompiled cache manifest"
+            )
+        artifact = self._get_artifact(normalized, source_hash, context_hash=context_hash)
+        if artifact is None or artifact.compiler_warnings is None:
+            raise PrecompiledCacheError(
+                f"Precompiled cache entry for {normalized!r} is missing or unreadable"
+            )
+        return artifact
+
+    def write_manifest(self, entries: list[tuple[str, str]]) -> None:
+        """Atomically write a sorted ``kida.precompile/1`` manifest.
+
+        Args:
+            entries: ``(template name, source hash)`` pairs. Names are sorted.
+                Duplicate names keep the last hash. No timestamps are stored.
+
+        Raises:
+            PrecompiledCacheError: If this cache is readonly.
+            OSError: If the manifest cannot be written.
+        """
+        if self.readonly:
+            raise PrecompiledCacheError("A readonly bytecode cache cannot write a manifest")
+        by_name: dict[str, str] = {}
+        for name, source_hash in entries:
+            by_name[normalize_template_name(name)] = source_hash
+        payload = {
+            "schema": PRECOMPILE_SCHEMA,
+            "abi": _CACHE_ABI_TAG,
+            "templates": [{"name": name, "source_hash": by_name[name]} for name in sorted(by_name)],
+        }
+        data = (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+        path = self._dir / _MANIFEST_FILENAME
+        tmp_path: Path | None = None
+        try:
+            with NamedTemporaryFile(
+                mode="wb",
+                dir=self._dir,
+                prefix=f"{path.name}.",
+                suffix=".tmp",
+                delete=False,
+            ) as handle:
+                tmp_path = Path(handle.name)
+                handle.write(data)
+            tmp_path.replace(path)
+        except OSError:
+            with contextlib.suppress(OSError):
+                if tmp_path is not None:
+                    tmp_path.unlink(missing_ok=True)
+            raise
+
+    def _manifest_index(self) -> _ManifestIndex | None:
+        """Load and cache the manifest. Writable caches always return None."""
+        if not self.readonly:
+            return None
+        if self._manifest_loaded:
+            return self._manifest
+        with self._manifest_lock:
+            if self._manifest_loaded:
+                return self._manifest
+            self._manifest = self._read_manifest()
+            self._manifest_loaded = True
+            return self._manifest
+
+    def _read_manifest(self) -> _ManifestIndex | None:
+        """Parse ``manifest.json`` or return None when the file is absent."""
+        path = self._dir / _MANIFEST_FILENAME
+        if not path.is_file():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            raise PrecompiledCacheError(f"Precompiled cache manifest is unreadable: {exc}") from exc
+        if not isinstance(data, dict) or data.get("schema") != PRECOMPILE_SCHEMA:
+            raise PrecompiledCacheError(
+                "Precompiled cache manifest schema is not kida.precompile/1"
+            )
+        abi = data.get("abi")
+        templates = data.get("templates")
+        if not isinstance(abi, str) or not isinstance(templates, list):
+            raise PrecompiledCacheError("Precompiled cache manifest is missing abi or templates")
+        by_name: dict[str, str] = {}
+        for item in templates:
+            if not isinstance(item, dict):
+                raise PrecompiledCacheError(
+                    "Precompiled cache manifest has an invalid template row"
+                )
+            name = item.get("name")
+            source_hash = item.get("source_hash")
+            if not isinstance(name, str) or not isinstance(source_hash, str):
+                raise PrecompiledCacheError(
+                    "Precompiled cache manifest rows need string name and source_hash"
+                )
+            by_name[normalize_template_name(name)] = source_hash
+        return _ManifestIndex(abi=abi, by_name=by_name)
 
     def get(
         self,
@@ -430,6 +665,8 @@ class BytecodeCache:
         compiler_warnings: tuple[TemplateWarning, ...],
     ) -> None:
         """Atomically store a v4 artifact and its compiler-warning facts."""
+        if self.readonly:
+            return
         path = self._make_path(name, source_hash, context_hash)
         tmp_path: Path | None = None
 
@@ -483,6 +720,8 @@ class BytecodeCache:
         Returns:
             Number of files removed
         """
+        if self.readonly:
+            return 0
         count = 0
         pattern = f"__kida_{_PY_VERSION_TAG}_*.pyc" if current_version_only else "__kida_*.pyc"
         for path in self._dir.glob(pattern):
@@ -512,6 +751,8 @@ class BytecodeCache:
             >>> removed = cache.cleanup(max_age_days=7)  # Remove files older than 7 days
             >>> print(f"Removed {removed} orphaned cache files")
         """
+        if self.readonly:
+            return 0
         threshold = time.time() - (max_age_days * 86400)
         count = 0
 

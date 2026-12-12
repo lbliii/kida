@@ -28,7 +28,7 @@ import threading
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 from kida.environment.filters import DEFAULT_FILTERS
 from kida.environment.protocols import validate_filter, validate_loader, validate_test
@@ -127,11 +127,47 @@ def _iter_nodes(root: Any) -> Any:
         yield from _iter_nodes(child)
 
 
+def _canonicalize_template_name(name: str) -> str:
+    """Normalize a precompile root name, including a leading ``./``."""
+    import posixpath
+
+    stripped = name.strip().replace("\\", "/")
+    if stripped.startswith("./") and ".." not in stripped.split("/"):
+        normalized = posixpath.normpath(stripped)
+        if normalized in {"", "."} or normalized.startswith("../"):
+            raise TemplateNotFoundError(f"Relative path '{name}' does not name a template.")
+        return normalized
+    return resolve_template_name(name)
+
+
+def _static_template_dependencies(ast: object, caller: str) -> list[str]:
+    """Return statically named include, extends, import, and embed targets."""
+    from kida.nodes.expressions import Const
+    from kida.nodes.structure import Embed, Extends, FromImport, Import, Include
+
+    names: list[str] = []
+    seen: set[str] = set()
+    for node in _iter_nodes(ast):
+        if not isinstance(node, (Include, Extends, Import, FromImport, Embed)):
+            continue
+        template = node.template
+        if not isinstance(template, Const) or not isinstance(template.value, str):
+            continue
+        try:
+            resolved = resolve_template_name(template.value, caller=caller)
+        except TemplateNotFoundError:
+            continue
+        if resolved not in seen:
+            seen.add(resolved)
+            names.append(resolved)
+    return names
+
+
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
 
     from kida.analysis.metadata import TemplateMetadata, TemplateStructureManifest
-    from kida.bytecode_cache import BytecodeCache
+    from kida.bytecode_cache import BytecodeCache, PrecompileReport
     from kida.environment.protocols import Loader
     from kida.environment.terminal import TerminalCaps
     from kida.extensions import Extension
@@ -886,27 +922,35 @@ class Environment:
             # Load and compile
             source, filename = self.loader.get_source(name)
 
-            # Compute source hash for cache invalidation
-            from kida.bytecode_cache import hash_source
+            # A sealed precompiled cache is addressed by name and ABI tag.
+            # Hashing the source would defeat that load and is skipped.
+            use_precompiled = self._uses_precompiled_manifest()
+            source_hash: str | None
+            if use_precompiled:
+                source_hash = None
+            else:
+                from kida.bytecode_cache import hash_source
 
-            source_hash = hash_source(source)
+                source_hash = hash_source(source)
 
             template = self._compile(
                 source,
                 name,
                 filename,
                 static_context=self.static_context,
+                use_precompiled_manifest=use_precompiled,
             )
 
             # Update cache (LRU handles eviction)
             self._cache.set(name, template)
-            self._template_hashes[name] = source_hash
-            # Record mtime for fast stale checks (skip hash when mtime unchanged)
-            if filename is not None:
-                try:
-                    self._template_mtimes[name] = Path(filename).stat().st_mtime_ns
-                except OSError:
-                    self._template_mtimes.pop(name, None)
+            if source_hash is not None:
+                self._template_hashes[name] = source_hash
+                # Record mtime for fast stale checks (skip hash when mtime unchanged)
+                if filename is not None:
+                    try:
+                        self._template_mtimes[name] = Path(filename).stat().st_mtime_ns
+                    except OSError:
+                        self._template_mtimes.pop(name, None)
 
             return template
 
@@ -934,6 +978,127 @@ class Environment:
 
         root = aliases[alias_key].strip("/")
         return f"{root}/{alias_path}" if alias_path else root
+
+    def _uses_precompiled_manifest(self) -> bool:
+        """True when loads should trust a readonly manifest and skip hashing."""
+        cache = self._bytecode_cache
+        if cache is None or not cache.readonly or self.auto_reload:
+            return False
+        return cache.has_manifest
+
+    def precompile(
+        self,
+        names: Iterable[str] | None = None,
+        *,
+        cache: BytecodeCache | Path,
+    ) -> PrecompileReport:
+        """Compile reachable templates into ``cache`` and return a report.
+
+        ``names`` selects the roots. When it is omitted, every template the
+        loader lists is a root. Static ``include``, ``extends``, ``import``,
+        and ``embed`` targets are compiled too, including names written as
+        ``./file.html``. A syntax, decode, or missing-template error becomes
+        a row in the report. Other templates are still written. The cache
+        manifest lists only the successes, sorted, with no timestamps.
+
+        Args:
+            names: Template names to start from. ``None`` starts from
+                ``loader.list_templates()``.
+            cache: Writable :class:`~kida.bytecode_cache.BytecodeCache`, or a
+                directory path. A path creates a writable cache there.
+
+        Returns:
+            Report whose JSON form is also what ``kida compile`` prints.
+
+        Raises:
+            TemplateRuntimeError: If no loader is configured.
+            ValueError: If ``cache`` is readonly.
+            TypeError: If ``cache`` is not a cache or a path.
+        """
+        from kida.bytecode_cache import (
+            PRECOMPILE_SCHEMA,
+            BytecodeCache,
+            PrecompileEntry,
+            PrecompileReport,
+            hash_source,
+        )
+
+        if self.loader is None:
+            from kida.exceptions import ErrorCode, TemplateRuntimeError
+
+            raise TemplateRuntimeError(
+                "No loader configured",
+                code=ErrorCode.NO_LOADER,
+                suggestion="Pass a loader to Environment before precompile().",
+            )
+        if isinstance(cache, (str, Path)):
+            cache = BytecodeCache(Path(cache))
+        elif not isinstance(cache, BytecodeCache):
+            raise TypeError("cache must be a BytecodeCache or a path")
+        if cache.readonly:
+            raise ValueError(
+                "precompile requires a writable cache; "
+                "construct BytecodeCache without readonly=True"
+            )
+
+        roots = list(self.loader.list_templates()) if names is None else list(names)
+        queue: list[str] = []
+        seen: set[str] = set()
+        entries: list[PrecompileEntry] = []
+        for root_name in roots:
+            try:
+                canonical = _canonicalize_template_name(root_name)
+            except TemplateNotFoundError as exc:
+                if root_name not in seen:
+                    seen.add(root_name)
+                    entries.append(PrecompileEntry(name=root_name, error=str(exc)))
+                continue
+            if canonical not in seen:
+                queue.append(canonical)
+
+        while queue:
+            name = queue.pop(0)
+            if name in seen:
+                continue
+            seen.add(name)
+            try:
+                source, filename = self.loader.get_source(name)
+                template = self._compile(
+                    source,
+                    name,
+                    filename,
+                    static_context=self.static_context,
+                    bytecode_cache=cache,
+                )
+            except (TemplateError, OSError, UnicodeError) as exc:
+                entries.append(PrecompileEntry(name=name, error=str(exc)))
+                continue
+            source_hash = hash_source(source)
+            entries.append(PrecompileEntry(name=name, source_hash=source_hash))
+            ast = template.optimized_ast
+            if ast is None:
+                ast = self._prepare_template_ast(
+                    source,
+                    name,
+                    filename,
+                    static_context=self.static_context,
+                    should_escape=self.select_autoescape(name),
+                )
+            queue.extend(
+                dependency
+                for dependency in _static_template_dependencies(ast, name)
+                if dependency not in seen
+            )
+
+        entries.sort(key=lambda entry: entry.name)
+        cache.write_manifest(
+            [
+                (entry.name, entry.source_hash)
+                for entry in entries
+                if entry.error is None and entry.source_hash is not None
+            ]
+        )
+        return PrecompileReport(abi=cache.abi, templates=tuple(entries), schema=PRECOMPILE_SCHEMA)
 
     def from_string(
         self,
@@ -1024,6 +1189,46 @@ class Environment:
             inline_components=self.inline_components,
         )
 
+    def _template_from_cached_artifact(
+        self,
+        artifact: Any,
+        source: str,
+        name: str | None,
+        filename: str | None,
+        *,
+        static_context: dict[str, Any] | None,
+        should_escape: bool,
+    ) -> Template:
+        """Build a template from a cache hit without calling the compiler."""
+        analysis_ast = artifact.ast if artifact.ast is not None else None
+        if (self.preserve_ast or self.validate_calls) and analysis_ast is None:
+            analysis_ast = self._prepare_template_ast(
+                source,
+                name,
+                filename,
+                static_context=static_context,
+                should_escape=should_escape,
+            )
+        validation_warnings = (
+            self._collect_component_call_warnings(analysis_ast, name)
+            if analysis_ast is not None
+            else []
+        )
+        template = Template(
+            self,
+            artifact.code,
+            name,
+            filename,
+            optimized_ast=analysis_ast if self.preserve_ast else None,
+            source=source,
+            precomputed=artifact.precomputed,
+        )
+        stored_warnings = list(artifact.compiler_warnings or ())
+        all_warnings = validation_warnings + stored_warnings
+        template._compile_warnings = all_warnings
+        _emit_template_warnings(all_warnings)
+        return template
+
     def _compile(
         self,
         source: str,
@@ -1031,6 +1236,8 @@ class Environment:
         filename: str | None,
         *,
         static_context: dict[str, Any] | None = None,
+        bytecode_cache: BytecodeCache | None = None,
+        use_precompiled_manifest: bool = False,
     ) -> Template:
         """Compile template source to Template object.
 
@@ -1039,7 +1246,12 @@ class Environment:
 
         When ``static_context`` is provided, runs a partial evaluation pass
         before compilation to replace static expressions with constants.
+
+        ``bytecode_cache`` overrides the environment cache for this compile.
+        ``use_precompiled_manifest`` loads a readonly manifest by name and ABI
+        and does not hash ``source``.
         """
+        cache = self._bytecode_cache if bytecode_cache is None else bytecode_cache
         # Check bytecode cache first (for fast cold-start). Static context and
         # warning-affecting compiler configuration participate in the key.
         source_hash = None
@@ -1048,7 +1260,7 @@ class Environment:
             jinja2_compat_warnings=self.jinja2_compat_warnings,
         )
         should_escape = self.select_autoescape(name)
-        if self._bytecode_cache is not None and name is None:
+        if cache is not None and name is None:
             from kida.bytecode_cache import hash_source
 
             warn_key = hash_source(source)
@@ -1061,45 +1273,37 @@ class Environment:
                     "Pass name='my_template' to enable caching.",
                     stacklevel=3,
                 )
-        if self._bytecode_cache is not None and name is not None:
+        if use_precompiled_manifest and cache is not None and name is not None:
+            from kida.bytecode_cache import PrecompiledCacheError
+
+            try:
+                precompiled = cache.load_precompiled(name, context_hash=context_hash)
+            except PrecompiledCacheError:
+                if cache.on_mismatch != "recompile":
+                    raise
+            else:
+                return self._template_from_cached_artifact(
+                    precompiled,
+                    source,
+                    name,
+                    filename,
+                    static_context=static_context,
+                    should_escape=should_escape,
+                )
+        if cache is not None and name is not None:
             from kida.bytecode_cache import hash_source
 
             source_hash = hash_source(source)
-            cached_artifact = self._bytecode_cache._get_artifact(
-                name, source_hash, context_hash=context_hash
-            )
+            cached_artifact = cache._get_artifact(name, source_hash, context_hash=context_hash)
             if cached_artifact is not None and cached_artifact.compiler_warnings is not None:
-                analysis_ast = (
-                    cast("TemplateNode", cached_artifact.ast)
-                    if cached_artifact.ast is not None
-                    else None
-                )
-                if (self.preserve_ast or self.validate_calls) and analysis_ast is None:
-                    analysis_ast = self._prepare_template_ast(
-                        source,
-                        name,
-                        filename,
-                        static_context=static_context,
-                        should_escape=should_escape,
-                    )
-                validation_warnings = (
-                    self._collect_component_call_warnings(analysis_ast, name)
-                    if analysis_ast is not None
-                    else []
-                )
-                template = Template(
-                    self,
-                    cached_artifact.code,
+                return self._template_from_cached_artifact(
+                    cached_artifact,
+                    source,
                     name,
                     filename,
-                    optimized_ast=analysis_ast if self.preserve_ast else None,
-                    source=source,
-                    precomputed=cached_artifact.precomputed,
+                    static_context=static_context,
+                    should_escape=should_escape,
                 )
-                all_warnings = validation_warnings + list(cached_artifact.compiler_warnings)
-                template._compile_warnings = all_warnings
-                _emit_template_warnings(all_warnings)
-                return template
 
         ast = self._prepare_template_ast(
             source,
@@ -1132,8 +1336,8 @@ class Environment:
         # Cache compiler warnings with bytecode. Call-validation warnings are
         # intentionally recomputed because imported signatures can change
         # independently of this template's source hash.
-        if self._bytecode_cache is not None and name is not None and source_hash is not None:
-            self._bytecode_cache._set_artifact(
+        if cache is not None and name is not None and source_hash is not None:
+            cache._set_artifact(
                 name,
                 source_hash,
                 code,

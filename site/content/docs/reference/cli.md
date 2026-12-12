@@ -21,6 +21,7 @@ keywords:
   - kida components
   - kida readme
   - kida extract
+  - kida compile
   - command line
   - template validation
 icon: terminal
@@ -28,7 +29,7 @@ icon: terminal
 
 # CLI Reference
 
-Kida ships eight subcommands: `check`, `render`, `fmt`, `components`, `readme`, `extract`, `manifest`, and `diff`. All are available through the `kida` entry point or `python -m kida`. `kida --version` (`-V`) prints the installed version, and `kida --version --json` prints the `kida.version/1` document (version, Python, free-threading, and `dialect_id`).
+Kida ships nine subcommands: `check`, `compile`, `render`, `fmt`, `components`, `readme`, `extract`, `manifest`, and `diff`. All are available through the `kida` entry point or `python -m kida`. `kida --version` (`-V`) prints the installed version, and `kida --version --json` prints the `kida.version/1` document (version, Python, free-threading, and `dialect_id`).
 
 ```bash
 kida <command> [options]
@@ -38,9 +39,9 @@ kida <command> [options]
 
 The public CLI contract is the set of subcommands and flags documented here.
 Output text can become clearer, but machine-readable JSON shapes for
-`check --format json`, `components --json`, `readme --json`, and `manifest`
-should only change deliberately with docs and changelog updates when behavior
-changes.
+`check --format json`, `components --json`, `readme --json`, `manifest`, and
+`compile` should only change deliberately with docs and changelog updates when
+behavior changes. `kida compile` prints a `kida.precompile/1` report.
 
 The stable Python entry point is `kida.cli:main`. Command implementations are
 loaded lazily after argparse selects a subcommand, so importing the entry point
@@ -168,6 +169,45 @@ In JSON and SARIF modes, strict unified-closer findings include a safe edit for
 the exact `end` keyword plus a source snapshot. Python tooling can apply those
 fixes with `kida.diagnostics.apply_safe_edits()`, which rejects stale or
 overlapping edits before changing source. Human text output remains unchanged.
+
+## kida compile
+
+Compile every reachable template under one or more roots into a bytecode cache. Prints a `kida.precompile/1` JSON report on stdout. A syntax or load error is one row in that report. The other templates are still written, and the process exits 1. The cache directory receives a sorted manifest with no timestamps and one bytecode file per successful template.
+
+```bash
+kida compile <root> [<root>...] --out DIR
+```
+
+**Positional argument:**
+
+| Argument | Description |
+|----------|-------------|
+| `root` | Template directory passed to `FileSystemLoader`. Repeat to search several roots. |
+
+**Flags:**
+
+| Flag | Description |
+|------|-------------|
+| `--out DIR` | Directory for the precompiled cache. Required. |
+
+The report looks like this:
+
+```json
+{
+  "schema": "kida.precompile/1",
+  "abi": "py314t_kida0_14_0_ast2_warn1",
+  "templates": [
+    {"name": "bad.html", "error": "..."},
+    {"name": "index.html", "source_hash": "..."}
+  ]
+}
+```
+
+Static `include`, `extends`, `import`, and `embed` targets are compiled too. A name written as `./page.html` is stored as `page.html`. At runtime, load that directory with `BytecodeCache(directory, readonly=True)` and `auto_reload=False`. The loader then uses the manifest's template name and ABI tag and does not hash the source. A missing entry or an ABI mismatch raises `PrecompiledCacheError`. Pass `on_mismatch="recompile"` to compile that template in memory instead. A readonly cache never writes.
+
+Template sources stay in the bundle so error excerpts still work. `--omit-sources` is a size tradeoff and is not implemented yet.
+
+Chirp (or another host) owns the check that every route template appears in the manifest. `kida compile` does not know which routes exist.
 
 ## kida render
 
@@ -523,7 +563,7 @@ kida extract templates/ --ext .html --ext .kida
 | Code | Meaning |
 |------|---------|
 | `0` | Success. No errors or formatting drift. |
-| `1` | One or more problems found (`check`), render failure, or formatting drift (`fmt --check`). |
+| `1` | One or more problems found (`check`, `compile`), render failure, or formatting drift (`fmt --check`). |
 | `2` | Invalid input: path not found, bad JSON data, or unknown command. |
 
 ## See Also
