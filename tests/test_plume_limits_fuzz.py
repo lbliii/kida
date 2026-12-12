@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from urllib.parse import parse_qs
 
 import pytest
@@ -27,6 +28,7 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from kida import TemplateError, TemplateRuntimeError, TemplateSyntaxError, UndefinedError
+from kida.environment import terminal
 from tests.fuzz_budget import fuzz_settings
 from tests.test_plume_style_fuzz import compile_quiet, plume_env
 
@@ -108,6 +110,15 @@ def test_a_syntax_error_names_the_template(before, bad) -> None:
 # --- raw color codes ----------------------------------------------------------------------------
 
 
+@pytest.fixture
+def colored_output(monkeypatch):
+    """Exercise colored *output* with captured diagnostics even on a headless CI runner."""
+    monkeypatch.setattr(terminal, "_USE_COLORS", True)
+    monkeypatch.setattr(sys.stderr, "isatty", lambda: False)
+    monkeypatch.delenv("NO_COLOR", raising=False)
+
+
+@pytest.mark.usefixtures("colored_output")
 @finding(
     "render-time errors carry ANSI color codes even when output is not a terminal; callers that show the message get raw escapes"
 )
@@ -121,7 +132,8 @@ def test_a_render_error_message_is_plain_text_when_output_is_not_a_terminal(befo
 
 
 @finding("NO_COLOR is not honored by render-time error messages")
-def test_no_color_is_honored(monkeypatch) -> None:
+def test_no_color_is_honored(colored_output, monkeypatch) -> None:
+    monkeypatch.setattr(sys.stderr, "isatty", lambda: True)
     monkeypatch.setenv("NO_COLOR", "1")
     with pytest.raises(TemplateError) as info:
         compile_quiet(plume_env(), "{{ nope }}").render()
