@@ -283,6 +283,21 @@ def _add_diff(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_compile(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "roots",
+        nargs="+",
+        type=Path,
+        help="Template root directories passed to FileSystemLoader",
+    )
+    parser.add_argument(
+        "--out",
+        required=True,
+        type=Path,
+        help="Directory for the precompiled bytecode cache",
+    )
+
+
 def _add_syntax(parser: argparse.ArgumentParser) -> None:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument(
@@ -321,6 +336,11 @@ def _add_fmt(parser: argparse.ArgumentParser) -> None:
 # (command name, one-line help, argument configurator)
 _COMMANDS = (
     ("check", "Parse all templates under a directory (syntax + loader resolution)", _add_check),
+    (
+        "compile",
+        "Compile templates into a bytecode cache (JSON report on stdout)",
+        _add_compile,
+    ),
     ("render", "Render a template to stdout", _add_render),
     ("extract", "Extract translatable messages from templates into a .pot file", _add_extract),
     ("readme", "Generate a README from auto-detected project metadata", _add_readme),

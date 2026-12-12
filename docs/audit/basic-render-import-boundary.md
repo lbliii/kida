@@ -1,6 +1,6 @@
 # Basic-Render Import Boundary Audit
 
-Status: complete measurement and design audit; no import behavior changed
+Status: design audit, plus the import deferrals recorded in the slice results
 
 Tracking: [GitHub issue #273](https://github.com/lbliii/kida/issues/273),
 part of [epic #167](https://github.com/lbliii/kida/issues/167)
@@ -254,12 +254,22 @@ slice must preserve both root and `kida.utils` re-exports, identity, star
 imports, and type checking. Its graph prediction is one module and 490 physical
 source lines. It has a wider compatibility surface than slice 1.
 
+Implemented together with the extensions re-export below. See the follow-up
+result for the measured closure.
+
 ### 3. Specialized public compatibility imports
 
 Evaluate `extensions`, `environment.protocols`, and `tstring` separately.
 The t-string slice is highest risk because current import-time `ImportError`
 handling and pre-3.14 `None` values are observable. No grouping or lazy policy
 is approved by this audit.
+
+`kida.extensions` was later judged on its own: the module only defines the
+public base classes, and `environment.core` mentions `Extension` only under
+`TYPE_CHECKING`. It now uses the same first-access re-export as coverage.
+`tstring` and `environment.protocols` are unchanged. Protocols stays on the
+import path because `environment.core` imports the registration validators at
+module level.
 
 ### 4. Path-coupled observability and compilation
 
@@ -271,6 +281,50 @@ import change.
 ### Slice 1 result
 
 Implemented. On CPython 3.14.2 free-threaded (macOS, a diagnostic run rather than the Linux 3.14t baseline), `import kida` went from 44 to 42 Kida modules and import plus first render from 94 to 92. Alternating 60 fresh interpreters per side (first five discarded), the median `import kida` moved from 33.5 to 30.1 ms and 28.8 to 26.9 ms in two runs, and the first render from 25.6 to 24.1 ms and 22.1 to 21.9 ms. Treat the timings as a small, repeatable gain, not a benchmark claim. The module count is the audit's two-module prediction. `kida.coverage` and `kida.render_manifest` also stay reachable as attributes of `kida`.
+
+### Follow-up result (worker planning and Extension)
+
+Implemented on top of slice 1. `kida.utils` no longer imports
+`kida.utils.workers` at package init, and the root no longer imports
+`kida.extensions` or `kida.utils.workers` at import time. Root and
+`kida.utils` still re-export the worker names, `WorkerEnvironment` is still
+`kida.utils.workers.Environment`, and `Extension` is still the class defined
+in `kida.extensions`. Star imports still bind those names, `dir` still lists
+them, and type checking still sees the same annotations.
+
+The closure drops those two modules (490 lines in `workers.py` and 145 in
+`extensions.py`): `import kida` is 40 Kida modules and a tiny first render is
+90. CLI, analysis, contrib, markdown, terminal, and report modules were
+already off this path; a subprocess test now pins the whole set.
+
+Diagnostic timing on this Mac (CPython 3.14.2 free-threaded, GIL disabled,
+`python -S -P` with `PYTHONPATH` pointed at each tree). Compared `origin/main`
+at `8be8b37` with the working tree. Forty interleaved rounds, sides swapped
+each round, first five samples per side dropped, so each figure is n=35.
+Quartiles use inclusive `statistics.quantiles`. These are not competitive
+claims; other work was running on the machine.
+
+| Measure | origin/main median (p25–p75) [min–max] | This change |
+|---|---|---|
+| `import kida` statement | 25.84 ms (25.38–28.21) [23.97–33.00] | 25.43 ms (24.99–26.29) [24.04–31.23] |
+| Fresh process, import only | 45.55 ms (44.88–49.36) [43.57–56.76] | 45.18 ms (44.22–46.70) [42.83–55.63] |
+| `-X importtime` cumulative for `kida` | 30.78 ms (30.04–32.56) [28.81–42.56] | 30.56 ms (30.07–33.01) [28.88–40.17] |
+| First render after import | 23.35 ms (22.92–24.02) [22.09–31.67] | 23.23 ms (22.86–23.81) [21.89–30.86] |
+| Fresh process through that render | 70.67 ms (70.03–74.21) [68.17–91.23] | 70.53 ms (69.18–74.32) [66.77–89.74] |
+| Kida modules after `import kida` | 42 | 40 |
+| Kida modules after first render | 92 | 90 |
+
+The render timer is `Environment().from_string("Hello {{ name }}").render(name="World")`
+after an untimed import. The fresh-process rows are the parent process wall
+clock and include interpreter startup. The import-statement and importtime rows
+do not.
+
+The medians moved by a few tenths of a millisecond, and the spreads overlap.
+That is not a demonstrated speedup. Both modules only define functions and
+classes; they do not pull in the compiler, parser, or analysis. On `main` they
+were loaded during `import kida`, which the render timer excludes, so the
+render time was not expected to move. The module count is the result that
+matches the graph.
 
 ## Benchmark And Regression Plan For Any Slice
 

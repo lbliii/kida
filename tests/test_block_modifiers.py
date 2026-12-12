@@ -99,7 +99,9 @@ def test_modifiers_survive_inheritance_and_partial_evaluation() -> None:
 
     assert template.render() == "ready"
     assert template.render_block("chart") == "ready"
-    assert template.block_metadata()["chart"].get_modifier("enhanced") is not None
+    followed = template.template_metadata(follow_extends=True)
+    assert followed is not None
+    assert followed.blocks["chart"].get_modifier("enhanced") is not None
 
 
 def test_modifiers_coexist_with_imports_and_block_composition() -> None:

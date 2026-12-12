@@ -747,12 +747,17 @@ class Compiler(
         ):
             return None
 
-        # Preamble: scope stack, buf, _append, _e, _s, _acc (needed by imports/globals)
+        # Preamble matches expression compilation: name lookups emit _ls(...),
+        # the LOAD_FAST alias for _lookup_scope. Constant lets never call it,
+        # so a missing alias only shows up for lets that read context or
+        # filters (``{% let n = xs | length %}``) and then breaks every
+        # render_block, not just blocks that mention the name.
         profiling = self._env.enable_profiling
         body_stmts: list[ast.stmt] = self._make_runtime_preamble(
             include_scope_stack=True,
             include_escape_str=True,
             include_getattr=True,
+            include_lookup_scope=True,
             include_buf_append=True,
             include_acc=profiling,
             acc_none=True,

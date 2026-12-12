@@ -85,14 +85,14 @@ class TestDependencyWalkerControlFlow:
         env = Environment()
         t = env.from_string("{% set x = page.title %}{{ x }}")
         deps = t.depends_on()
-        assert "page.title" in deps
-        # x should be scoped after set
+        assert deps == frozenset({"page.title"})
 
     def test_let_statement(self) -> None:
         """Let statement tracks value deps."""
         env = Environment()
         t = env.from_string("{% let x = config.value %}{{ x }}")
         deps = t.depends_on()
+        assert "x" not in deps
         assert "config.value" in deps or "config" in deps
 
     def test_if_elif_else(self) -> None:

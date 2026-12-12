@@ -1,0 +1,6 @@
+positional arguments:
+  roots       Template root directories passed to FileSystemLoader
+
+options:
+  -h, --help  show this help message and exit
+  --out OUT   Directory for the precompiled bytecode cache

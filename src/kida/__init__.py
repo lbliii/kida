@@ -85,6 +85,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from kida.coverage import CoverageCollector, CoverageResult
+    from kida.extensions import Extension
     from kida.render_manifest import (
         FreezeCache,
         FreezeCacheStats,
@@ -93,6 +94,15 @@ if TYPE_CHECKING:
         SearchEntry,
         SearchManifestBuilder,
         default_field_extractor,
+    )
+    from kida.utils.workers import Environment as WorkerEnvironment
+    from kida.utils.workers import (
+        WorkloadProfile,
+        WorkloadType,
+        get_optimal_workers,
+        get_profile,
+        is_free_threading_enabled,
+        should_parallelize,
     )
 
 from kida.__about__ import __version__
@@ -119,7 +129,6 @@ from kida.environment import (
     UndefinedError,
     build_source_snippet,
 )
-from kida.extensions import Extension
 from kida.render_accumulator import (
     RenderAccumulator,
     get_accumulator,
@@ -143,17 +152,6 @@ from kida.sandbox import SandboxedEnvironment, SandboxPolicy, SecurityError
 from kida.template import AsyncLoopContext, LoopContext, Markup, RenderedTemplate, Template
 from kida.tokens import Token, TokenType
 from kida.utils.html import html_escape
-from kida.utils.workers import (
-    Environment as WorkerEnvironment,
-)
-from kida.utils.workers import (
-    WorkloadProfile,
-    WorkloadType,
-    get_optimal_workers,
-    get_profile,
-    is_free_threading_enabled,
-    should_parallelize,
-)
 
 # Python 3.14+ t-string support (PEP 750)
 # Only import if string.templatelib is available
@@ -288,15 +286,29 @@ _LAZY_ANALYSIS = frozenset(
     }
 )
 _LAZY_EXPORTS = frozenset({"strip_colors"})
+# Worker-planning exports. WorkerEnvironment is the public alias of
+# kida.utils.workers.Environment. kida.utils resolves the same names, so
+# importing kida.utils.html does not load worker planning.
+_LAZY_WORKERS = {
+    "WorkerEnvironment": "Environment",
+    "WorkloadProfile": "WorkloadProfile",
+    "WorkloadType": "WorkloadType",
+    "get_optimal_workers": "get_optimal_workers",
+    "get_profile": "get_profile",
+    "is_free_threading_enabled": "is_free_threading_enabled",
+    "should_parallelize": "should_parallelize",
+}
 # Authoring and tooling exports. Each name resolves to the same object as in its
 # defining module, so identity, star imports and type checking are unchanged.
 _LAZY_SUBMODULES = {
     "coverage": "kida.coverage",
+    "extensions": "kida.extensions",
     "render_manifest": "kida.render_manifest",
 }
 _LAZY_TOOLING = {
     "CoverageCollector": "kida.coverage",
     "CoverageResult": "kida.coverage",
+    "Extension": "kida.extensions",
     "FreezeCache": "kida.render_manifest",
     "FreezeCacheStats": "kida.render_manifest",
     "ManifestDiff": "kida.render_manifest",
@@ -344,9 +356,17 @@ def __getattr__(name: str) -> object:
     if name in _LAZY_SUBMODULES:
         import importlib
 
-        # Keep `kida.coverage` and `kida.render_manifest` reachable as attributes
-        # after `import kida`, as they were when the root imported them eagerly.
+        # Keep tooling packages reachable as attributes after `import kida`,
+        # as they were when the root imported them eagerly.
         return importlib.import_module(_LAZY_SUBMODULES[name])
+    if name in _LAZY_WORKERS:
+        import importlib
+
+        workers = importlib.import_module("kida.utils.workers")
+        resolved = {public: getattr(workers, attr) for public, attr in _LAZY_WORKERS.items()}
+        # Populate globals so subsequent access is direct (no __getattr__)
+        globals().update(resolved)
+        return resolved[name]
     if name in _LAZY_TOOLING:
         import importlib
 

@@ -20,6 +20,7 @@ class _CommandHandler(Protocol):
 _COMMAND_MODULES: Mapping[str, str] = MappingProxyType(
     {
         "check": "kida._cli.check",
+        "compile": "kida._cli.compile",
         "render": "kida._cli.render",
         "extract": "kida._cli.extract",
         "readme": "kida._cli.readme",

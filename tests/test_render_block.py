@@ -1101,3 +1101,105 @@ class TestRegionRenderBlockStreamAsync:
         out = "".join(chunks)
         assert "<em>Nav</em>" in out
         assert "<b>Kida</b>" in out
+
+
+class TestRenderBlockTopLevelContextLet:
+    """Top-level {% let %} that reads context and filters must exist for every block.
+
+    A constant let can be folded at compile time. A let such as
+    ``{% let n = xs | length %}`` is evaluated when the fragment runs, and
+    ``render_block`` has to see the same value full ``render`` does — including
+    a later let that reads the first one. A block that never mentions the name
+    must still render; setup runs for every block.
+    """
+
+    def test_render_block_sees_context_filter_let(self) -> None:
+        env = _env(
+            page=("{% let n = xs | length %}BEFORE{% block content %}{{ n }}{% endblock %}AFTER"),
+        )
+        template = env.get_template("page")
+        xs = ["a", "b", "c"]
+        block = template.render_block("content", xs=xs)
+        assert template.render(xs=xs) == f"BEFORE{block}AFTER"
+        assert block == "3"
+        assert template.render_block("content", xs=[]) == "0"
+
+    def test_render_block_of_unused_block_evaluates_context_let(self) -> None:
+        """Any block render evaluates the let, even when the block ignores it."""
+        env = _env(
+            page=(
+                "{% let n = xs | length %}"
+                "{% block nav %}nav{% endblock %}"
+                "{% block content %}{{ n }}{% endblock %}"
+            ),
+        )
+        template = env.get_template("page")
+        assert template.render_block("nav", xs=["only"]) == "nav"
+        assert template.render_block("content", xs=["only"]) == "1"
+
+    def test_render_block_let_depends_on_context_and_prior_let(self) -> None:
+        """A later let reads the context-derived value, same as full render."""
+        env = _env(
+            page=(
+                "{% let n = page.items | length %}"
+                "{% let extra = n + 1 %}"
+                "{% block content %}{{ n }}-{{ extra }}{% endblock %}"
+            ),
+        )
+        template = env.get_template("page")
+
+        class Page:
+            def __init__(self, items: list[str]) -> None:
+                self.items = items
+
+        page = Page(["a", "b"])
+        block = template.render_block("content", page=page)
+        assert template.render(page=page) == block
+        assert block == "2-3"
+
+    @pytest.mark.asyncio
+    async def test_render_block_stream_async_sees_context_let(self) -> None:
+        env = _env(
+            page=(
+                "{% let n = xs | length %}"
+                "{% block nav %}nav{% endblock %}"
+                "{% block content %}{{ n }}{% endblock %}"
+            ),
+        )
+        template = env.get_template("page")
+        xs = ["a", "b", "c"]
+
+        async def _join(block_name: str) -> str:
+            chunks = [
+                chunk async for chunk in template.render_block_stream_async(block_name, xs=xs)
+            ]
+            return "".join(chunks)
+
+        assert await _join("nav") == template.render_block("nav", xs=xs) == "nav"
+        assert await _join("content") == template.render_block("content", xs=xs) == "3"
+
+    def test_extends_child_render_block_sees_own_context_let(self) -> None:
+        env = _env(
+            base=("{% block side %}side{% endblock %}{% block content %}base{% endblock %}"),
+            child=(
+                '{% extends "base" %}'
+                "{% let n = xs | length %}"
+                "{% block content %}{{ n }}{% endblock %}"
+            ),
+        )
+        template = env.get_template("child")
+        xs = ["a", "b"]
+        assert template.render(xs=xs) == "side2"
+        assert template.render_block("content", xs=xs) == "2"
+        assert template.render_block("side", xs=xs) == "side"
+
+    def test_extends_child_render_block_sees_parent_context_let(self) -> None:
+        env = _env(
+            base=("{% let n = xs | length %}{% block content %}{{ n }}{% endblock %}"),
+            child=('{% extends "base" %}{% block content %}child {{ n }}{% endblock %}'),
+        )
+        template = env.get_template("child")
+        xs = ["a", "b", "c"]
+        block = template.render_block("content", xs=xs)
+        assert template.render(xs=xs) == block
+        assert block == "child 3"

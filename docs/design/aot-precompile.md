@@ -1,9 +1,18 @@
 # Ahead-of-time template cache
 
-Status: design for [kida#393](https://github.com/lbliii/kida/issues/393).
-Not implemented. The lazy cache in `src/kida/bytecode_cache.py` is
-unchanged: it still hashes source at read time, and nothing walks
-`loader.list_templates()` at build time.
+Status: implemented for [kida#393](https://github.com/lbliii/kida/issues/393).
+`Environment.precompile` and `kida compile` write a sorted
+`kida.precompile/1` manifest with no timestamps. `BytecodeCache(directory, readonly=True)`
+loads that manifest when `auto_reload=False` and does not hash source.
+A missing entry or ABI mismatch raises `PrecompiledCacheError` unless
+`on_mismatch="recompile"`. The ABI tag includes a free-threaded `t`
+marker (`py314` versus `py314t`). A trial on this Mac with CPython 3.14.8
+and CPython 3.14.8 free-threaded compiled the same template and produced
+marshal images of equal length that differed by two type tags (short ASCII
+versus interned short ASCII). The loaded code objects compared equal, and
+the marker stays anyway: a cross-build cache hit is a worse failure than a
+recompile. `--omit-sources` is not implemented;
+sources stay in the bundle so error excerpts keep working. Follow-up.
 
 Depends on the read-only layout in
 [frozen-template-cache.md](frozen-template-cache.md). Do not land a

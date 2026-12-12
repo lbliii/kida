@@ -283,7 +283,13 @@ uv run python examples/encapsulation_loop/app.py --measure --rounds 5
 
 ### Dependencies
 
-The dependency walker extracts every context variable path a template accesses.
+The dependency walker extracts every context variable path a template reads
+from the outside. Names the template assigns itself — `{% let %}`, `{% set %}`,
+loop targets, `{% with %}` bindings, `{% def %}` parameters, and slot
+bindings — are not included. A name that is read *before* it is assigned still
+counts, and an assignment inside a conditional or loop does not hide a later
+read, because that assignment may not run.
+
 Results are *conservative*: they may include paths not taken at runtime (e.g.,
 both branches of an `{% if %}`) but never miss a path that is used.
 
@@ -625,7 +631,7 @@ See [Framework Integration](/docs/usage/framework-integration/) for the full ada
 | `audit_escaping()` | `(template_or_ast, include_output_sites=True) -> list[EscapeAuditFinding]` | Static escape and trusted-markup findings |
 | `lint_privacy()` | `(template_or_ast) -> list[PrivacyFinding]` | Sensitive path, secret literal, and broad-output findings |
 | `block_metadata()` | `() -> dict[str, BlockMetadata]` | Per-block analysis results |
-| `template_metadata()` | `() -> TemplateMetadata \| None` | Full template analysis |
+| `template_metadata(follow_extends=False)` | `(*, follow_extends: bool = False) -> TemplateMetadata \| None` | This template's analysis. The parent is loaded only when `follow_extends` is true |
 | `is_cacheable()` | `(block_name: str \| None) -> bool` | Cache safety check |
 | `list_blocks()` | `() -> list[str]` | Block names in template |
 

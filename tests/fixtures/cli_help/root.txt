@@ -1,9 +1,11 @@
 Kida template engine CLI
 
 positional arguments:
-  {check,render,extract,readme,components,manifest,diff,fmt,syntax}
+  {check,compile,render,extract,readme,components,manifest,diff,fmt,syntax}
     check               Parse all templates under a directory (syntax + loader
                         resolution)
+    compile             Compile templates into a bytecode cache (JSON report
+                        on stdout)
     render              Render a template to stdout
     extract             Extract translatable messages from templates into a
                         .pot file

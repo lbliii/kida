@@ -6,14 +6,13 @@ and role classification into a unified analysis pass.
 
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass
 from hashlib import sha256
 from typing import TYPE_CHECKING, Any, final
 
 from kida.analysis.cache import infer_cache_scope
 from kida.analysis.config import DEFAULT_CONFIG, AnalysisConfig
-from kida.analysis.dependencies import DependencyWalker
+from kida.analysis.dependencies import DependencyWalker, SlotBindingIndex, index_slot_bindings
 from kida.analysis.landmarks import _LANDMARK_ELEMENTS, _TAG_RE, LandmarkDetector
 from kida.analysis.metadata import (
     BlockMetadata,
@@ -42,8 +41,6 @@ from kida.nodes import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
-
-logger = logging.getLogger(__name__)
 
 
 class BlockAnalyzer:
@@ -104,16 +101,17 @@ class BlockAnalyzer:
             TemplateMetadata with block information
         """
         blocks: dict[str, BlockMetadata] = {}
+        slot_bindings = index_slot_bindings(ast)
 
         # Collect blocks from AST
         block_nodes = self._collect_blocks(ast)
 
         for block_node in block_nodes:
-            block_meta = self._analyze_block(block_node)
+            block_meta = self._analyze_block(block_node, slot_bindings)
             blocks[block_meta.name] = block_meta
 
         # Analyze top-level dependencies (outside blocks)
-        top_level_deps = self._analyze_top_level(ast, set(blocks.keys()))
+        top_level_deps = self._analyze_top_level(ast, slot_bindings)
 
         # Extract extends info
         # Extends can be on the Template node directly, or in the body
@@ -138,16 +136,20 @@ class BlockAnalyzer:
             top_level_depends_on=top_level_deps,
         )
 
-    def _analyze_block(self, block_node: Block | Region) -> BlockMetadata:
+    def _analyze_block(
+        self,
+        block_node: Block | Region,
+        slot_bindings: SlotBindingIndex,
+    ) -> BlockMetadata:
         """Analyze a single block or region node."""
         if isinstance(block_node, Region):
             # Regions: body deps (outer-context vars) union param names (explicit contract)
-            body_deps = self._dep_walker.analyze(block_node)
+            body_deps = self._dep_walker.analyze(block_node, slot_bindings=slot_bindings)
             param_names = frozenset(p.name for p in block_node.params)
             depends_on = body_deps | param_names
             region_params = tuple(p.name for p in block_node.params)
         else:
-            depends_on = self._dep_walker.analyze(block_node)
+            depends_on = self._dep_walker.analyze(block_node, slot_bindings=slot_bindings)
             region_params = ()
 
         # Purity analysis
@@ -223,9 +225,13 @@ class BlockAnalyzer:
     def _analyze_top_level(
         self,
         ast: Template,
-        block_names: set[str],
+        slot_bindings: SlotBindingIndex,
     ) -> frozenset[str]:
         """Analyze dependencies in top-level code outside blocks.
+
+        Sibling statements share one scope, so a ``{% let %}`` or ``{% set %}``
+        hides later reads of the name it assigns. Block bodies are skipped
+        here and analyzed on their own.
 
         This captures dependencies from:
         - Code before/after blocks
@@ -239,64 +245,15 @@ class BlockAnalyzer:
 
         # Analyze extends expression
         if ast.extends:
-            extends_deps = self._dep_walker.analyze(ast.extends)
+            extends_deps = self._dep_walker.analyze(ast.extends, slot_bindings=slot_bindings)
             deps.update(extends_deps)
 
-        # Walk top-level nodes, excluding block bodies
-        self._analyze_top_level_nodes(ast.body, block_names, deps)
+        # One walk so assignments apply to later siblings. Skip blocks.
+        walkable = [node for node in ast.body if not isinstance(node, Block)]
+        if walkable:
+            deps.update(self._dep_walker.analyze_many(walkable, slot_bindings=slot_bindings))
 
         return frozenset(deps)
-
-    def _analyze_top_level_nodes(
-        self,
-        nodes: Sequence[Node],
-        block_names: set[str],
-        deps: set[str],
-    ) -> None:
-        """Walk nodes, collecting dependencies but skipping block bodies."""
-        for node in nodes:
-            node_type = type(node).__name__
-
-            if node_type == "Block":
-                # Skip block body - it's analyzed separately
-                continue
-
-            if node_type in (
-                "Output",
-                "If",
-                "For",
-                "AsyncFor",
-                "Set",
-                "Let",
-                "With",
-                "WithConditional",
-                "Include",
-                "Import",
-                "FromImport",
-                "Cache",
-                "Match",
-            ):
-                # These nodes may have dependencies
-                node_deps = self._dep_walker.analyze(node)
-                deps.update(node_deps)
-
-            elif node_type == "Data":
-                # Static content has no dependencies
-                continue
-
-            elif node_type in ("Def", "Macro"):
-                # Function definitions - analyze body for lexical scope access
-                node_deps = self._dep_walker.analyze(node)
-                deps.update(node_deps)
-
-            else:
-                # Unknown node type - try to analyze it
-                try:
-                    node_deps = self._dep_walker.analyze(node)
-                    deps.update(node_deps)
-                except (AttributeError, TypeError) as e:
-                    # Expected for some node types that don't support dependency analysis
-                    logger.debug(f"Skipping node analysis: {type(node).__name__}: {e}")
 
     # ─────────────────────────────────────────────────────────────────────────
     # Call-site validation

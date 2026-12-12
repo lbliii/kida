@@ -39,7 +39,7 @@ def test_large_app_analysis_packet_combines_static_facts() -> None:
     packet = _load_analysis_packet().build_large_app_packet()
 
     assert packet["template"] == "page.html"
-    assert packet["required_context"] == ["body_html", "card", "page", "user"]
+    assert packet["required_context"] == ["body_html", "page", "user"]
     assert [item["name"] for item in packet["components"]] == ["card"]
     assert [(item["name"], item["value"]) for item in packet["literal_attributes"]] == [
         ("id", "thread"),

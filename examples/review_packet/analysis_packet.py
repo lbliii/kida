@@ -66,7 +66,6 @@ def build_large_app_packet() -> dict[str, object]:
             for issue in check_context_contract(
                 template,
                 provided={"page.title", "body_html"},
-                globals={"card"},
             )
         ],
         "components": components,

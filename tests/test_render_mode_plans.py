@@ -58,8 +58,8 @@ AST_CASES = (
         "region",
         {"region": ('{% region panel(name) %}<p>{{ name }}</p>{% end %}{{ panel("x") }}')},
         "region",
-        "319763b427a0e90f",
-        "c8690ec35716e6b2",
+        "79c7a4e9986eec48",
+        "ee9bfdb3a6a4a3b3",
     ),
     (
         "async",

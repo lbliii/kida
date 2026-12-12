@@ -81,7 +81,8 @@ def validate_template_block(template: Template, block_name: str) -> bool:
 def get_structure(env: Environment, template_name: str) -> TemplateStructureManifest | None:
     """Get lightweight structure manifest for a template.
 
-    Returns block names, extends parent, block hashes, and dependencies.
+    Returns block names (including inherited blocks), the extends parent,
+    block hashes, and dependencies. This loads the parent chain.
     Cached by Environment for reuse. Returns None if template not found
     or analysis unavailable (e.g., no preserved AST).
 
