@@ -1,12 +1,19 @@
 # Kida dialect manifest
 
-Status: design for the rest of [kida#395](https://github.com/lbliii/kida/issues/395).
-`kida --version` and `kida --version --json` are implemented. `kida syntax`
-is not. The syntax document is the API, and it has to be generated from
-the parser tables or it will drift.
+Status: implemented for [kida#395](https://github.com/lbliii/kida/issues/395).
+`kida --version`, `kida --version --json`, `kida syntax --json`, and
+`kida syntax --prompt` all ship. The generator is
+`src/kida/dialect_manifest.py`. The command is `src/kida/_cli/syntax.py`.
+The schema is `schemas/syntax/v1/syntax.schema.json`. A committed snapshot
+lives at `tests/fixtures/syntax/kida.syntax.v1.json`.
+
+The syntax document is the API. It is generated from the parser and runtime
+registries, so a new tag or filter cannot render without an entry. A later
+Bangle file format reuses this manifest to tell an agent exactly which Kida
+syntax is valid.
 
 Companion: [chirp#1111](https://github.com/lbliii/chirp/issues/1111), which
-embeds `dialect_id` and, once this exists, `dialect_digest`. Catalog
+embeds `dialect_id` and `dialect_digest`. Catalog
 snippets already shipped in [kida#394](https://github.com/lbliii/kida/issues/394)
 (kida#396). This document does not change `import` or `call`.
 
@@ -15,30 +22,33 @@ snippets already shipped in [kida#394](https://github.com/lbliii/kida/issues/394
 `kida --version` prints one line:
 
 ```text
-kida 0.13.0 (dialect kida-1, Python 3.14.x, free-threaded)
+kida 0.14.0 (dialect kida-1, Python 3.14.x, free-threaded)
 ```
 
 `kida --version --json` prints `kida.version/1` with sorted keys:
 
 ```json
 {
+  "dialect_digest": "<sha256 of canonical kida.syntax/1>",
   "dialect_id": "kida-1",
   "free_threaded": true,
-  "kida": "0.13.0",
+  "kida": "0.14.0",
   "python": "3.14.2",
   "schema": "kida.version/1"
 }
 ```
 
-`dialect_id` lives in `src/kida/_dialect.py`. Bump it only when the
-language changes. There is no `dialect_digest` yet. Chirp must treat a
-missing digest as `null` and not invent one.
+`dialect_id` lives in `src/kida/dialect.py` (`src/kida/_dialect.py` re-exports
+it). Bump it only when the language changes. `dialect_digest` is the sha256
+of the canonical syntax document. It changes when that document changes,
+including a new filter. The plain `kida --version` line does not compute it.
+Chirp must treat a missing digest as `null` and not invent one. Old Kida
+builds omit the field.
 
-`kida --version` still imports the package, and `kida.__version__` is
-`importlib.metadata.version("kida-templates")`. A frozen bundle without
-metadata fails at import. That is [kida#392](https://github.com/lbliii/kida/issues/392),
-not this command. When #392 embeds a version constant, `--version` should
-read it and keep this JSON shape.
+`kida --version` still imports the package. `kida.__version__` is the
+constant in `src/kida/__about__.py` (shipped with
+[kida#392](https://github.com/lbliii/kida/issues/392)). `--version` reads
+that constant and keeps this JSON shape.
 
 ## Syntax document
 
@@ -61,8 +71,8 @@ a name is missing from the generated document. A hand-maintained list
 will rot; do not add one.
 
 `dialect_digest` is the sha256 of the canonical JSON (sorted keys, no
-whitespace differences). `kida --version --json` gains the field in the
-same change. `dialect_id` stays `kida-1` until a syntax change; the digest
+whitespace differences, trailing newline). `kida --version --json` carries
+the field. `dialect_id` stays `kida-1` until a syntax change; the digest
 changes when the document changes, including a new filter. Agents cache
 on the digest. Humans talk about the id.
 
@@ -85,8 +95,8 @@ The sheet tells the agent to run `kida components <root> --json` for
 
 ## Docs
 
-`site/content/llms.txt` already names `kida --version --json`. Add
-`kida syntax --json` and `--prompt` in the implementation PR.
+`site/content/llms.txt` names `kida --version --json`, `kida syntax --json`,
+and `kida syntax --prompt`.
 `site/content/docs/reference/cli.md` gains a section. The scaffolded
 Chirp `AGENTS.md` points at Chirp's agent-context command, which embeds
 this digest, rather than at three separate Kida invocations.

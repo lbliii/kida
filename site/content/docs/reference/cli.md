@@ -14,6 +14,7 @@ tags:
   - components
   - readme
   - extract
+  - syntax
 keywords:
   - kida check
   - kida render
@@ -22,6 +23,7 @@ keywords:
   - kida readme
   - kida extract
   - kida compile
+  - kida syntax
   - command line
   - template validation
 icon: terminal
@@ -29,7 +31,7 @@ icon: terminal
 
 # CLI Reference
 
-Kida ships nine subcommands: `check`, `compile`, `render`, `fmt`, `components`, `readme`, `extract`, `manifest`, and `diff`. All are available through the `kida` entry point or `python -m kida`. `kida --version` (`-V`) prints the installed version, and `kida --version --json` prints the `kida.version/1` document (version, Python, free-threading, and `dialect_id`).
+Kida ships ten subcommands: `check`, `compile`, `render`, `fmt`, `components`, `readme`, `extract`, `manifest`, `diff`, and `syntax`. All are available through the `kida` entry point or `python -m kida`. `kida --version` (`-V`) prints the installed version, and `kida --version --json` prints the `kida.version/1` document (version, Python, free-threading, `dialect_id`, and `dialect_digest`).
 
 ```bash
 kida <command> [options]
@@ -41,11 +43,13 @@ The public CLI contract is the set of subcommands and flags documented here.
 Output text can become clearer, but machine-readable JSON shapes for
 `check --format json`, `components --json`, `readme --json`, `manifest`, and
 `compile` should only change deliberately with docs and changelog updates when
-behavior changes. `kida compile` prints a `kida.precompile/1` report.
+behavior changes. `kida compile` prints a `kida.precompile/1` report. `syntax --json` should only change deliberately with docs and changelog updates
+when behavior changes. The syntax manifest's `dialect_digest` is the sha256 of
+its canonical JSON. Agents cache on that digest.
 
 The stable Python entry point is `kida.cli:main`. Command implementations are
 loaded lazily after argparse selects a subcommand, so importing the entry point
-does not load diagnostic, formatting, extraction, README, manifest, or render
+does not load diagnostic, formatting, extraction, README, manifest, syntax, or render
 command machinery. The private `kida._cli` package is an implementation detail,
 not an additional programmatic API.
 
@@ -557,6 +561,28 @@ Scan only `.html` and `.kida` files:
 ```bash
 kida extract templates/ --ext .html --ext .kida
 ```
+
+## kida syntax
+
+Print the dialect manifest agents use to see which Kida syntax is valid. Both forms are generated from the same parser and runtime registries, so a new tag or filter cannot render without an entry.
+
+```bash
+kida syntax --json
+kida syntax --prompt
+```
+
+One of `--json` or `--prompt` is required.
+
+**Flags:**
+
+| Flag | Description |
+|------|-------------|
+| `--json` | Write `kida.syntax/1` to stdout. Keys are sorted, there is no timestamp, and the text ends with a newline. |
+| `--prompt` | Write an agent cheat sheet of at most 80 lines. It leads with the traps (`include` does not take arguments, closers are `{% end %}`, there is no `namespace()`), then the statement shapes. |
+
+The sheet tells the agent to run `kida components <root> --json` for paste-ready `import` and `call` strings. It does not copy the component catalog.
+
+`dialect_digest` on `kida --version --json` is the sha256 of the canonical syntax JSON (sorted keys, no extra whitespace). The human-readable `--version` line still names the dialect id (`kida-1`) and does not compute the digest. The JSON Schema is `schemas/syntax/v1/syntax.schema.json`. A later Bangle file format reuses this manifest to tell an agent exactly which Kida syntax is valid.
 
 ## Exit Codes
 

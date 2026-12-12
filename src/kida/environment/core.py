@@ -1443,7 +1443,11 @@ class Environment:
                     self._structure_manifest_cache.pop(name, None)
 
     def get_template_structure(self, name: str) -> TemplateStructureManifest | None:
-        """Return lightweight manifest with extends/blocks/dependencies."""
+        """Return lightweight manifest with extends, blocks, and dependencies.
+
+        Unlike ``template_metadata()``, this follows ``{% extends %}`` and
+        includes parent blocks. The parent is loaded for that report.
+        """
         from kida.analysis.metadata import TemplateStructureManifest
 
         try:
@@ -1458,7 +1462,8 @@ class Environment:
 
             try:
                 template = self.get_template(name)
-                meta = template.template_metadata()
+                # Structure reports the inheritance chain. Plain analysis does not.
+                meta = template.template_metadata(follow_extends=True)
                 if meta is None:
                     return None
             except TemplateNotFoundError, TemplateSyntaxError:

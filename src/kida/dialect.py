@@ -7,6 +7,10 @@ do not bump it.
 
 ``kida._dialect`` re-exports the same constant so existing imports keep
 working. New code should import it from this module.
+
+The content digest is not stored here. ``kida syntax --json`` builds the
+manifest, and ``dialect_digest`` in ``kida --version --json`` is the sha256
+of that document. This module does not import the generator.
 """
 
 from __future__ import annotations

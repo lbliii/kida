@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `kida syntax --json` writes the `kida.syntax/1` manifest generated from the parser, filter, test, global, and error registries. `kida syntax --prompt` writes an agent cheat sheet of at most 80 lines. `kida --version --json` adds `dialect_digest`, the sha256 of that manifest. A later Bangle file format can reuse the manifest to tell agents which Kida syntax is valid. (`#395`)
+
 ## [0.14.0] - 2026-12-11
 
 ### Added
