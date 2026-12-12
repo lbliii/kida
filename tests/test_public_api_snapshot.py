@@ -275,6 +275,7 @@ EXPECTED_PUBLIC_API = {
 EXPECTED_CLI_CONTRACT = {
     "subcommands": [
         "check",
+        "compile",
         "components",
         "diff",
         "extract",
@@ -296,6 +297,7 @@ EXPECTED_CLI_CONTRACT = {
             "--validate-calls",
             "-h",
         ],
+        "compile": ["--help", "--out", "-h"],
         "components": ["--filter", "--help", "--json", "--root", "-h"],
         "diff": ["--help", "-h"],
         "extract": ["--ext", "--help", "--output", "-h", "-o"],

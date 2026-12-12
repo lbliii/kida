@@ -256,6 +256,41 @@ template = env.get_template("page.html")
 
 **Raises**: `TemplateNotFoundError`, `TemplateSyntaxError`
 
+#### precompile(names=None, *, cache)
+
+Compile every reachable template into `cache` and return a `PrecompileReport`.
+
+`names` selects the starting templates. When it is omitted, the loader's full list is the start. Static `include`, `extends`, `import`, and `embed` targets are compiled too. `./page.html` and `page.html` are one template. A syntax or missing-template error is a row on the report. The other templates are still written.
+
+`cache` is a writable `BytecodeCache` or a directory path. The directory receives bytecode files and a sorted `kida.precompile/1` manifest with no timestamps.
+
+```python
+from pathlib import Path
+
+from kida import Environment, FileSystemLoader
+from kida.bytecode_cache import BytecodeCache
+
+env = Environment(
+    loader=FileSystemLoader("templates"),
+    auto_reload=False,
+    bytecode_cache=False,
+)
+report = env.precompile(cache=Path("build/kida-cache"))
+
+runtime = Environment(
+    loader=FileSystemLoader("templates"),
+    auto_reload=False,
+    bytecode_cache=BytecodeCache(Path("build/kida-cache"), readonly=True),
+)
+html = runtime.get_template("index.html").render()
+```
+
+Load the same directory with `readonly=True` and `auto_reload=False`. The first render uses the manifest's template name and ABI tag and does not hash the source. A missing entry or an ABI mismatch raises `kida.bytecode_cache.PrecompiledCacheError`. `on_mismatch="recompile"` compiles that template in memory and still does not write. A writable cache ignores `on_mismatch` and keeps hashing source.
+
+The ABI tag includes a `t` on free-threaded Python (`py314t_...`) and no `t` on a regular build (`py314_...`). A cache built on one does not load on the other.
+
+**Raises**: `TemplateRuntimeError` when no loader is configured, `ValueError` when `cache` is readonly, `TypeError` when `cache` is not a cache or a path.
+
 #### from_string(source, name=None)
 
 Compile a template from string (not cached in the template cache).
