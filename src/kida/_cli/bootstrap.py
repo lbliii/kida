@@ -27,6 +27,7 @@ _COMMAND_MODULES: Mapping[str, str] = MappingProxyType(
         "manifest": "kida._cli.manifest",
         "diff": "kida._cli.diff",
         "fmt": "kida._cli.fmt",
+        "syntax": "kida._cli.syntax",
     }
 )
 

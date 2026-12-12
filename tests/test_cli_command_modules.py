@@ -46,6 +46,8 @@ tracked = [
     "kida._cli.manifest",
     "kida._cli.diff",
     "kida._cli.fmt",
+    "kida._cli.syntax",
+    "kida.dialect_manifest",
     "kida.diagnostic_collection",
     "kida._diagnostic_renderers",
     "kida.formatter",
@@ -78,6 +80,8 @@ tracked = [
     "kida._cli.manifest",
     "kida._cli.diff",
     "kida._cli.fmt",
+    "kida._cli.syntax",
+    "kida.dialect_manifest",
 ]
 print(json.dumps({"status": status, "loaded": [name for name in tracked if name in sys.modules]}))
 """
@@ -458,7 +462,17 @@ def test_readme_command_failure_boundaries(
 
 
 _CLI_HELP = Path(__file__).resolve().parent / "fixtures" / "cli_help"
-_COMMANDS = ("check", "render", "extract", "readme", "components", "manifest", "diff", "fmt")
+_COMMANDS = (
+    "check",
+    "render",
+    "extract",
+    "readme",
+    "components",
+    "manifest",
+    "diff",
+    "fmt",
+    "syntax",
+)
 
 
 def _stable_cli_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -496,7 +510,7 @@ def _assert_help(text: str, command: str) -> None:
     assert body == _help_text(command)
     assert usage.startswith("usage: kida")
     if command == "root":
-        assert "{check,render,extract,readme,components,manifest,diff,fmt}" in usage
+        assert "{check,render,extract,readme,components,manifest,diff,fmt,syntax}" in usage
     for line in body.splitlines():
         if not line.startswith("  ") or line.startswith("   "):
             continue
@@ -665,6 +679,8 @@ def test_invalid_choices_exit_two(
         (["manifest", "templates"], "manifest"),
         (["diff", "old.json", "new.json"], "diff"),
         (["fmt", "page.html"], "fmt"),
+        (["syntax", "--json"], "syntax"),
+        (["syntax", "--prompt"], "syntax"),
     ],
 )
 def test_minimal_command_lines_parse(argv: list[str], command: str) -> None:
