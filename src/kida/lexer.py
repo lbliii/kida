@@ -151,9 +151,11 @@ class LexerError(Exception):
         error_line = lines[self.lineno - 1] if self.lineno <= len(lines) else ""
         pointer = " " * self.col_offset + "^"
 
+        filename = getattr(self, "filename", None)
+        location = f"{filename}:{self.lineno}" if filename else f"line {self.lineno}"
         msg = f"""
 Lexer Error: {self.message}
-  --> line {self.lineno}:{self.col_offset}
+  --> {location}:{self.col_offset}
    |
  {self.lineno:>3} | {error_line}
    | {pointer}

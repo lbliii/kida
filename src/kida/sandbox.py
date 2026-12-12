@@ -346,9 +346,37 @@ def _is_type_blocked(obj: object, policy: SandboxPolicy) -> bool:
     return obj_type in _UNSAFE_TYPES or obj_type in policy.blocked_types
 
 
-def _make_sandboxed_getattr(policy: SandboxPolicy):
+def _make_sandboxed_getattr(policy: SandboxPolicy, *, strict: bool = False):
     """Create a sandboxed version of safe_getattr."""
     from kida.template.helpers import MISSING, UNDEFINED
+
+    def missing(obj: object, name: str) -> object:
+        if not strict:
+            return UNDEFINED
+        from itertools import islice
+
+        from kida.exceptions import UndefinedError
+        from kida.render_context import get_render_context
+
+        # Suggest only permitted field names on plain records. Avoid inspecting
+        # arbitrary objects or enumerating unbounded data in the error path.
+        names = (
+            frozenset(
+                key
+                for key in islice(obj, 128)
+                if type(key) is str and not _is_attr_blocked(key, policy)
+            )
+            if type(obj) is dict
+            else frozenset()
+        )
+        ctx = get_render_context()
+        raise UndefinedError(
+            name,
+            ctx.template_name if ctx else None,
+            ctx.line if ctx else None,
+            available_names=names,
+            kind="attribute/key",
+        ) from None
 
     def sandboxed_getattr(obj: object, name: str) -> object:
         if obj is None:
@@ -359,7 +387,7 @@ def _make_sandboxed_getattr(policy: SandboxPolicy):
                     suggestion=f"Remove the attribute access, or add {name!r} to "
                     "SandboxPolicy(allowed_attributes=...) if you trust this template.",
                 )
-            return UNDEFINED
+            return missing(obj, name)
         if _blocked_unless_data(obj, name, policy):
             raise SecurityError(
                 f"Access to attribute {name!r} is blocked by sandbox policy",
@@ -383,7 +411,7 @@ def _make_sandboxed_getattr(policy: SandboxPolicy):
             val = getattr(obj, name, MISSING)
             if val is not MISSING:
                 return "" if val is None else val
-            return UNDEFINED
+            return missing(obj, name)
         if isinstance(obj, dict):
             d = cast("dict[str, Any]", obj)
             try:
@@ -394,7 +422,7 @@ def _make_sandboxed_getattr(policy: SandboxPolicy):
                     val = getattr(obj, name)
                     return "" if val is None else val
                 except AttributeError:
-                    return UNDEFINED
+                    return missing(obj, name)
         if isinstance(obj, Mapping):
             # Same key-first order as dicts.
             try:
@@ -406,7 +434,7 @@ def _make_sandboxed_getattr(policy: SandboxPolicy):
             val = getattr(obj, name, MISSING)
             if val is not MISSING:
                 return "" if val is None else val
-            return UNDEFINED
+            return missing(obj, name)
         val = getattr(obj, name, MISSING)
         if val is not MISSING:
             return "" if val is None else val
@@ -414,7 +442,7 @@ def _make_sandboxed_getattr(policy: SandboxPolicy):
             val = cast("Mapping[str, Any]", obj)[name]
             return "" if val is None else val
         except KeyError, TypeError:
-            return UNDEFINED
+            return missing(obj, name)
 
     return sandboxed_getattr
 
@@ -627,8 +655,12 @@ def patch_template_namespace(
     Called by Template.__init__ when the environment is a SandboxedEnvironment.
     Replaces unsafe functions with sandboxed versions.
     """
-    # Replace attribute access functions
-    namespace["_getattr"] = _make_sandboxed_getattr(policy)
+    # Keep the environment's undefined policy after installing access checks.
+    from kida.template.helpers import strict_getattr
+
+    namespace["_getattr"] = _make_sandboxed_getattr(
+        policy, strict=namespace.get("_getattr") is strict_getattr
+    )
     namespace["_getattr_none"] = _make_sandboxed_getattr_none(policy)
 
     # Replace call helper with sandboxed version that blocks unsafe callables

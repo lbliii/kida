@@ -323,6 +323,7 @@ EXPECTED_CLI_CONTRACT = {
             "--data",
             "--data-format",
             "--data-str",
+            "--error-format",
             "--explain",
             "--help",
             "--mode",

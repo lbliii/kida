@@ -33,6 +33,7 @@ Example:
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 from enum import Enum
 from html import escape as html_escape
@@ -601,6 +602,27 @@ def build_source_snippet(
     return SourceSnippet(lines=lines, error_line=error_line, column=column)
 
 
+def _column_in_snippet(snippet: SourceSnippet, needle: str | None) -> int | None:
+    """Return the 0-based column of ``needle`` on the snippet's error line."""
+    if not needle:
+        return None
+    for lineno, content in snippet.lines:
+        if lineno == snippet.error_line:
+            index = content.find(needle)
+            return index if index >= 0 else None
+    return None
+
+
+def locate_in_snippet(snippet: SourceSnippet | None, needle: str | None) -> SourceSnippet | None:
+    """Attach a column to a runtime snippet when the failing text is on its line."""
+    if snippet is None or snippet.column is not None:
+        return snippet
+    column = _column_in_snippet(snippet, needle)
+    if column is None:
+        return snippet
+    return dataclasses.replace(snippet, column=column)
+
+
 class TemplateError(Exception):
     """Base exception for all Kida template errors.
 
@@ -807,7 +829,11 @@ class TemplateRuntimeError(TemplateError):
         self.template_name = template_name
         self.lineno = lineno
         self.suggestion = suggestion
-        self.source_snippet = source_snippet
+        expression_text = expression
+        if expression_text:
+            expression_text = expression_text.strip().removeprefix("{{{").removeprefix("{{")
+            expression_text = expression_text.removesuffix("}}}").removesuffix("}}").strip()
+        self.source_snippet = locate_in_snippet(source_snippet, expression_text or None)
         self.template_stack = template_stack or []
         self.component_stack = component_stack or []
         self.code = code if code is not None else ErrorCode.RUNTIME_ERROR
@@ -1053,7 +1079,7 @@ class UndefinedError(TemplateError):
         self.lineno = lineno
         self.available_names = frozenset(available_names or ())
         self._available_names = self.available_names or None
-        self.source_snippet = source_snippet
+        self.source_snippet = locate_in_snippet(source_snippet, name)
         self.template_stack = list(template_stack or [])
         self.component_stack = list(component_stack or [])
         self.kind = kind

@@ -416,6 +416,43 @@ jobs:
           if-no-files-found: warn
         continue-on-error: true
 
+  # Seeded random fuzz: the Plume-style harnesses again with a fresh seed each run and a bounded budget.
+  # The seed is the run id, printed in the pytest header; replay with KIDA_FUZZ=random KIDA_FUZZ_SEED=<seed>.
+  # The deterministic corpus and the fixed-seed run in the main job are unchanged.
+  fuzz-random:
+    name: Fuzz (seeded random)
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14t"
+
+      - name: Cache uv dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock') }}
+          restore-keys: |
+            uv-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: uv sync --group dev
+
+      - name: Run the Plume-style fuzzers with a random seed
+        env:
+          CI: true
+          PYTHON_GIL: "0"
+          KIDA_FUZZ: random
+          KIDA_FUZZ_EXAMPLES: "300"
+          KIDA_FUZZ_SEED: ${{ github.run_id }}
+        run: |
+          uv run pytest -n 0 -q --tb=short --timeout=900 tests/test_plume_style_fuzz.py tests/test_plume_limits_fuzz.py
+
   # Benchmark regression check (runs on PR and main; fails if >threshold slower than baseline)
   benchmark-regression:
     name: Benchmark Regression

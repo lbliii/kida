@@ -95,3 +95,27 @@ def assert_contains(template_result: str, *expected_parts: str) -> None:
             f"  Missing: {part!r}\n"
             f"  Actual: {template_result!r}"
         )
+
+
+# --- randomized fuzz mode ------------------------------------------------------
+# KIDA_FUZZ=random picks one seed per run (or takes KIDA_FUZZ_SEED), applies it to every
+# Hypothesis test and prints it, so a failing run can be replayed exactly. See tests/fuzz_budget.py.
+
+
+def pytest_configure(config):
+    from tests import fuzz_budget
+
+    if fuzz_budget.RANDOM and config.getoption("hypothesis_seed", None) is None:
+        import random
+
+        config.option.hypothesis_seed = int(
+            os.environ.get("KIDA_FUZZ_SEED") or random.SystemRandom().randrange(2**32)
+        )
+
+
+def pytest_report_header(config):
+    from tests import fuzz_budget
+
+    if fuzz_budget.RANDOM:
+        return f"kida fuzz: random, seed={config.getoption('hypothesis_seed')}, examples={fuzz_budget.RANDOM_EXAMPLES} (replay: KIDA_FUZZ=random KIDA_FUZZ_SEED=<seed>)"
+    return "kida fuzz: ci (fixed seed)"
