@@ -125,29 +125,17 @@ class TestDependencyWalker:
         assert "config.sort_key" in deps
 
     def test_set_creates_local(self) -> None:
-        """Set statement creates local scope.
-
-        Note: The current implementation may detect {{ x }} as a dependency
-        before the set is analyzed. This is conservative over-approximation.
-        The key test is that page.value IS detected as a dependency.
-        """
+        """Set statement creates local scope for later reads."""
         env = Environment()
         t = env.from_string("""
             {% set x = page.value %}
             {{ x }}
         """)
         deps = t.depends_on()
-        assert "page.value" in deps
-        # Note: x may or may not be in deps depending on parse order
-        # The important thing is the RHS dependency is tracked
+        assert deps == frozenset({"page.value"})
 
     def test_let_creates_template_scope(self) -> None:
-        """Let statement creates template-wide scope.
-
-        Note: The dependency walker currently detects {{ counter }} as a
-        dependency before the let statement is processed. This is expected
-        conservative behavior - the walker over-approximates dependencies.
-        """
+        """Let binds a name for later reads in the same scope."""
         env = Environment()
         t = env.from_string("""
             {% let counter = 0 %}
@@ -157,10 +145,8 @@ class TestDependencyWalker:
             {{ counter }}
         """)
         deps = t.depends_on()
-        # Counter is initialized with constant 0, no external deps
-        # The "counter" in set is updating the let-scoped var
-        # range is a builtin, so excluded
-        assert "range" not in deps
+        # counter is assigned by let before it is read; range is a builtin.
+        assert deps == frozenset()
 
     def test_conditional_both_branches(self) -> None:
         """Conditional tracks dependencies in all branches."""
