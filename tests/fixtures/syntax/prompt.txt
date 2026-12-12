@@ -1,0 +1,69 @@
+Kida syntax cheat sheet. Dialect kida-1.
+Digest: e713987ef033443ad0c7b8fb362dee9f0cab336e1ff6298054cef946f09f06f5 (sha256 of canonical kida.syntax/1).
+Full manifest: kida syntax --json.
+Component import and call strings: kida components <root> --json.
+A later Bangle file format reuses this manifest to say which Kida syntax is valid.
+
+Traps:
+- {% include "x.html", a=b %} is not valid (K-PAR-007: include does not take arguments). Use {% from "x.html" import name %} and {{ name(...) }}. kida components <root> --json has the exact import and call strings. The parser cannot know the {% def %} name.
+- Closers are {% end %}, not {% endif %} or {% endmacro %}. {% raw %} closes with {% endraw %}.
+- Kida has no namespace() — use {% let %} at template scope, or {% export x = ... %} to write to outer scope from inside a block.
+- Kida has no {% fill %}/{% endfill %} — use {% slot name %}...{% end %} inside a {% call %} block.
+- Kida uses unified {% end %} for all blocks — {% def ... %}...{% end %}.
+- Kida uses unified {% end %} for block-capture. Prefer {% capture x %}...{% end %} or {% let x %}...{% end %}.
+- Kida has no {% fill %} tag — use {% slot name %}...{% end %} inside a {% call %} block.
+- Kida uses {% def %} for macros — {% def name(...) %}...{% end %} (supports caller() and named slots).
+
+Statements:
+  async: {% async for item in items %}...{% end %}
+  block: {% block name %}...{% end %}
+  break: {% break %} (no closer)
+  cache: {% cache key %}...{% end %}
+  call: {% call name(args) %}...{% end %}
+  capture: {% capture name %}...{% end %}
+  continue: {% continue %} (no closer)
+  def: {% def name(params) %}...{% end %}
+  embed: {% embed "file.html" %}...{% end %}
+  export: {% export target = expr %} (no closer)
+  extends: {% extends "base.html" %} (no closer)
+  filter: {% filter name %}...{% end %}
+  flush: {% flush %} (no closer)
+  for: {% for item in items %}...{% end %}
+  fragment: {% fragment name %}...{% end %}
+  from: {% from "file.html" import name %} (no closer)
+  globals: {% globals %}...{% end %}
+  if: {% if expr %}...{% end %}
+  import: {% import "file.html" as name %} (no closer)
+  imports: {% imports %}...{% end %}
+  include: {% include "file.html" [with context] [ignore missing] %} (no closer)
+  let: {% let target = expr %} (no closer)
+  match: {% match expr %}{% case pattern %}...{% end %}
+  promote: {% promote target = expr %} (no closer)
+  provide: {% provide key = expr %}...{% end %}
+  push: {% push "name" %}...{% end %}
+  raw: {% raw %}...{% endraw %}
+  region: {% region name(params) %}...{% end %}
+  set: {% set target = expr %} (no closer)
+  slot: {% slot name %}...{% end %}
+  spaceless: {% spaceless %}...{% end %}
+  stack: {% stack "name" %} (no closer)
+  template: {% template name: Type %} (no closer)
+  trans: {% trans %}...{% end %}
+  try: {% try %}...{% fallback %}...{% end %}
+  unless: {% unless expr %}...{% end %}
+  while: {% while expr %}...{% end %}
+  with: {% with target = expr %}...{% end %}
+  yield: {% yield [name] %} (no closer)
+
+Filters: abs, attr, batch, capitalize, center, classes, commas, compact, count, csp_nonce, d
+  date, debug, decimal, default, dictsort, e, escape, filesizeformat, first, float, format
+  format_number, get, groupby, indent, int, join, last, length, list, lower, map, max, min
+  pluralize, pprint, random, reject, rejectattr, replace, require, reverse, round, safe, select
+  selectattr, shuffle, skip, slice, slug, sort, string, strip, striptags, sum, take, title
+  tojson, trim, truncate, typeof, unique, upper, urlencode, wordcount, wordwrap, xmlattr
+Tests: callable, defined, divisibleby, eq, equalto, even, false, ge, greaterthan, gt, hx_boosted
+  hx_request, hx_target, in, iterable, le, lessthan, lower, lt, mapping, match, ne, none, number
+  odd, sameas, sequence, string, true, undefined, upper
+Globals: _, _n, abs, bool, consume, csp_nonce, csrf_token, dict, enumerate, filter, float
+  hx_boosted, hx_request, hx_target, hx_trigger, int, len, list, map, max, min, range, reversed
+  set, sorted, str, sum, tuple, zip

@@ -1,0 +1,1092 @@
+{
+  "dialect_id": "kida-1",
+  "errors": [
+    {
+      "code": "K-A11Y-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-a11y-001",
+      "name": "A11Y_IMG_ALT"
+    },
+    {
+      "code": "K-A11Y-002",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-a11y-002",
+      "name": "A11Y_HEADING_ORDER"
+    },
+    {
+      "code": "K-A11Y-003",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-a11y-003",
+      "name": "A11Y_HTML_LANG"
+    },
+    {
+      "code": "K-A11Y-004",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-a11y-004",
+      "name": "A11Y_INPUT_LABEL"
+    },
+    {
+      "code": "K-CMP-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-cmp-001",
+      "name": "COMPONENT_CALL_SIGNATURE"
+    },
+    {
+      "code": "K-CMP-002",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-cmp-002",
+      "name": "COMPONENT_TYPE_MISMATCH"
+    },
+    {
+      "code": "K-CTX-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-ctx-001",
+      "name": "CONTEXT_MISSING"
+    },
+    {
+      "code": "K-CTX-002",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-ctx-002",
+      "name": "CONTEXT_UNUSED"
+    },
+    {
+      "code": "K-ESC-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-esc-001",
+      "name": "ESCAPE_ESCAPED_OUTPUT"
+    },
+    {
+      "code": "K-ESC-002",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-esc-002",
+      "name": "ESCAPE_TRUSTED_MARKUP"
+    },
+    {
+      "code": "K-ESC-003",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-esc-003",
+      "name": "ESCAPE_UNESCAPED_OUTPUT"
+    },
+    {
+      "code": "K-ESC-004",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-esc-004",
+      "name": "ESCAPE_TRUSTED_JSON"
+    },
+    {
+      "code": "K-ESC-005",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-esc-005",
+      "name": "ESCAPE_TRUSTED_XMLATTR"
+    },
+    {
+      "code": "K-LEX-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-lex-001",
+      "name": "UNCLOSED_TAG"
+    },
+    {
+      "code": "K-LEX-002",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-lex-002",
+      "name": "UNCLOSED_COMMENT"
+    },
+    {
+      "code": "K-LEX-003",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-lex-003",
+      "name": "UNCLOSED_VARIABLE"
+    },
+    {
+      "code": "K-LEX-004",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-lex-004",
+      "name": "TOKEN_LIMIT"
+    },
+    {
+      "code": "K-MOD-102",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-mod-102",
+      "name": "MODULARITY_EXTRACTION_CANDIDATE"
+    },
+    {
+      "code": "K-MOD-103",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-mod-103",
+      "name": "MODULARITY_PASS_THROUGH_COMPONENT"
+    },
+    {
+      "code": "K-PAR-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-par-001",
+      "name": "UNEXPECTED_TOKEN"
+    },
+    {
+      "code": "K-PAR-002",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-par-002",
+      "name": "UNCLOSED_BLOCK"
+    },
+    {
+      "code": "K-PAR-003",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-par-003",
+      "name": "INVALID_EXPRESSION"
+    },
+    {
+      "code": "K-PAR-004",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-par-004",
+      "name": "INVALID_FILTER"
+    },
+    {
+      "code": "K-PAR-005",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-par-005",
+      "name": "INVALID_TEST"
+    },
+    {
+      "code": "K-PAR-006",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-par-006",
+      "name": "INVALID_IDENTIFIER"
+    },
+    {
+      "code": "K-PAR-007",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-par-007",
+      "name": "UNSUPPORTED_SYNTAX"
+    },
+    {
+      "code": "K-PATH-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-path-001",
+      "name": "FRAGILE_TEMPLATE_PATH"
+    },
+    {
+      "code": "K-PRI-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-pri-001",
+      "name": "PRIVACY_SENSITIVE_CONTEXT"
+    },
+    {
+      "code": "K-PRI-002",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-pri-002",
+      "name": "PRIVACY_SECRET_LITERAL"
+    },
+    {
+      "code": "K-PRI-003",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-pri-003",
+      "name": "PRIVACY_SAFE_SENSITIVE_VALUE"
+    },
+    {
+      "code": "K-PRI-004",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-pri-004",
+      "name": "PRIVACY_BROAD_CONTEXT_OUTPUT"
+    },
+    {
+      "code": "K-PRI-005",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-pri-005",
+      "name": "PRIVACY_DYNAMIC_TEMPLATE_NAME"
+    },
+    {
+      "code": "K-RUN-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-001",
+      "name": "UNDEFINED_VARIABLE"
+    },
+    {
+      "code": "K-RUN-002",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-002",
+      "name": "FILTER_ERROR"
+    },
+    {
+      "code": "K-RUN-003",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-003",
+      "name": "TEST_ERROR"
+    },
+    {
+      "code": "K-RUN-004",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-004",
+      "name": "REQUIRED_VALUE"
+    },
+    {
+      "code": "K-RUN-005",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-005",
+      "name": "NONE_COMPARISON"
+    },
+    {
+      "code": "K-RUN-006",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-006",
+      "name": "INCLUDE_DEPTH"
+    },
+    {
+      "code": "K-RUN-007",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-007",
+      "name": "RUNTIME_ERROR"
+    },
+    {
+      "code": "K-RUN-008",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-008",
+      "name": "MACRO_NOT_FOUND"
+    },
+    {
+      "code": "K-RUN-009",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-009",
+      "name": "KEY_ERROR"
+    },
+    {
+      "code": "K-RUN-010",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-010",
+      "name": "ATTRIBUTE_ERROR"
+    },
+    {
+      "code": "K-RUN-011",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-011",
+      "name": "ZERO_DIVISION"
+    },
+    {
+      "code": "K-RUN-012",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-012",
+      "name": "TYPE_ERROR"
+    },
+    {
+      "code": "K-RUN-013",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-013",
+      "name": "MACRO_ITERATION"
+    },
+    {
+      "code": "K-RUN-014",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-014",
+      "name": "ENV_GARBAGE_COLLECTED"
+    },
+    {
+      "code": "K-RUN-015",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-015",
+      "name": "NOT_COMPILED"
+    },
+    {
+      "code": "K-RUN-016",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-016",
+      "name": "NO_LOADER"
+    },
+    {
+      "code": "K-RUN-017",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-run-017",
+      "name": "NOT_IN_RENDER_CONTEXT"
+    },
+    {
+      "code": "K-SEC-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-sec-001",
+      "name": "BLOCKED_ATTRIBUTE"
+    },
+    {
+      "code": "K-SEC-002",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-sec-002",
+      "name": "BLOCKED_TYPE"
+    },
+    {
+      "code": "K-SEC-003",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-sec-003",
+      "name": "RANGE_LIMIT"
+    },
+    {
+      "code": "K-SEC-004",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-sec-004",
+      "name": "BLOCKED_CALLABLE"
+    },
+    {
+      "code": "K-SEC-005",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-sec-005",
+      "name": "OUTPUT_LIMIT"
+    },
+    {
+      "code": "K-TPL-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-tpl-001",
+      "name": "TEMPLATE_NOT_FOUND"
+    },
+    {
+      "code": "K-TPL-002",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-tpl-002",
+      "name": "SYNTAX_ERROR"
+    },
+    {
+      "code": "K-TPL-003",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-tpl-003",
+      "name": "CIRCULAR_IMPORT"
+    },
+    {
+      "code": "K-TPL-004",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-tpl-004",
+      "name": "DEFINITION_NOT_TOPLEVEL"
+    },
+    {
+      "code": "K-TPL-005",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-tpl-005",
+      "name": "TEMPLATE_ROOT_CONFIGURATION"
+    },
+    {
+      "code": "K-TYP-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-typ-001",
+      "name": "TYPE_UNDECLARED_VARIABLE"
+    },
+    {
+      "code": "K-TYP-002",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-typ-002",
+      "name": "TYPE_UNUSED_DECLARATION"
+    },
+    {
+      "code": "K-TYP-003",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-typ-003",
+      "name": "TYPE_TYPO_SUGGESTION"
+    },
+    {
+      "code": "K-WARN-001",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-warn-001",
+      "name": "FILTER_PRECEDENCE"
+    },
+    {
+      "code": "K-WARN-002",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-warn-002",
+      "name": "JINJA2_SET_SCOPING"
+    }
+  ],
+  "filters": [
+    {
+      "name": "abs",
+      "signature": "(value)"
+    },
+    {
+      "name": "attr",
+      "signature": "(value, name)"
+    },
+    {
+      "name": "batch",
+      "signature": "(value, linecount, fill_with=None)"
+    },
+    {
+      "name": "capitalize",
+      "signature": "(value)"
+    },
+    {
+      "name": "center",
+      "signature": "(value, width=80)"
+    },
+    {
+      "name": "classes",
+      "signature": "(value)"
+    },
+    {
+      "name": "commas",
+      "signature": "(value)"
+    },
+    {
+      "name": "compact",
+      "signature": "(value, *, truthy=True)"
+    },
+    {
+      "name": "count",
+      "signature": "(value)"
+    },
+    {
+      "name": "csp_nonce",
+      "signature": "(value, nonce=None)"
+    },
+    {
+      "name": "d",
+      "signature": "(value, default='', boolean=False)"
+    },
+    {
+      "name": "date",
+      "signature": "(value, format='%Y-%m-%d')"
+    },
+    {
+      "name": "debug",
+      "signature": "(value, label=None, max_items=5)"
+    },
+    {
+      "name": "decimal",
+      "signature": "(value, places=2, *, strict=False)"
+    },
+    {
+      "name": "default",
+      "signature": "(value, default='', boolean=False)"
+    },
+    {
+      "name": "dictsort",
+      "signature": "(value, case_sensitive=False, by='key', reverse=False)"
+    },
+    {
+      "name": "e",
+      "signature": "(value)"
+    },
+    {
+      "name": "escape",
+      "signature": "(value)"
+    },
+    {
+      "name": "filesizeformat",
+      "signature": "(value, binary=False)"
+    },
+    {
+      "name": "first",
+      "signature": "(value)"
+    },
+    {
+      "name": "float",
+      "signature": "(value, default=0.0, strict=False)"
+    },
+    {
+      "name": "format",
+      "signature": "(value, *args, **kwargs)"
+    },
+    {
+      "name": "format_number",
+      "signature": "(value, decimal_places=0, *, strict=False)"
+    },
+    {
+      "name": "get",
+      "signature": "(value, key, default=None)"
+    },
+    {
+      "name": "groupby",
+      "signature": "(value, attribute)"
+    },
+    {
+      "name": "indent",
+      "signature": "(value, width=4, first=False)"
+    },
+    {
+      "name": "int",
+      "signature": "(value, default=0, strict=False)"
+    },
+    {
+      "name": "join",
+      "signature": "(value, separator='')"
+    },
+    {
+      "name": "last",
+      "signature": "(value)"
+    },
+    {
+      "name": "length",
+      "signature": "(value)"
+    },
+    {
+      "name": "list",
+      "signature": "(value)"
+    },
+    {
+      "name": "lower",
+      "signature": "(value)"
+    },
+    {
+      "name": "map",
+      "signature": "(value, *args, attribute=None)"
+    },
+    {
+      "name": "max",
+      "signature": "(value, attribute=None)"
+    },
+    {
+      "name": "min",
+      "signature": "(value, attribute=None)"
+    },
+    {
+      "name": "pluralize",
+      "signature": "(value, suffix='s')"
+    },
+    {
+      "name": "pprint",
+      "signature": "(value)"
+    },
+    {
+      "name": "random",
+      "signature": "(value)"
+    },
+    {
+      "name": "reject",
+      "signature": "(value, test_name=None, *args)"
+    },
+    {
+      "name": "rejectattr",
+      "signature": "(value, attr, *args)"
+    },
+    {
+      "name": "replace",
+      "signature": "(value, old, new, count=-1)"
+    },
+    {
+      "name": "require",
+      "signature": "(value, message=None, field_name=None)"
+    },
+    {
+      "name": "reverse",
+      "signature": "(value)"
+    },
+    {
+      "name": "round",
+      "signature": "(value, precision=0, method='common', *, strict=False)"
+    },
+    {
+      "name": "safe",
+      "signature": "(value, reason=None)"
+    },
+    {
+      "name": "select",
+      "signature": "(value, test_name=None, *args)"
+    },
+    {
+      "name": "selectattr",
+      "signature": "(value, attr, *args)"
+    },
+    {
+      "name": "shuffle",
+      "signature": "(value)"
+    },
+    {
+      "name": "skip",
+      "signature": "(value, count)"
+    },
+    {
+      "name": "slice",
+      "signature": "(value, slices, fill_with=None)"
+    },
+    {
+      "name": "slug",
+      "signature": "(value)"
+    },
+    {
+      "name": "sort",
+      "signature": "(value, reverse=False, case_sensitive=False, attribute=None)"
+    },
+    {
+      "name": "string",
+      "signature": "(value)"
+    },
+    {
+      "name": "strip",
+      "signature": "(value, chars=None)"
+    },
+    {
+      "name": "striptags",
+      "signature": "(value)"
+    },
+    {
+      "name": "sum",
+      "signature": "(value, attribute=None, start=0)"
+    },
+    {
+      "name": "take",
+      "signature": "(value, count)"
+    },
+    {
+      "name": "title",
+      "signature": "(value)"
+    },
+    {
+      "name": "tojson",
+      "signature": "(value, indent=None, *, attr=False)"
+    },
+    {
+      "name": "trim",
+      "signature": "(value, chars=None)"
+    },
+    {
+      "name": "truncate",
+      "signature": "(value, length=255, killwords=False, end='...', leeway=None)"
+    },
+    {
+      "name": "typeof",
+      "signature": "(value)"
+    },
+    {
+      "name": "unique",
+      "signature": "(value, case_sensitive=False, attribute=None)"
+    },
+    {
+      "name": "upper",
+      "signature": "(value)"
+    },
+    {
+      "name": "urlencode",
+      "signature": "(value)"
+    },
+    {
+      "name": "wordcount",
+      "signature": "(value)"
+    },
+    {
+      "name": "wordwrap",
+      "signature": "(value, width=79, break_long_words=True)"
+    },
+    {
+      "name": "xmlattr",
+      "signature": "(value)"
+    }
+  ],
+  "globals": [
+    {
+      "name": "_",
+      "signature": "(message)"
+    },
+    {
+      "name": "_n",
+      "signature": "(singular, plural, n)"
+    },
+    {
+      "name": "abs",
+      "signature": "(x, /)"
+    },
+    {
+      "name": "bool",
+      "signature": "(object=False, /)"
+    },
+    {
+      "name": "consume",
+      "signature": "(key, default=None)"
+    },
+    {
+      "name": "csp_nonce",
+      "signature": "()"
+    },
+    {
+      "name": "csrf_token",
+      "signature": "()"
+    },
+    {
+      "name": "dict",
+      "signature": "(...)"
+    },
+    {
+      "name": "enumerate",
+      "signature": "(iterable, start=0)"
+    },
+    {
+      "name": "filter",
+      "signature": "(function, iterable, /)"
+    },
+    {
+      "name": "float",
+      "signature": "(x=0, /)"
+    },
+    {
+      "name": "hx_boosted",
+      "signature": "()"
+    },
+    {
+      "name": "hx_request",
+      "signature": "()"
+    },
+    {
+      "name": "hx_target",
+      "signature": "()"
+    },
+    {
+      "name": "hx_trigger",
+      "signature": "()"
+    },
+    {
+      "name": "int",
+      "signature": "(...)"
+    },
+    {
+      "name": "len",
+      "signature": "(obj, /)"
+    },
+    {
+      "name": "list",
+      "signature": "(iterable=(), /)"
+    },
+    {
+      "name": "map",
+      "signature": "(function, iterable, /, *iterables, strict=False)"
+    },
+    {
+      "name": "max",
+      "signature": "(...)"
+    },
+    {
+      "name": "min",
+      "signature": "(...)"
+    },
+    {
+      "name": "range",
+      "signature": "(...)"
+    },
+    {
+      "name": "reversed",
+      "signature": "(sequence, /)"
+    },
+    {
+      "name": "set",
+      "signature": "(iterable=(), /)"
+    },
+    {
+      "name": "sorted",
+      "signature": "(iterable, /, *, key=None, reverse=False)"
+    },
+    {
+      "name": "str",
+      "signature": "(...)"
+    },
+    {
+      "name": "sum",
+      "signature": "(iterable, /, start=0)"
+    },
+    {
+      "name": "tuple",
+      "signature": "(iterable=(), /)"
+    },
+    {
+      "name": "zip",
+      "signature": "(*iterables, strict=False)"
+    }
+  ],
+  "schema": "kida.syntax/1",
+  "statements": [
+    {
+      "arguments": "{% async for item in items %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "async"
+    },
+    {
+      "arguments": "{% block name %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "block"
+    },
+    {
+      "arguments": "{% break %}",
+      "closer": null,
+      "name": "break"
+    },
+    {
+      "arguments": "{% cache key %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "cache"
+    },
+    {
+      "arguments": "{% call name(args) %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "call"
+    },
+    {
+      "arguments": "{% capture name %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "capture"
+    },
+    {
+      "arguments": "{% continue %}",
+      "closer": null,
+      "name": "continue"
+    },
+    {
+      "arguments": "{% def name(params) %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "def"
+    },
+    {
+      "arguments": "{% embed \"file.html\" %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "embed"
+    },
+    {
+      "arguments": "{% export target = expr %}",
+      "closer": null,
+      "name": "export"
+    },
+    {
+      "arguments": "{% extends \"base.html\" %}",
+      "closer": null,
+      "name": "extends"
+    },
+    {
+      "arguments": "{% filter name %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "filter"
+    },
+    {
+      "arguments": "{% flush %}",
+      "closer": null,
+      "name": "flush"
+    },
+    {
+      "arguments": "{% for item in items %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "for"
+    },
+    {
+      "arguments": "{% fragment name %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "fragment"
+    },
+    {
+      "arguments": "{% from \"file.html\" import name %}",
+      "closer": null,
+      "name": "from"
+    },
+    {
+      "arguments": "{% globals %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "globals"
+    },
+    {
+      "arguments": "{% if expr %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "if"
+    },
+    {
+      "arguments": "{% import \"file.html\" as name %}",
+      "closer": null,
+      "name": "import"
+    },
+    {
+      "arguments": "{% imports %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "imports"
+    },
+    {
+      "arguments": "{% include \"file.html\" [with context] [ignore missing] %}",
+      "closer": null,
+      "name": "include"
+    },
+    {
+      "arguments": "{% let target = expr %}",
+      "closer": null,
+      "name": "let"
+    },
+    {
+      "arguments": "{% match expr %}{% case pattern %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "match"
+    },
+    {
+      "arguments": "{% promote target = expr %}",
+      "closer": null,
+      "name": "promote"
+    },
+    {
+      "arguments": "{% provide key = expr %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "provide"
+    },
+    {
+      "arguments": "{% push \"name\" %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "push"
+    },
+    {
+      "arguments": "{% raw %}...{% endraw %}",
+      "closer": "{% endraw %}",
+      "name": "raw"
+    },
+    {
+      "arguments": "{% region name(params) %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "region"
+    },
+    {
+      "arguments": "{% set target = expr %}",
+      "closer": null,
+      "name": "set"
+    },
+    {
+      "arguments": "{% slot name %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "slot"
+    },
+    {
+      "arguments": "{% spaceless %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "spaceless"
+    },
+    {
+      "arguments": "{% stack \"name\" %}",
+      "closer": null,
+      "name": "stack"
+    },
+    {
+      "arguments": "{% template name: Type %}",
+      "closer": null,
+      "name": "template"
+    },
+    {
+      "arguments": "{% trans %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "trans"
+    },
+    {
+      "arguments": "{% try %}...{% fallback %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "try"
+    },
+    {
+      "arguments": "{% unless expr %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "unless"
+    },
+    {
+      "arguments": "{% while expr %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "while"
+    },
+    {
+      "arguments": "{% with target = expr %}...{% end %}",
+      "closer": "{% end %}",
+      "name": "with"
+    },
+    {
+      "arguments": "{% yield [name] %}",
+      "closer": null,
+      "name": "yield"
+    }
+  ],
+  "tests": [
+    {
+      "name": "callable",
+      "signature": "(value)"
+    },
+    {
+      "name": "defined",
+      "signature": "(value)"
+    },
+    {
+      "name": "divisibleby",
+      "signature": "(value, num)"
+    },
+    {
+      "name": "eq",
+      "signature": "(value, other)"
+    },
+    {
+      "name": "equalto",
+      "signature": "(value, other)"
+    },
+    {
+      "name": "even",
+      "signature": "(value)"
+    },
+    {
+      "name": "false",
+      "signature": "(v)"
+    },
+    {
+      "name": "ge",
+      "signature": "(value, other)"
+    },
+    {
+      "name": "greaterthan",
+      "signature": "(value, other)"
+    },
+    {
+      "name": "gt",
+      "signature": "(value, other)"
+    },
+    {
+      "name": "hx_boosted",
+      "signature": "(value)"
+    },
+    {
+      "name": "hx_request",
+      "signature": "(value)"
+    },
+    {
+      "name": "hx_target",
+      "signature": "(value, target)"
+    },
+    {
+      "name": "in",
+      "signature": "(value, seq)"
+    },
+    {
+      "name": "iterable",
+      "signature": "(value)"
+    },
+    {
+      "name": "le",
+      "signature": "(value, other)"
+    },
+    {
+      "name": "lessthan",
+      "signature": "(value, other)"
+    },
+    {
+      "name": "lower",
+      "signature": "(value)"
+    },
+    {
+      "name": "lt",
+      "signature": "(value, other)"
+    },
+    {
+      "name": "mapping",
+      "signature": "(value)"
+    },
+    {
+      "name": "match",
+      "signature": "(value, pattern)"
+    },
+    {
+      "name": "ne",
+      "signature": "(value, other)"
+    },
+    {
+      "name": "none",
+      "signature": "(value)"
+    },
+    {
+      "name": "number",
+      "signature": "(value)"
+    },
+    {
+      "name": "odd",
+      "signature": "(value)"
+    },
+    {
+      "name": "sameas",
+      "signature": "(v, o)"
+    },
+    {
+      "name": "sequence",
+      "signature": "(value)"
+    },
+    {
+      "name": "string",
+      "signature": "(value)"
+    },
+    {
+      "name": "true",
+      "signature": "(v)"
+    },
+    {
+      "name": "undefined",
+      "signature": "(v)"
+    },
+    {
+      "name": "upper",
+      "signature": "(value)"
+    }
+  ],
+  "traps": [
+    {
+      "code": null,
+      "kind": "keyword",
+      "message": "Kida has no {% fill %}/{% endfill %} — use {% slot name %}...{% end %} inside a {% call %} block.",
+      "name": "endfill",
+      "shape": null
+    },
+    {
+      "code": null,
+      "kind": "keyword",
+      "message": "Kida uses unified {% end %} for all blocks — {% def ... %}...{% end %}.",
+      "name": "endmacro",
+      "shape": null
+    },
+    {
+      "code": null,
+      "kind": "keyword",
+      "message": "Kida uses unified {% end %} for block-capture. Prefer {% capture x %}...{% end %} or {% let x %}...{% end %}.",
+      "name": "endset",
+      "shape": null
+    },
+    {
+      "code": null,
+      "kind": "keyword",
+      "message": "Kida has no {% fill %} tag — use {% slot name %}...{% end %} inside a {% call %} block.",
+      "name": "fill",
+      "shape": null
+    },
+    {
+      "code": null,
+      "kind": "keyword",
+      "message": "Kida uses {% def %} for macros — {% def name(...) %}...{% end %} (supports caller() and named slots).",
+      "name": "macro",
+      "shape": null
+    },
+    {
+      "code": null,
+      "kind": "keyword",
+      "message": "Kida has no namespace() — use {% let %} at template scope, or {% export x = ... %} to write to outer scope from inside a block.",
+      "name": "namespace",
+      "shape": null
+    },
+    {
+      "code": "K-PAR-007",
+      "kind": "shape",
+      "message": "include does not take arguments",
+      "name": "include",
+      "shape": "keyword_arguments"
+    }
+  ]
+}
