@@ -279,7 +279,7 @@ class TestRenderContextIntegration:
         loader = DictLoader(
             {
                 "showcase/_tab_content.html": (
-                    "{% from 'showcase/_tab_content.html' import tab_section %}"
+                    "{% from 'showcase/_tab_content.html' import tab_section as imported %}"
                     "{% def tab_section() %}content{% end %}"
                 ),
             }

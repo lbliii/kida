@@ -462,6 +462,22 @@ env = Environment(
 
 Exceeding these limits raises `TemplateRuntimeError`. See [[docs/advanced/security|Security Hardening]] for details.
 
+### max_int_bits / max_sequence_size
+
+Arithmetic size guards. Template arithmetic that would build an absurdly large value raises `SizeLimitError` (`K-RUN-018`) *before* the value is built, whether the operands are literals or arrive through the render context. They cover `**` and integer `*` (result width), `*` repetition of str, bytes, list and tuple, growth by `+` and `~`, `range()`, and the `center`, `indent`, `batch` and `slice` filters.
+
+| Option | Type | Default | Sandbox default | Description |
+|--------|------|---------|-----------------|-------------|
+| `max_int_bits` | `int \| None` | `1_000_000` | `100_000` | Widest integer a template may build |
+| `max_sequence_size` | `int \| None` | `10_000_000` | `1_000_000` | Longest str, list, tuple or range a template may build |
+
+```python
+env = Environment(max_int_bits=4096, max_sequence_size=100_000)
+env = Environment(max_int_bits=None)  # turn a limit off
+```
+
+The limits are read when a template is compiled. Set them when you create the Environment, or call `clear_cache()` after changing them. The compile-time constant folder never builds values past 65,536 bits or 100,000 items, and leaves anything bigger for render time.
+
 ### enable_htmx_helpers
 
 Register HTMX helper globals (`hx_request`, `hx_target`, `hx_trigger`, `hx_boosted`, `csrf_token`).

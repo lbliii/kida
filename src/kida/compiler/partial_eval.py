@@ -77,6 +77,7 @@ from kida.nodes import (
     UnaryOp,
     With,
 )
+from kida.utils.safe_ops import fold_is_bounded
 
 _UNRESOLVED = _constants.UNRESOLVED
 _PARTIAL_EVAL_EXCEPTIONS = _constants.PARTIAL_EVAL_EXCEPTIONS
@@ -613,6 +614,11 @@ class PartialEvaluator(
     @staticmethod
     def _eval_binop(op: str, left: Any, right: Any) -> Any:
         """Evaluate a binary operation with known operands."""
+        # Never fold `9 ** 9 ** 9` or `"x" * 10 ** 10` at compile time: leave it for
+        # render time, where the Environment's size limits raise a clear error,
+        # instead of hanging the compiler.
+        if op in ("*", "**") and not fold_is_bounded(op, left, right):
+            return _UNRESOLVED
         try:
             if op == "+":
                 return left + right
