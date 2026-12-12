@@ -97,7 +97,6 @@ def test_a_call_missing_arguments_is_reported_on_the_call_line(before, after, gi
     assert "missing" in plain(info.value)
 
 
-@finding("a syntax error names the template '<template>' even when the template was given a name")
 @_FUZZ
 @given(before=st.integers(0, 4), bad=st.sampled_from(["{{ 1 + }}", "{{ (1 }}"]))
 def test_a_syntax_error_names_the_template(before, bad) -> None:
@@ -119,9 +118,6 @@ def colored_output(monkeypatch):
 
 
 @pytest.mark.usefixtures("colored_output")
-@finding(
-    "render-time errors carry ANSI color codes even when output is not a terminal; callers that show the message get raw escapes"
-)
 @_FUZZ
 @given(before=st.integers(0, 3), name=st.from_regex(r"nope[a-z]{0,3}", fullmatch=True))
 def test_a_render_error_message_is_plain_text_when_output_is_not_a_terminal(before, name) -> None:
@@ -131,7 +127,6 @@ def test_a_render_error_message_is_plain_text_when_output_is_not_a_terminal(befo
     assert ESC not in str(info.value)
 
 
-@finding("NO_COLOR is not honored by render-time error messages")
 def test_no_color_is_honored(colored_output, monkeypatch) -> None:
     monkeypatch.setattr(sys.stderr, "isatty", lambda: True)
     monkeypatch.setenv("NO_COLOR", "1")
@@ -143,7 +138,7 @@ def test_no_color_is_honored(colored_output, monkeypatch) -> None:
 @_FUZZ
 @given(st.sampled_from(["{{ 1 + }}", "{% for %}", "{{ (1 }}", "{% if x %}", "{{ x | }}"]))
 def test_compile_errors_are_plain_text(bad) -> None:
-    """Guard: syntax errors already are; the render-time findings above should reach the same bar."""
+    """Both syntax errors and render-time diagnostics stay plain in captured output."""
     with pytest.raises(TemplateError) as info:
         compile_quiet(plume_env(), bad)
     assert ESC not in str(info.value)
