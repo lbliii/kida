@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
@@ -39,7 +40,12 @@ from kida.exceptions import (
     TemplateNotFoundError,
     TemplateSyntaxError,
 )
-from kida.lexer import Lexer, LexerConfig
+from kida.lexer import Lexer, LexerConfig, LexerError
+from kida.observability import (
+    compile_logging_enabled,
+    log_cache,
+    log_compile,
+)
 from kida.template import Template
 from kida.utils.lru_cache import LRUCache
 from kida.utils.safe_ops import (
@@ -1137,6 +1143,7 @@ class Environment:
         if not self.auto_reload:
             cached: Template | None = self._cache.get(name)
             if cached is not None:
+                log_cache("memory", "hit", name)
                 return cached
 
         with self._cache_lock:
@@ -1156,13 +1163,16 @@ class Environment:
                     else:
                         # Source unchanged - return cached template
                         template: Template = cached
+                        log_cache("memory", "hit", name)
                         return template
                 else:
                     # auto_reload=False - return cached without checking
                     template = cached
+                    log_cache("memory", "hit", name)
                     return template
 
             # Load and compile
+            log_cache("memory", "miss", name)
             source, filename = self.loader.get_source(name)
 
             # A sealed precompiled cache is addressed by name and ABI tag.
@@ -1400,7 +1410,13 @@ class Environment:
         from kida.parser import Parser
 
         lexer = Lexer(source, self._lexer_config)
-        tokens = list(lexer.tokenize())
+        try:
+            tokens = list(lexer.tokenize())
+        except LexerError as exc:
+            # Lexer errors carry no template identity; attach it for diagnostics.
+            exc.filename = filename or name  # ty: ignore[unresolved-attribute]
+            exc.args = (exc._format_message(),)
+            raise
         parser = Parser(
             tokens,
             name,
@@ -1480,6 +1496,25 @@ class Environment:
         _emit_template_warnings(all_warnings)
         return template
 
+    def _compile_ast(
+        self, ast: TemplateNode, name: str | None, filename: str | None
+    ) -> tuple[Any, Any, list[Any]]:
+        """Compile a prepared AST and return code, precomputed data, and warnings."""
+        from kida.compiler import Compiler
+
+        compiler = Compiler(self)
+        code = compiler.compile(ast, name, filename)
+        precomputed = compiler.precomputed or None
+        # Deduplicate warnings (body is compiled multiple times for sync/stream/async)
+        seen: set[tuple[Any, ...]] = set()
+        compile_warnings: list[Any] = []
+        for w in compiler.warnings:
+            key = (w.code, w.message, w.lineno)
+            if key not in seen:
+                seen.add(key)
+                compile_warnings.append(w)
+        return code, precomputed, compile_warnings
+
     def _compile(
         self,
         source: str,
@@ -1533,6 +1568,7 @@ class Environment:
                 if cache.on_mismatch != "recompile":
                     raise
             else:
+                log_cache("bytecode", "hit", name)
                 return self._template_from_cached_artifact(
                     precompiled,
                     source,
@@ -1547,6 +1583,7 @@ class Environment:
             source_hash = hash_source(source)
             cached_artifact = cache._get_artifact(name, source_hash, context_hash=context_hash)
             if cached_artifact is not None and cached_artifact.compiler_warnings is not None:
+                log_cache("bytecode", "hit", name)
                 return self._template_from_cached_artifact(
                     cached_artifact,
                     source,
@@ -1555,14 +1592,26 @@ class Environment:
                     static_context=static_context,
                     should_escape=should_escape,
                 )
+            elif cache is not None and name is not None:
+                log_cache("bytecode", "miss", name)
 
-        ast = self._prepare_template_ast(
-            source,
-            name,
-            filename,
-            static_context=static_context,
-            should_escape=should_escape,
-        )
+        compile_started = time.perf_counter() if compile_logging_enabled() else 0.0
+        try:
+            ast = self._prepare_template_ast(
+                source,
+                name,
+                filename,
+                static_context=static_context,
+                should_escape=should_escape,
+            )
+            code, precomputed, compile_warnings = self._compile_ast(ast, name, filename)
+        except TemplateSyntaxError as exc:
+            # Compiler errors know their line but not the source text; keep it
+            # so diagnostics can show an excerpt.
+            if exc.source is None:
+                exc.source = source
+                exc.args = (exc._format_message(),)
+            raise
 
         validation_warnings = (
             self._check_duplicate_definitions(ast, name, filename, source)
@@ -1572,21 +1621,6 @@ class Environment:
 
         # Preserve AST for introspection if enabled
         optimized_ast = ast if self.preserve_ast else None
-
-        # Compile
-        from kida.compiler import Compiler
-
-        compiler = Compiler(self)
-        code = compiler.compile(ast, name, filename)
-        precomputed = compiler.precomputed or None
-        # Deduplicate warnings (body is compiled multiple times for sync/stream/async)
-        seen: set[tuple] = set()
-        compile_warnings = []
-        for w in compiler.warnings:
-            key = (w.code, w.message, w.lineno)
-            if key not in seen:
-                seen.add(key)
-                compile_warnings.append(w)
 
         # Cache compiler warnings with bytecode. Call-validation warnings are
         # intentionally recomputed because imported signatures can change
@@ -1616,6 +1650,8 @@ class Environment:
         all_warnings = validation_warnings + compile_warnings
         _emit_template_warnings(all_warnings)
 
+        if compile_started:
+            log_compile(name, compile_started)
         return tmpl
 
     def _is_template_stale(self, name: str) -> bool:
