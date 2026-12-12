@@ -283,7 +283,13 @@ uv run python examples/encapsulation_loop/app.py --measure --rounds 5
 
 ### Dependencies
 
-The dependency walker extracts every context variable path a template accesses.
+The dependency walker extracts every context variable path a template reads
+from the outside. Names the template assigns itself — `{% let %}`, `{% set %}`,
+loop targets, `{% with %}` bindings, `{% def %}` parameters, and slot
+bindings — are not included. A name that is read *before* it is assigned still
+counts, and an assignment inside a conditional or loop does not hide a later
+read, because that assignment may not run.
+
 Results are *conservative*: they may include paths not taken at runtime (e.g.,
 both branches of an `{% if %}`) but never miss a path that is used.
 

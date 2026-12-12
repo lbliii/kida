@@ -523,7 +523,7 @@ if nav and nav.cache_scope == "site":
 
 #### depends_on()
 
-Return all context paths this template may access.
+Return context paths this template reads from the outside. Names the template assigns itself are omitted; a name read before it is assigned is still included.
 
 ```python
 deps = template.depends_on()

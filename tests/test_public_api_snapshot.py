@@ -282,6 +282,7 @@ EXPECTED_CLI_CONTRACT = {
         "manifest",
         "readme",
         "render",
+        "syntax",
     ],
     "flags": {
         "check": [
@@ -325,6 +326,7 @@ EXPECTED_CLI_CONTRACT = {
             "--width",
             "-h",
         ],
+        "syntax": ["--help", "--json", "--prompt", "-h"],
     },
 }
 
