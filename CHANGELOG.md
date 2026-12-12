@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `Template.render_block` and `Template.render_block_stream_async` no longer raise `NameError: name '_ls' is not defined` when the template has a top-level `{% let %}` whose value depends on context or filters, such as `{% let n = xs | length %}`. Every block failed before, including blocks that never used the name. Block setup now evaluates those lets the same way a full render does.
+- In the sandboxed environment, a data field named like a mutating collection method (`add`, `pop`, `append`, `update`, `clear`, `remove`, `discard`, `extend`, `insert`, `sort`, `reverse`) now renders when it is stored data: a mapping key, an instance or slot attribute, or a non-callable class attribute such as a property or namedtuple field. Mapping keys win over attributes, including for mappings that are not dict subclasses (`UserDict`, `ChainMap`, `MappingProxyType`), so `{{ item.items }}` reads the stored value instead of the bound method. Names supplied only through a custom `__getattr__`, real methods, and explicitly blocked names stay blocked. (`#422`)
 
 ## [0.14.0] - 2026-12-11
 
