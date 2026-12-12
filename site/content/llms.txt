@@ -16,5 +16,7 @@ Package: kida-templates
 Repository: https://github.com/lbliii/kida
 
 Agent commands:
-- `kida --version --json` prints `kida.version/1` (kida version, Python version, free-threading, dialect_id).
+- `kida --version --json` prints `kida.version/1` (kida version, Python version, free-threading, dialect_id, dialect_digest).
+- `kida syntax --json` prints `kida.syntax/1`: the tags, traps, filters, tests, globals, and error codes for this dialect.
+- `kida syntax --prompt` prints a cheat sheet of at most 80 lines that leads with the syntax traps.
 - `kida components <dir> --json` lists components. Each row includes paste-ready `import` and `call` strings.

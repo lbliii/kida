@@ -1,0 +1,4 @@
+options:
+  -h, --help  show this help message and exit
+  --json      Write the kida.syntax/1 manifest to stdout
+  --prompt    Write an agent cheat sheet of at most 80 lines
