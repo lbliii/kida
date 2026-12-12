@@ -29,6 +29,7 @@ from hypothesis import strategies as st
 
 from kida import TemplateError, TemplateRuntimeError, TemplateSyntaxError, UndefinedError
 from kida.environment import terminal
+from kida.sandbox import SecurityError
 from tests.fuzz_budget import fuzz_settings
 from tests.test_plume_style_fuzz import compile_quiet, plume_env
 
@@ -153,14 +154,46 @@ _TYPO_SHAPES = [
     "{% for i in range(2) %}{{ tasks[i].@ }}{% end %}",
 ]
 _CTX = {"tasks": [{"title": "a"}, {"title": "b"}], "groups": [{"rows": [{"title": "c"}]}]}
-_FIELD = st.from_regex(r"[a-z]{3,7}", fullmatch=True)
+# Dotted lookup falls back to real dictionary methods. The sandbox also
+# reserves mutating collection names when there is no stored value.
+_MUTATORS = {
+    "append",
+    "extend",
+    "insert",
+    "pop",
+    "remove",
+    "sort",
+    "reverse",
+    "clear",
+    "update",
+    "add",
+    "discard",
+}
+_FIELD = st.from_regex(r"[a-z]{3,7}", fullmatch=True).filter(
+    lambda name: name != "title" and not hasattr(dict, name) and name not in _MUTATORS
+)
+
+
+@pytest.mark.parametrize("shape", _TYPO_SHAPES)
+def test_pop_field_takes_precedence_over_a_dictionary_method(shape: str) -> None:
+    from kida import Environment
+
+    source = shape.replace("@", "pop")
+    row = {"pop": "stored"}
+    context = {"tasks": [row, row], "groups": [{"rows": [row]}]}
+    plain_template = Environment(strict_undefined=True).from_string(source)
+    sandbox_template = compile_quiet(plume_env(), source)
+    assert "pop" in plain_template.render(**_CTX)
+    with pytest.raises(SecurityError, match="pop"):
+        sandbox_template.render(**_CTX)
+    for template in (plain_template, sandbox_template):
+        assert template.render(**context) in {"stored", "storedstored"}
 
 
 @_FUZZ
 @given(shape=st.sampled_from(_TYPO_SHAPES), typo=_FIELD)
 def test_the_plain_environment_names_a_misspelled_field_in_every_shape(shape, typo) -> None:
     """Control: Environment(strict_undefined=True) already fails loudly for each shape."""
-    assume(typo != "title")
     from kida import Environment
 
     template = compile_quiet(
@@ -173,7 +206,6 @@ def test_the_plain_environment_names_a_misspelled_field_in_every_shape(shape, ty
 @_FUZZ
 @given(shape=st.sampled_from(_TYPO_SHAPES), typo=_FIELD)
 def test_the_sandbox_names_a_misspelled_field_in_every_shape(shape, typo) -> None:
-    assume(typo != "title")
     template = compile_quiet(plume_env(), shape.replace("@", typo))
     with pytest.raises(UndefinedError, match=typo):
         template.render(**_CTX)
