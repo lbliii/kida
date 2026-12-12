@@ -14,15 +14,20 @@ from typing import TYPE_CHECKING, cast
 from kida.analysis.node_visitor import NodeVisitor
 from kida.nodes import (
     Const,
+    Def,
+    FuncCall,
     Getattr,
     Getitem,
     Name,
     OptionalGetattr,
     OptionalGetitem,
+    Slot,
     Tuple,
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from kida.nodes import (
         AsyncFor,
         Autoescape,
@@ -39,7 +44,6 @@ if TYPE_CHECKING:
         CondExpr,
         Continue,
         Data,
-        Def,
         Dict,
         Embed,
         Export,
@@ -48,7 +52,6 @@ if TYPE_CHECKING:
         FilterBlock,
         For,
         FromImport,
-        FuncCall,
         If,
         Import,
         Include,
@@ -69,7 +72,6 @@ if TYPE_CHECKING:
         SafePipeline,
         Set,
         Slice,
-        Slot,
         Spaceless,
         Template,
         Test,
@@ -127,6 +129,66 @@ _BUILTIN_NAMES = frozenset(
 )
 
 
+# def name → slot name → binding names introduced by {% slot let:name=expr %}
+SlotBindingIndex = dict[str, dict[str, frozenset[str]]]
+
+
+def index_slot_bindings(node: Node) -> SlotBindingIndex:
+    """Map each {% def %} to the slot binding names it passes to callers.
+
+    Call-site slot bodies receive those names as locals. The names are recorded
+    here because the parser stores the call body without the ``let:`` list.
+    """
+    found: dict[str, dict[str, set[str]]] = {}
+
+    def walk(current: Node) -> None:
+        if isinstance(current, Def):
+            bindings = _slot_bindings_in_def(current)
+            if bindings:
+                bucket = found.setdefault(current.name, {})
+                for slot_name, names in bindings.items():
+                    bucket.setdefault(slot_name, set()).update(names)
+        for child in current.iter_child_nodes():
+            walk(child)
+
+    walk(node)
+    return {
+        def_name: {slot_name: frozenset(names) for slot_name, names in slots.items()}
+        for def_name, slots in found.items()
+    }
+
+
+def _slot_bindings_in_def(defn: Def) -> dict[str, set[str]]:
+    """Collect slot binding names declared directly on one def."""
+    slots: dict[str, set[str]] = {}
+    pending: list[Node] = list(defn.body)
+    while pending:
+        current = pending.pop()
+        if isinstance(current, Def):
+            continue
+        if isinstance(current, Slot) and current.bindings:
+            slots.setdefault(current.name, set()).update(name for name, _expr in current.bindings)
+        pending.extend(child for child in current.iter_child_nodes() if not isinstance(child, Def))
+    return slots
+
+
+def _merge_slot_bindings(dest: SlotBindingIndex, src: SlotBindingIndex) -> None:
+    """Union slot binding names into ``dest``."""
+    for def_name, slots in src.items():
+        bucket = dest.setdefault(def_name, {})
+        for slot_name, names in slots.items():
+            bucket[slot_name] = bucket.get(slot_name, frozenset()) | names
+
+
+def _callee_name(expr: Node) -> str | None:
+    """Return the static callee name of a call expression, if it has one."""
+    if isinstance(expr, Name):
+        return expr.name
+    if isinstance(expr, FuncCall) and isinstance(expr.func, Name):
+        return expr.func.name
+    return None
+
+
 @dataclass(slots=True)
 class _DependencyState:
     """Mutable traversal state isolated to one analysis context."""
@@ -134,6 +196,7 @@ class _DependencyState:
     scope_stack: list[set[str]]
     all_locals: set[str]
     dependencies: set[str]
+    slot_bindings: SlotBindingIndex
 
 
 class DependencyWalker(NodeVisitor):
@@ -158,7 +221,13 @@ class DependencyWalker(NodeVisitor):
         - Loop variables ({% for x in items %}) are excluded
         - With bindings ({% with expr as x %}) are excluded
         - Function arguments ({% def fn(x) %}) are excluded
-        - Set/let assignments create local scope
+        - Set/let/capture/import targets hide reads that occur after the
+          assignment in the same scope
+        - A read that occurs before the assignment is still a context read
+        - Assignments inside a conditional or loop do not hide reads after
+          that block, because the assignment may not run
+        - Slot ``let:`` bindings are local to the slot body and to matching
+          call-site slot content in the same template
 
     """
 
@@ -169,19 +238,50 @@ class DependencyWalker(NodeVisitor):
             default=None,
         )
 
-    def analyze(self, node: Node) -> frozenset[str]:
+    def analyze(
+        self,
+        node: Node,
+        *,
+        slot_bindings: SlotBindingIndex | None = None,
+    ) -> frozenset[str]:
         """Analyze a node and return all context dependencies.
 
         Args:
             node: AST node to analyze (Block, Template, expression, etc.)
+            slot_bindings: Slot locals from defs outside ``node``. When omitted,
+                bindings are taken from defs inside ``node``.
 
         Returns:
             Frozen set of context paths (e.g., {"page.title", "site.pages"})
         """
-        state = _DependencyState(scope_stack=[set()], all_locals=set(), dependencies=set())
+        return self.analyze_many((node,), slot_bindings=slot_bindings)
+
+    def analyze_many(
+        self,
+        nodes: Sequence[Node],
+        *,
+        slot_bindings: SlotBindingIndex | None = None,
+    ) -> frozenset[str]:
+        """Analyze sibling nodes with one shared scope.
+
+        Assignments in an earlier sibling hide later reads. Separate
+        ``analyze()`` calls do not share that scope.
+        """
+        if slot_bindings is None:
+            indexed: SlotBindingIndex = {}
+            for node in nodes:
+                _merge_slot_bindings(indexed, index_slot_bindings(node))
+            slot_bindings = indexed
+        state = _DependencyState(
+            scope_stack=[set()],
+            all_locals=set(),
+            dependencies=set(),
+            slot_bindings=slot_bindings,
+        )
         token = self._state.set(state)
         try:
-            self.visit(node)
+            for node in nodes:
+                self.visit(node)
             return frozenset(state.dependencies)
         finally:
             self._state.reset(token)
@@ -190,7 +290,12 @@ class DependencyWalker(NodeVisitor):
         """Return this context's state, including for direct ``visit()`` use."""
         state = self._state.get()
         if state is None:
-            state = _DependencyState(scope_stack=[set()], all_locals=set(), dependencies=set())
+            state = _DependencyState(
+                scope_stack=[set()],
+                all_locals=set(),
+                dependencies=set(),
+                slot_bindings={},
+            )
             self._state.set(state)
         return state
 
@@ -290,8 +395,10 @@ class DependencyWalker(NodeVisitor):
     def visit_While(self, node: While) -> None:  # noqa: N802
         """Handle while loop."""
         self.visit(node.test)
+        self._push_scope(set())
         for child in node.body:
             self.visit(child)
+        self._pop_scope()
 
     def visit_With(self, node: With) -> None:  # noqa: N802
         """Handle with block: {% with x = expr %}...{% end %}"""
@@ -373,25 +480,28 @@ class DependencyWalker(NodeVisitor):
 
     def visit_Set(self, node: Set) -> None:  # noqa: N802
         """Handle set statement."""
-        # Visit the value expression
         self.visit(node.value)
-
-        # Add target to current scope
         targets = self._extract_targets(node.target)
-        state = self._state_for_call()
-        if state.scope_stack:
-            state.scope_stack[-1] |= targets
+        if node.coalesce:
+            # ??= reads the current name and may leave it unchanged.
+            self.visit(node.target)
+            return
+        self._bind(targets)
 
     def visit_Let(self, node: Let) -> None:  # noqa: N802
-        """Handle let statement (template-scoped)."""
-        # Visit the value expression
-        self.visit(node.value)
+        """Handle let statement.
 
-        # Add to root scope
-        state = self._state_for_call()
-        if state.scope_stack:
-            targets = self._extract_targets(node.name)
-            state.scope_stack[0] |= targets
+        ``{% let %}`` writes the template context, but only once the statement
+        runs. Later reads in this same scope are not context reads. Reads
+        before the statement, and reads outside a conditional or loop that
+        contains it, still are.
+        """
+        self.visit(node.value)
+        targets = self._extract_targets(node.name)
+        if node.coalesce:
+            self.visit(node.name)
+            return
+        self._bind(targets)
 
     def visit_Export(self, node: Export) -> None:  # noqa: N802
         """Handle export statement."""
@@ -409,10 +519,7 @@ class DependencyWalker(NodeVisitor):
         if filter_node:
             self.visit(filter_node)
 
-        # Add captured name to current scope
-        state = self._state_for_call()
-        if state.scope_stack:
-            state.scope_stack[-1].add(node.name)
+        self._bind({node.name})
 
     def visit_Filter(self, node: Filter) -> None:  # noqa: N802
         """Handle filter expression."""
@@ -571,8 +678,10 @@ class DependencyWalker(NodeVisitor):
             self.visit(pattern)
             if guard:
                 self.visit(guard)
+            self._push_scope(set())
             for child in body:
                 self.visit(child)
+            self._pop_scope()
 
     def visit_Trans(self, node: Trans) -> None:  # noqa: N802
         """Handle trans block: walk variable expressions and count_expr."""
@@ -602,34 +711,27 @@ class DependencyWalker(NodeVisitor):
     def visit_Import(self, node: Import) -> None:  # noqa: N802
         """Handle import statement."""
         self.visit(node.template)
-        # Add imported name to scope
-        state = self._state_for_call()
-        if state.scope_stack:
-            state.scope_stack[-1].add(node.target)
+        self._bind({node.target})
 
     def visit_FromImport(self, node: FromImport) -> None:  # noqa: N802
         """Handle from...import statement."""
         self.visit(node.template)
-        # Add imported names to scope
-        state = self._state_for_call()
-        if state.scope_stack:
-            for name, alias in node.names:
-                state.scope_stack[-1].add(alias or name)
+        self._bind({alias or name for name, alias in node.names})
 
     def visit_If(self, node: If) -> None:  # noqa: N802
-        """Handle if statement."""
+        """Handle if statement.
+
+        Each branch gets its own scope so an assignment that might not run
+        does not hide a later read of the same name.
+        """
         self.visit(node.test)
-        for child in node.body:
-            self.visit(child)
-        for child in node.else_:
-            self.visit(child)
-        # Handle elif
+        self._visit_branch(node.body)
+        self._visit_branch(node.else_)
         elif_ = getattr(node, "elif_", None)
         if elif_:
             for test, body in elif_:
                 self.visit(test)
-                for child in body:
-                    self.visit(child)
+                self._visit_branch(body)
 
     def visit_Output(self, node: Output) -> None:  # noqa: N802
         """Handle output: {{ expr }}"""
@@ -637,8 +739,7 @@ class DependencyWalker(NodeVisitor):
 
     def visit_Block(self, node: Block) -> None:  # noqa: N802
         """Handle block: {% block name %}...{% end %}"""
-        for child in node.body:
-            self.visit(child)
+        self._visit_branch(node.body)
 
     def visit_Extends(self, node: Extends) -> None:  # noqa: N802
         """Handle extends: {% extends 'base.html' %}"""
@@ -662,9 +763,13 @@ class DependencyWalker(NodeVisitor):
         self.visit(node.call)
         for arg in node.args:
             self.visit(arg)
-        for slot_body in node.slots.values():
+        callee = _callee_name(node.call)
+        bindings = self._state_for_call().slot_bindings.get(callee or "", {})
+        for slot_name, slot_body in node.slots.items():
+            self._push_scope(set(bindings.get(slot_name, ())))
             for child in slot_body:
                 self.visit(child)
+            self._pop_scope()
 
     def visit_Spaceless(self, node: Spaceless) -> None:  # noqa: N802
         """Handle spaceless block."""
@@ -712,7 +817,13 @@ class DependencyWalker(NodeVisitor):
         """Raw blocks have no dependencies."""
 
     def visit_Slot(self, node: Slot) -> None:  # noqa: N802
-        """Slots have no dependencies."""
+        """Slot placeholder: binding expressions are reads; names are local."""
+        for _name, expr in node.bindings:
+            self.visit(expr)
+        self._push_scope({name for name, _expr in node.bindings})
+        for child in node.body:
+            self.visit(child)
+        self._pop_scope()
 
     def visit_Break(self, node: Break) -> None:  # noqa: N802
         """Break has no dependencies."""
@@ -783,6 +894,23 @@ class DependencyWalker(NodeVisitor):
                 return names
             case _:
                 return set()
+
+    def _visit_branch(self, nodes: Sequence[Node]) -> None:
+        """Visit a branch in its own scope so its assignments do not leak."""
+        self._push_scope(set())
+        for child in nodes:
+            self.visit(child)
+        self._pop_scope()
+
+    def _bind(self, names: set[str]) -> None:
+        """Hide later reads of names assigned in the current scope."""
+        if not names:
+            return
+        state = self._state_for_call()
+        if not state.scope_stack:
+            return
+        state.scope_stack[-1] |= names
+        state.all_locals |= names
 
     def _push_scope(self, names: set[str]) -> None:
         """Push a new scope and update the flat locals set."""

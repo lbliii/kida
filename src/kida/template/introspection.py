@@ -221,10 +221,13 @@ class TemplateIntrospectionMixin:
         return self._metadata_cache
 
     def depends_on(self) -> frozenset[str]:
-        """Get all context paths this template may access.
+        """Get context paths this template reads from the outside.
 
         Convenience method combining all block dependencies and
-        top-level dependencies.
+        top-level dependencies. Names the template assigns itself
+        (``{% let %}``, ``{% set %}``, loop targets, ``{% with %}``
+        bindings, ``{% def %}`` parameters, and slot bindings) are
+        omitted. A name read before it is assigned is still included.
 
         Returns empty frozenset if AST was not preserved.
 
