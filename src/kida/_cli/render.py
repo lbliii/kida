@@ -86,6 +86,7 @@ def execute(
     stream_delay: float = 0.02,
     explain: bool = False,
     set_vars: list[str] | None = None,
+    error_format: str = "text",
 ) -> int:
     """Render a single template to standard output."""
     import json
@@ -167,7 +168,19 @@ def execute(
     else:
         env = Environment(loader=FileSystemLoader(str(template_dir)))
 
-    template = env.get_template(template_name)
+    def report_error(exc: BaseException) -> None:
+        if error_format == "json":
+            from kida.error_report import format_error_json
+
+            write_stderr(format_error_json(exc))
+        else:
+            write_stderr(f"kida render: {exc}")
+
+    try:
+        template = env.get_template(template_name)
+    except Exception as exc:
+        report_error(exc)
+        return 1
     if explain:
         sys.stderr.write(render_explanation(env, template))
     try:
@@ -181,7 +194,7 @@ def execute(
             if not output.endswith("\n"):
                 sys.stdout.write("\n")
     except Exception as exc:
-        write_stderr(f"kida render: {exc}")
+        report_error(exc)
         return 1
     return 0
 
@@ -200,4 +213,5 @@ def run(args: argparse.Namespace) -> int:
         stream_delay=args.stream_delay,
         explain=args.explain,
         set_vars=args.set,
+        error_format=args.error_format,
     )

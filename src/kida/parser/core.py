@@ -122,7 +122,8 @@ class Parser(
         self._tokens = tokens
         self._pos = 0
         self._name = name
-        self._filename = filename
+        # from_string() supplies only a name; errors should still name the template.
+        self._filename = filename or name
         self._source = source
         self._autoescape = autoescape
         self._block_stack: list[tuple[str, int, int]] = []  # (block_type, lineno, col)

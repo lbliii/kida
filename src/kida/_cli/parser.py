@@ -126,6 +126,16 @@ def _add_render(parser: argparse.ArgumentParser) -> None:
         help="Show which compile-time optimizations were applied",
     )
     parser.add_argument(
+        "--error-format",
+        choices=["text", "json"],
+        default="text",
+        help=(
+            "How to report template errors on stderr (default: text). "
+            "'json' writes one kida.error/1 object with code, message, file, line, "
+            "column, hint, and a source excerpt, for agents and checkers."
+        ),
+    )
+    parser.add_argument(
         "--set",
         action="append",
         default=[],

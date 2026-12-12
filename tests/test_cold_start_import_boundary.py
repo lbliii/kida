@@ -34,6 +34,7 @@ IMPORT_KIDA = frozenset(
         "kida.environment.tests",
         "kida.exceptions",
         "kida.lexer",
+        "kida.observability",
         "kida.render_accumulator",
         "kida.render_capture",
         "kida.render_context",

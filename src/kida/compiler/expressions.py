@@ -405,7 +405,13 @@ class ExpressionCompilationMixin:
             msg = f"Unknown test '{node.name}'"
             if suggestion:
                 msg += f". Did you mean '{suggestion}'?"
-            err = TemplateSyntaxError(msg, lineno=getattr(node, "lineno", None))
+            err = TemplateSyntaxError(
+                msg,
+                lineno=getattr(node, "lineno", None),
+                col_offset=getattr(node, "col_offset", None),
+                name=getattr(self, "_name", None),
+                filename=getattr(self, "_filename", None),
+            )
             err.code = ErrorCode.INVALID_TEST
             raise err
 
@@ -520,7 +526,13 @@ class ExpressionCompilationMixin:
             msg = f"Unknown filter '{node.name}'"
             if suggestion:
                 msg += f". Did you mean '{suggestion}'?"
-            err = TemplateSyntaxError(msg, lineno=getattr(node, "lineno", None))
+            err = TemplateSyntaxError(
+                msg,
+                lineno=getattr(node, "lineno", None),
+                col_offset=getattr(node, "col_offset", None),
+                name=getattr(self, "_name", None),
+                filename=getattr(self, "_filename", None),
+            )
             err.code = ErrorCode.INVALID_FILTER
             raise err
 
@@ -905,7 +917,13 @@ class ExpressionCompilationMixin:
             msg = f"Unknown filter '{node.name}'"
             if suggestion:
                 msg += f". Did you mean '{suggestion}'?"
-            err = TemplateSyntaxError(msg, lineno=getattr(node, "lineno", None))
+            err = TemplateSyntaxError(
+                msg,
+                lineno=getattr(node, "lineno", None),
+                col_offset=getattr(node, "col_offset", None),
+                name=getattr(self, "_name", None),
+                filename=getattr(self, "_filename", None),
+            )
             err.code = ErrorCode.INVALID_FILTER
             raise err
 
@@ -969,7 +987,13 @@ class ExpressionCompilationMixin:
                 msg = f"Unknown filter '{filter_name}'"
                 if suggestion:
                     msg += f". Did you mean '{suggestion}'?"
-                err = TemplateSyntaxError(msg, lineno=getattr(node, "lineno", None))
+                err = TemplateSyntaxError(
+                    msg,
+                    lineno=getattr(node, "lineno", None),
+                    col_offset=getattr(node, "col_offset", None),
+                    name=getattr(self, "_name", None),
+                    filename=getattr(self, "_filename", None),
+                )
                 err.code = ErrorCode.INVALID_FILTER
                 raise err
 
@@ -1025,7 +1049,13 @@ class ExpressionCompilationMixin:
                 msg = f"Unknown filter '{filter_name}'"
                 if suggestion:
                     msg += f". Did you mean '{suggestion}'?"
-                err = TemplateSyntaxError(msg, lineno=getattr(node, "lineno", None))
+                err = TemplateSyntaxError(
+                    msg,
+                    lineno=getattr(node, "lineno", None),
+                    col_offset=getattr(node, "col_offset", None),
+                    name=getattr(self, "_name", None),
+                    filename=getattr(self, "_filename", None),
+                )
                 err.code = ErrorCode.INVALID_FILTER
                 raise err
 
