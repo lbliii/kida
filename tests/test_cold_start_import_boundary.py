@@ -53,6 +53,7 @@ IMPORT_KIDA = frozenset(
         "kida.utils.constants",
         "kida.utils.html",
         "kida.utils.lru_cache",
+        "kida.utils.safe_ops",
         "kida.utils.template_keys",
     }
 )
