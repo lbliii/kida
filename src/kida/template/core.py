@@ -53,6 +53,7 @@ from kida.exceptions import (
     TemplateSyntaxError,
     UndefinedError,
 )
+from kida.observability import timed_render
 from kida.render_capture import get_capture
 from kida.render_context import (
     NULL_RENDER_CONTEXT,
@@ -727,6 +728,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         """
         return self._env_ref()
 
+    @timed_render("render")
     def render(self, *args: Any, **kwargs: Any) -> str:
         """Render template with given context.
 
@@ -815,6 +817,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         finally:
             reset_render_context(token)
 
+    @timed_render("render_block")
     def render_block(self, block_name: str, *args: Any, **kwargs: Any) -> str:
         """Render a single block from the template.
 
@@ -852,6 +855,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         ):
             return self._check_output_size(block_func(ctx, effective))
 
+    @timed_render("render_with_blocks")
     def render_with_blocks(
         self,
         block_overrides: dict[str, str],

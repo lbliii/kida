@@ -64,7 +64,7 @@ class TestSemanticHelpers:
 
     def test_error_code_formatting(self, monkeypatch):
         """Test error_code helper."""
-        monkeypatch.setattr(terminal, "_USE_COLORS", True)
+        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
         result = terminal.error_code("K-RUN-001")
         assert "K-RUN-001" in result
         # Should have bright_red + bold
@@ -72,7 +72,7 @@ class TestSemanticHelpers:
 
     def test_location_formatting(self, monkeypatch):
         """Test location helper."""
-        monkeypatch.setattr(terminal, "_USE_COLORS", True)
+        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
         result = terminal.location("test.html:42")
         assert "test.html:42" in result
         # Should have cyan
@@ -80,7 +80,7 @@ class TestSemanticHelpers:
 
     def test_hint_formatting(self, monkeypatch):
         """Test hint helper."""
-        monkeypatch.setattr(terminal, "_USE_COLORS", True)
+        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
         result = terminal.hint("Hint:")
         assert "Hint:" in result
         # Should have green
@@ -88,7 +88,7 @@ class TestSemanticHelpers:
 
     def test_suggestion_formatting(self, monkeypatch):
         """Test suggestion helper."""
-        monkeypatch.setattr(terminal, "_USE_COLORS", True)
+        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
         result = terminal.suggestion("username")
         assert "username" in result
         # Should have bright_green + bold
@@ -96,7 +96,7 @@ class TestSemanticHelpers:
 
     def test_docs_url_formatting(self, monkeypatch):
         """Test docs_url helper."""
-        monkeypatch.setattr(terminal, "_USE_COLORS", True)
+        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
         result = terminal.docs_url("https://example.com")
         assert "https://example.com" in result
         # Should have bright_blue
@@ -108,7 +108,7 @@ class TestErrorFormatting:
 
     def test_format_error_header_with_code(self, monkeypatch):
         """Test error header formatting with code."""
-        monkeypatch.setattr(terminal, "_USE_COLORS", True)
+        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
         result = terminal.format_error_header("K-RUN-001", "Something went wrong")
         assert "K-RUN-001" in result
         assert "Something went wrong" in result
@@ -117,13 +117,13 @@ class TestErrorFormatting:
 
     def test_format_error_header_without_code(self, monkeypatch):
         """Test error header formatting without code."""
-        monkeypatch.setattr(terminal, "_USE_COLORS", True)
+        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
         result = terminal.format_error_header(None, "Something went wrong")
         assert result == "Something went wrong"
 
     def test_format_source_line_normal(self, monkeypatch):
         """Test source line formatting for normal lines."""
-        monkeypatch.setattr(terminal, "_USE_COLORS", True)
+        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
         result = terminal.format_source_line(42, "{{ user }}", is_error=False)
         assert "42" in result
         assert "{{ user }}" in result
@@ -133,7 +133,7 @@ class TestErrorFormatting:
 
     def test_format_source_line_error(self, monkeypatch):
         """Test source line formatting for error lines."""
-        monkeypatch.setattr(terminal, "_USE_COLORS", True)
+        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
         result = terminal.format_source_line(42, "{{ undefined }}", is_error=True)
         assert "42" in result
         assert "{{ undefined }}" in result
@@ -177,13 +177,13 @@ class TestColorization:
 
     def test_colorize_empty_colors(self, monkeypatch):
         """Test colorize with no colors specified."""
-        monkeypatch.setattr(terminal, "_USE_COLORS", True)
+        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
         result = terminal.colorize("text")
         assert result == "text"
 
     def test_colorize_unknown_color(self, monkeypatch):
         """Test colorize with unknown color name."""
-        monkeypatch.setattr(terminal, "_USE_COLORS", True)
+        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
         # Should ignore unknown colors
         result = terminal.colorize("text", "unknown_color")
         # Should just return plain text since color isn't recognized

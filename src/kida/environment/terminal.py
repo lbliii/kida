@@ -86,6 +86,33 @@ def _should_use_colors() -> bool:
 _USE_COLORS = _should_use_colors()
 
 
+def diagnostics_use_color() -> bool:
+    """Return whether error messages may contain ANSI color codes.
+
+    Error text is written to stderr (or captured by agents, logs, and checkers),
+    so it is colored only when stderr is a terminal. Unlike rendered output,
+    diagnostics ignore FORCE_COLOR: a forced color on a redirected stream is
+    exactly the raw escape codes agents reported seeing in messages. NO_COLOR
+    still disables color on a terminal.
+    """
+    if os.environ.get("NO_COLOR"):
+        return False
+    try:
+        return bool(sys.stderr.isatty())
+    except Exception:  # pragma: no cover - closed or replaced stderr
+        return False
+
+
+def diagnostic_colorize(text: str, *colors: ColorName) -> str:
+    """Apply ANSI colors to diagnostic text only when stderr is a terminal."""
+    if not colors or not diagnostics_use_color():
+        return text
+    prefix = "".join(_COLORS.get(color, "") for color in colors)
+    if not prefix:
+        return text
+    return f"{prefix}{text}{_COLORS['reset']}"
+
+
 def supports_color() -> bool:
     """Check if current terminal supports color output.
 
@@ -145,42 +172,42 @@ def strip_colors(text: str) -> str:
 # Semantic color helpers for error messages
 def error_code(text: str) -> str:
     """Color text as an error code (bright red + bold)."""
-    return colorize(text, "bright_red", "bold")
+    return diagnostic_colorize(text, "bright_red", "bold")
 
 
 def location(text: str) -> str:
     """Color text as a file location (cyan)."""
-    return colorize(text, "cyan")
+    return diagnostic_colorize(text, "cyan")
 
 
 def line_number(text: str) -> str:
     """Color text as a line number (yellow)."""
-    return colorize(text, "yellow")
+    return diagnostic_colorize(text, "yellow")
 
 
 def error_line(text: str) -> str:
     """Color text as an error line (bright red)."""
-    return colorize(text, "bright_red")
+    return diagnostic_colorize(text, "bright_red")
 
 
 def hint(text: str) -> str:
     """Color text as a hint/suggestion (green)."""
-    return colorize(text, "green")
+    return diagnostic_colorize(text, "green")
 
 
 def suggestion(text: str) -> str:
     """Color text as a 'Did you mean?' suggestion (bright_green + bold)."""
-    return colorize(text, "bright_green", "bold")
+    return diagnostic_colorize(text, "bright_green", "bold")
 
 
 def dim_text(text: str) -> str:
     """Color text as dimmed/secondary (dim)."""
-    return colorize(text, "dim")
+    return diagnostic_colorize(text, "dim")
 
 
 def docs_url(text: str) -> str:
     """Color text as a documentation URL (bright_blue)."""
-    return colorize(text, "bright_blue")
+    return diagnostic_colorize(text, "bright_blue")
 
 
 def format_error_header(code: str | None, message: str) -> str:
