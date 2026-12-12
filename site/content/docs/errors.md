@@ -375,6 +375,31 @@ Example:
 
 Pass `5` or change the parameter type if string counts are intentional.
 
+### k-cmp-003
+
+**Component bound twice** — One template binds the same component name more
+than once: a {% def %} written twice, a {% def %} plus an import of the same
+name, or imports of that name from two different templates. The later binding
+silently replaces the earlier one, so the earlier component is never used. When
+the two come from different files, the wrong file can win without any error.
+
+By default this is a compile error that names both sites and, for imports, the
+files they resolve to. Set `Environment(duplicate_definitions="warn")` to get a
+warning instead, or `"ignore"` to keep the old last-binding-wins behavior.
+
+Fix: Rename one component, or import with an alias so both names exist.
+
+Example:
+
+```kida
+{% from "a.html" import card %}
+{% from "b.html" import card %}
+```
+
+Use `{% from "a.html" import card as card_a %}` and
+`{% from "b.html" import card as card_b %}`. Importing the same component from
+the same template twice is not an error.
+
 ## Privacy Findings (K-PRI-xxx)
 
 Static privacy lint findings are conservative review signals; they never echo

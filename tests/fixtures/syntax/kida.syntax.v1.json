@@ -32,6 +32,11 @@
       "name": "COMPONENT_TYPE_MISMATCH"
     },
     {
+      "code": "K-CMP-003",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-cmp-003",
+      "name": "COMPONENT_DUPLICATE_DEFINITION"
+    },
+    {
       "code": "K-CTX-001",
       "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-ctx-001",
       "name": "CONTEXT_MISSING"

@@ -123,6 +123,23 @@ class FileSystemLoader:
             f"Template '{name}' not found in: {', '.join(str(p) for p in self._paths)}"
         )
 
+    def resolve_filename(self, name: str) -> str | None:
+        """Return the file that get_source() would load, without reading it.
+
+        Kida's template cache calls this to notice when a higher-priority search
+        path gains (or loses) a file with the same name. Returns None when no
+        search path has the file.
+        """
+        for base, base_resolved in zip(self._paths, self._resolved_bases, strict=True):
+            path = base / name
+            try:
+                path.resolve().relative_to(base_resolved)
+            except ValueError:
+                return None
+            if path.is_file():
+                return str(path)
+        return None
+
     def list_templates(self) -> list[str]:
         """Recursively list supported templates as sorted relative POSIX paths.
 
@@ -260,6 +277,25 @@ class ChoiceLoader:
         raise TemplateNotFoundError(
             f"Template '{name}' not found in any of {len(self._loaders)} loaders"
         )
+
+    def resolve_filename(self, name: str) -> str | None:
+        """Return the file of the first child loader that has the name.
+
+        Returns None when the winning child is not file-backed or cannot say,
+        so callers fall back to comparing source text.
+        """
+        for loader in self._loaders:
+            resolver = getattr(loader, "resolve_filename", None)
+            if resolver is not None:
+                found = resolver(name)
+                if found is not None:
+                    return str(found)
+                continue
+            try:
+                return loader.get_source(name)[1]
+            except TemplateNotFoundError:
+                continue
+        return None
 
     def list_templates(self) -> list[str]:
         """Merge template lists from all loaders (deduplicated, sorted)."""
