@@ -1,10 +1,10 @@
-"""Bangle-style fuzzing for Kida layouts rendered with typed data.
+"""Plume-style fuzzing for Kida layouts rendered with typed data.
 
-A Bangle page (one file: typed TOML data, a Kida layout, declared interactions)
+A Plume page (one file: typed TOML data, a Kida layout, declared interactions)
 hands Kida exactly this shape of work: a self-contained layout, compiled in a
 ``SandboxedEnvironment(autoescape=True, validate_calls=True, strict_undefined=True)``,
 rendered with a context whose values have known types. This module fuzzes that
-shape without depending on the Bangle package.
+shape without depending on the Plume package.
 
 Three input levels, each with its own contract:
 
@@ -18,7 +18,7 @@ Oracles that catch silent wrong output: whole render versus render_block,
 source compile versus the bytecode cache, and serial versus concurrent renders
 (the free-threaded build runs this module in CI).
 
-Seed cases are the sharp edges found while writing the first Bangle pages.
+Seed cases are the sharp edges found while writing the first Plume pages.
 Edge cases are keyed to the catalog in ``EDGE_CASES`` so coverage can ratchet.
 """
 
@@ -61,8 +61,8 @@ _FUZZ = settings(
 )
 
 
-def bangle_env(**kwargs: object) -> SandboxedEnvironment:
-    """The environment a Bangle reader compiles layouts in."""
+def plume_env(**kwargs: object) -> SandboxedEnvironment:
+    """The environment a Plume reader compiles layouts in."""
     return SandboxedEnvironment(
         autoescape=True, validate_calls=True, strict_undefined=True, **kwargs
     )
@@ -75,7 +75,7 @@ def compile_quiet(env: SandboxedEnvironment, source: str, name: str = "page.html
 
 
 # ---------------------------------------------------------------------------
-# Edge-case catalog, keyed to the Bangle spec section each case exercises.
+# Edge-case catalog, keyed to the Plume spec section each case exercises.
 # A coverage report counts which keys a run hit; the floor only goes up.
 # ---------------------------------------------------------------------------
 
@@ -109,7 +109,7 @@ def test_generator_filters_exist_in_the_dialect_listing() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Typed data, Bangle-style: scalars, optional fields and lists of records.
+# Typed data, Plume-style: scalars, optional fields and lists of records.
 # ---------------------------------------------------------------------------
 
 _KEYWORDS = {
@@ -127,7 +127,7 @@ _KEYWORDS = {
     "loop",
     "page",
 }
-_RESERVED = _KEYWORDS | set(bangle_env().globals)
+_RESERVED = _KEYWORDS | set(plume_env().globals)
 
 data_name = st.from_regex(r"[a-z][a-z0-9_]{1,8}", fullmatch=True).filter(
     lambda n: n not in _RESERVED
@@ -208,7 +208,7 @@ class TestValidPages:
     def test_referenced_data_reaches_the_output(self, page: Page) -> None:
         """layout.escaping: every value shows up, escaped."""
         source, ctx, expected, _ = page
-        out = compile_quiet(bangle_env(), source).render(**ctx)
+        out = compile_quiet(plume_env(), source).render(**ctx)
         for fragment in expected:
             _assert_contains(out, fragment)
 
@@ -217,7 +217,7 @@ class TestValidPages:
     def test_render_block_agrees_with_the_whole_render(self, page: Page) -> None:
         """layout.blocks"""
         source, ctx, _, block = page
-        template = compile_quiet(bangle_env(), source)
+        template = compile_quiet(plume_env(), source)
         assert template.render_block(block, **ctx) in template.render(**ctx)
 
     @settings(_FUZZ, max_examples=40)
@@ -230,7 +230,7 @@ class TestValidPages:
         cache_dir = tmp_path_factory.mktemp("kida-cache")
         outputs = []
         for _ in range(2):
-            env = bangle_env(
+            env = plume_env(
                 loader=DictLoader({"page.html": source}),
                 bytecode_cache=BytecodeCache(Path(cache_dir)),
             )
@@ -244,7 +244,7 @@ class TestValidPages:
     def test_concurrent_renders_match_the_serial_render(self, page: Page) -> None:
         """threads.parity"""
         source, ctx, _, _ = page
-        template = compile_quiet(bangle_env(), source)
+        template = compile_quiet(plume_env(), source)
         serial = template.render(**ctx)
         with ThreadPoolExecutor(max_workers=8) as pool:
             results = list(pool.map(lambda _: template.render(**ctx), range(32)))
@@ -273,7 +273,7 @@ class TestNearValidPages:
         typo = shown.group(1) + data.draw(st.sampled_from(["x", "s", "_"]))
         broken = source.replace(f"row.{shown.group(1)}", f"row.{typo}")
         with pytest.raises(UndefinedError) as info:
-            compile_quiet(bangle_env(), broken).render(**ctx)
+            compile_quiet(plume_env(), broken).render(**ctx)
         assert typo in str(info.value)
 
     @_FUZZ
@@ -284,7 +284,7 @@ class TestNearValidPages:
         dropped = data.draw(st.sampled_from(sorted(ctx)))
         rest = {k: v for k, v in ctx.items() if k != dropped}
         with pytest.raises(UndefinedError) as info:
-            compile_quiet(bangle_env(), source).render(**rest)
+            compile_quiet(plume_env(), source).render(**rest)
         assert dropped in str(info.value)
 
     @_FUZZ
@@ -293,7 +293,7 @@ class TestNearValidPages:
         source, ctx, _, _ = page
         name = next(k for k, v in ctx.items() if isinstance(v, list))
         with pytest.raises(DOCUMENTED_ERRORS):
-            compile_quiet(bangle_env(), source).render(**{**ctx, name: wrong})
+            compile_quiet(plume_env(), source).render(**{**ctx, name: wrong})
 
     @_FUZZ
     @given(page=typed_page(), data=st.data())
@@ -305,7 +305,7 @@ class TestNearValidPages:
         cut = data.draw(st.sampled_from(closers))
         broken = source[:cut] + source[cut + len("{% end %}") :]
         with pytest.raises(TemplateSyntaxError) as info:
-            compile_quiet(bangle_env(), broken)
+            compile_quiet(plume_env(), broken)
         lineno = getattr(info.value, "lineno", None)
         assert lineno is not None and 1 <= lineno <= broken.count("\n") + 1
 
@@ -349,7 +349,7 @@ _FRAGMENTS = [
 
 def _render_or_documented_error(source: str, ctx: dict[str, object]) -> None:
     try:
-        template = compile_quiet(bangle_env(), source)
+        template = compile_quiet(plume_env(), source)
         template.render(**ctx)
         for block in template.list_blocks():
             template.render_block(block, **ctx)
@@ -394,7 +394,7 @@ class TestGarbage:
 
 
 # ---------------------------------------------------------------------------
-# Seed cases: the sharp edges from the first Bangle pages that live in Kida.
+# Seed cases: the sharp edges from the first Plume pages that live in Kida.
 # ---------------------------------------------------------------------------
 
 
@@ -414,34 +414,30 @@ class TestSeedCases:
     )
     def test_misspelled_field_in_a_loop_raises_in_the_sandbox(self) -> None:
         """layout.record-fields: the sandbox renders '' for t.titel today."""
-        template = compile_quiet(bangle_env(), "{% for t in tasks %}{{ t.titel }}{% end %}")
+        template = compile_quiet(plume_env(), "{% for t in tasks %}{{ t.titel }}{% end %}")
         with pytest.raises(UndefinedError, match="title"):
             template.render(tasks=[{"title": "a"}])
 
     def test_optional_field_still_renders_empty(self) -> None:
         """data.optional: a present-but-None field is not a typo."""
-        template = compile_quiet(bangle_env(), "[{% for t in tasks %}{{ t.due }}{% end %}]")
+        template = compile_quiet(plume_env(), "[{% for t in tasks %}{{ t.due }}{% end %}]")
         assert template.render(tasks=[{"due": None}]) == "[]"
 
     def test_default_filter_still_covers_a_missing_field(self) -> None:
-        template = compile_quiet(bangle_env(), "{{ t.due | default('none') }}")
+        template = compile_quiet(plume_env(), "{{ t.due | default('none') }}")
         assert template.render(t={}) == "none"
 
-    @pytest.mark.xfail(
-        strict=False,
-        reason="fixed by the pending render_block let fix; make this strict once it lands",
-    )
     def test_top_level_let_with_a_filter_survives_render_block(self) -> None:
         """layout.let-filter: render_block used to raise NameError for _ls."""
         template = compile_quiet(
-            bangle_env(), "{% let n = xs | length %}{% block b %}<p>{{ n }}</p>{% end %}"
+            plume_env(), "{% let n = xs | length %}{% block b %}<p>{{ n }}</p>{% end %}"
         )
         assert template.render_block("b", xs=[1, 2, 3]) == "<p>3</p>"
 
     def test_leading_dot_number_fails_at_the_dot(self) -> None:
         """layout.numbers: .25 is not a Kida literal; the error must point at it."""
         with pytest.raises(TemplateSyntaxError) as info:
-            compile_quiet(bangle_env(), "<p>\n{{ x * .25 }}</p>")
+            compile_quiet(plume_env(), "<p>\n{{ x * .25 }}</p>")
         assert info.value.lineno == 2
 
     @pytest.mark.xfail(
@@ -449,12 +445,12 @@ class TestSeedCases:
     )
     def test_leading_dot_number_hint_suggests_a_leading_zero(self) -> None:
         with pytest.raises(TemplateSyntaxError) as info:
-            compile_quiet(bangle_env(), "{{ x * .25 }}")
+            compile_quiet(plume_env(), "{{ x * .25 }}")
         assert "0.25" in str(info.value)
 
     def test_data_named_like_a_global_fails_loudly(self) -> None:
         """layout.reserved-globals: a context value named range shadows the global."""
-        template = compile_quiet(bangle_env(), "{% for i in range(2) %}{{ i }}{% end %}")
+        template = compile_quiet(plume_env(), "{% for i in range(2) %}{{ i }}{% end %}")
         with pytest.raises(TemplateError):
             template.render(range=[9, 9])
 
@@ -463,7 +459,7 @@ class TestSeedCases:
         reason="finding: the error says the list is not callable, not that range is shadowed",
     )
     def test_data_named_like_a_global_says_so(self) -> None:
-        template = compile_quiet(bangle_env(), "{% for i in range(2) %}{{ i }}{% end %}")
+        template = compile_quiet(plume_env(), "{% for i in range(2) %}{{ i }}{% end %}")
         with pytest.raises(TemplateError, match="shadow"):
             template.render(range=[9, 9])
 
@@ -472,7 +468,7 @@ class TestSeedCases:
     )
     def test_a_loop_over_none_fails_loudly(self) -> None:
         template = compile_quiet(
-            bangle_env(), "<ul>{% for t in tasks %}<li>{{ t }}</li>{% end %}</ul>"
+            plume_env(), "<ul>{% for t in tasks %}<li>{{ t }}</li>{% end %}</ul>"
         )
         with pytest.raises(TemplateError):
             template.render(tasks=None)
@@ -482,17 +478,16 @@ class TestSeedCases:
     )
     def test_lexer_errors_are_template_errors(self) -> None:
         with pytest.raises(TemplateError):
-            compile_quiet(bangle_env(), "{{ 'unterminated }}")
+            compile_quiet(plume_env(), "{{ 'unterminated }}")
 
     def test_column_zero_at_lines_are_plain_text(self) -> None:
         """layout.at-lines: Kida passes them through; splitting sections is the reader's job."""
         source = "<pre>\n@dataclass\n@media x\n</pre>"
-        assert compile_quiet(bangle_env(), source).render() == source
+        assert compile_quiet(plume_env(), source).render() == source
 
     def test_data_is_escaped(self) -> None:
         assert (
-            compile_quiet(bangle_env(), "{{ s }}").render(s="<b>&</b>")
-            == "&lt;b&gt;&amp;&lt;/b&gt;"
+            compile_quiet(plume_env(), "{{ s }}").render(s="<b>&</b>") == "&lt;b&gt;&amp;&lt;/b&gt;"
         )
 
 
