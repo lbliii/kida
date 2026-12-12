@@ -22,7 +22,7 @@ class TestColorDetection:
         monkeypatch.setenv("NO_COLOR", "1")
         monkeypatch.setenv("FORCE_COLOR", "1")
         # Patch cached value to simulate FORCE_COLOR winning
-        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
+        monkeypatch.setattr(terminal, "_USE_COLORS", True)
         assert terminal.supports_color()
 
     def test_colorize_returns_plain_when_disabled(self, monkeypatch):
@@ -34,7 +34,7 @@ class TestColorDetection:
 
     def test_colorize_adds_codes_when_enabled(self, monkeypatch):
         """Test colorize adds ANSI codes when enabled."""
-        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
+        monkeypatch.setattr(terminal, "_USE_COLORS", True)
         result = terminal.colorize("Error", "red", "bold")
         assert "\033[31m" in result  # red
         assert "\033[1m" in result  # bold
@@ -191,7 +191,7 @@ class TestColorization:
 
     def test_colorize_multiple_colors(self, monkeypatch):
         """Test colorize with multiple valid colors."""
-        monkeypatch.setattr(terminal, "diagnostics_use_color", lambda: True)
+        monkeypatch.setattr(terminal, "_USE_COLORS", True)
         result = terminal.colorize("Error", "red", "bold", "dim")
         assert "\033[31m" in result  # red
         assert "\033[1m" in result  # bold
