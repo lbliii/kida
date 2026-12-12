@@ -46,6 +46,7 @@ if TYPE_CHECKING:
 
 from kida.environment.core import Environment
 from kida.exceptions import ErrorCode, TemplateError
+from kida.utils.safe_ops import SANDBOX_MAX_INT_BITS, SANDBOX_MAX_SEQUENCE_SIZE, range_length
 
 # Types that are never safe to expose in templates
 _FUNCTION_TYPE = type(lambda: 0)
@@ -487,9 +488,10 @@ def _make_sandboxed_range(policy: SandboxPolicy):
 
     def sandboxed_range(*args: int) -> range:
         r = range(*args)
-        if len(r) > max_range:
+        size = range_length(r)
+        if size > max_range:
             raise SecurityError(
-                f"range() size {len(r)} exceeds sandbox limit of {max_range}",
+                f"range() size {size} exceeds sandbox limit of {max_range}",
                 code=ErrorCode.RANGE_LIMIT,
                 suggestion=f"Reduce the range size, or increase "
                 f"SandboxPolicy(max_range={max_range * 10}) if this is intentional.",
@@ -530,6 +532,9 @@ class SandboxedEnvironment(Environment):
     """
 
     sandbox_policy: SandboxPolicy | None = None
+    # Tighter arithmetic size limits than a plain Environment (see Environment).
+    max_int_bits: int | None = SANDBOX_MAX_INT_BITS
+    max_sequence_size: int | None = SANDBOX_MAX_SEQUENCE_SIZE
     _sandbox_marker: object = field(init=False, repr=False)
 
     def __post_init__(self) -> None:

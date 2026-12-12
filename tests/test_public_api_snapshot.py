@@ -132,6 +132,7 @@ EXPECTED_PUBLIC_API = {
         "NOT_COMPILED": "K-RUN-015",
         "NO_LOADER": "K-RUN-016",
         "NOT_IN_RENDER_CONTEXT": "K-RUN-017",
+        "SIZE_LIMIT": "K-RUN-018",
         "TEMPLATE_NOT_FOUND": "K-TPL-001",
         "SYNTAX_ERROR": "K-TPL-002",
         "CIRCULAR_IMPORT": "K-TPL-003",
@@ -183,7 +184,8 @@ EXPECTED_PUBLIC_API = {
         "variable_end: 'str' = '}}', comment_start: 'str' = '{#', "
         "comment_end: 'str' = '#}', trim_blocks: 'bool' = False, "
         "lstrip_blocks: 'bool' = False, max_extends_depth: 'int' = 50, "
-        "max_include_depth: 'int' = 50, validate_calls: 'bool' = False, "
+        "max_include_depth: 'int' = 50, max_int_bits: 'int | None' = 1000000, "
+        "max_sequence_size: 'int | None' = 10000000, validate_calls: 'bool' = False, "
         "enable_profiling: 'bool' = False, enable_capture: 'bool' = False, "
         "fstring_coalescing: 'bool' = True, pure_filters: 'set[str]' = <factory>, "
         "inline_components: 'bool' = False, optimize_translations: 'bool' = False, "
