@@ -75,6 +75,14 @@ class AnyAttr:
     allowlist/blocklist — they never reach our override.
     """
 
+    def __getattribute__(self, name: str) -> object:
+        # Explicit reads of existing display methods would otherwise switch
+        # the next lookup to a bound method. Keep the entire fixture chain
+        # defined, even with strict undefined enabled. str(x) uses the type.
+        if name in _ALLOWED_DUNDERS:
+            return self
+        return object.__getattribute__(self, name)
+
     def __getattr__(self, name: str) -> AnyAttr:
         return self
 

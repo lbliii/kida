@@ -255,10 +255,6 @@ class TestValidPages:
 
 
 class TestNearValidPages:
-    @pytest.mark.xfail(
-        strict=True,
-        reason="finding: SandboxedEnvironment ignores strict_undefined for dotted reads, so a typo renders as empty",
-    )
     @_FUZZ
     @given(page=typed_page(), data=st.data())
     def test_misspelled_record_field_names_the_field(self, page: Page, data: st.DataObject) -> None:
@@ -406,12 +402,8 @@ class TestSeedCases:
         with pytest.raises(UndefinedError, match="title"):
             template.render(tasks=[{"title": "a"}])
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="finding: SandboxedEnvironment ignores strict_undefined for dotted reads, so a typo renders as empty",
-    )
     def test_misspelled_field_in_a_loop_raises_in_the_sandbox(self) -> None:
-        """layout.record-fields: the sandbox renders '' for t.titel today."""
+        """layout.record-fields: the sandbox reports the typo and suggests the field."""
         template = compile_quiet(plume_env(), "{% for t in tasks %}{{ t.titel }}{% end %}")
         with pytest.raises(UndefinedError, match="title"):
             template.render(tasks=[{"title": "a"}])
@@ -495,3 +487,14 @@ def test_every_catalog_key_has_a_case() -> None:
     body = source.split("\n}\n", 1)[1]
     missing = {key for key in EDGE_CASES if key not in body}
     assert not missing, f"catalog keys with no case: {sorted(missing)}"
+
+
+def test_missing_field_strictness_is_local_to_the_sandbox_environment() -> None:
+    source = "{% block row %}[{{ item.nope }}]{% end %}"
+    strict = plume_env().from_string(source, name="card.html")
+    relaxed = SandboxedEnvironment(strict_undefined=False).from_string(source)
+    with pytest.raises(UndefinedError, match="nope"):
+        strict.render_block("row", item={})
+    assert relaxed.render(item={}) == "[]"
+    assert strict.render(item={"nope": None}) == "[]"
+    assert plume_env().from_string("{{ item?.nope ?? 'ok' }}").render(item={}) == "ok"

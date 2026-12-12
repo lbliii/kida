@@ -170,9 +170,6 @@ def test_the_plain_environment_names_a_misspelled_field_in_every_shape(shape, ty
         template.render(**_CTX)
 
 
-@finding(
-    "SandboxedEnvironment renders a misspelled field as empty in every shape (loop, subscript, nested loop)"
-)
 @_FUZZ
 @given(shape=st.sampled_from(_TYPO_SHAPES), typo=_FIELD)
 def test_the_sandbox_names_a_misspelled_field_in_every_shape(shape, typo) -> None:
@@ -189,9 +186,6 @@ def test_the_right_field_renders_in_every_shape(shape) -> None:
     assert out and any(v in out for v in "abc")
 
 
-@finding(
-    "a row of the wrong type (int, str, None where a record belongs) renders every field as empty in the sandbox"
-)
 @_FUZZ
 @given(
     rows=st.lists(
