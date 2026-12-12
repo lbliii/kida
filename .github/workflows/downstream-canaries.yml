@@ -37,7 +37,7 @@ jobs:
             ref: 3e56ce273cf6ec3cb73c6ce8decef2f78e6dc1f5
           - name: furatena
             repository: lbliii/furatena
-            ref: 57910c00ee61a10b835b167cb47029a0a68eec81
+            ref: 4adc808accd32320940e76ab2669752219282c08
 
     steps:
       - name: Check out Kida
@@ -71,6 +71,23 @@ jobs:
           uv venv --python 3.14t
           uv pip install --python .venv/bin/python --no-deps --editable .
           uv pip install --python .venv/bin/python pytest pytest-asyncio
+
+      # Chirp UI's lock predates the inherited-block adapter. Use a fixed
+      # revision of the adapter and a Pounce version supported by it.
+      - name: Check out Chirp with inherited block support
+        if: matrix.name == 'chirp-ui'
+        uses: actions/checkout@v7
+        with:
+          repository: lbliii/chirp
+          ref: bff34871b88b38a0290b98424a3c391f67496808
+          path: chirp-adapter
+          persist-credentials: false
+
+      - name: Install the pinned Chirp adapter
+        if: matrix.name == 'chirp-ui'
+        run: |
+          uv pip install --python downstream/.venv/bin/python --no-deps --editable ./chirp-adapter bengal-pounce==0.11.0
+          echo "- Chirp adapter: $(git -C chirp-adapter rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Override released Kida with this checkout
         run: |
