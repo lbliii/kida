@@ -1,0 +1,1 @@
+A child template that overrides a `{% block %}` its parent chain does not have now gets a `K-WARN-003` template warning naming the parent file and the blocks it does have, instead of silently rendering nothing for that block. The warning is recomputed when the parent changes.

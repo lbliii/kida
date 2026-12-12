@@ -471,8 +471,13 @@ def has_unconditional_expressions(body: Sequence[Any]) -> bool:
     return any(not isinstance(node, skip) for node in body)
 
 
-def collect_variable_references(nodes: Any) -> tuple[dict[str, int], set[str]]:
-    """Collect unconditional name-reference counts and mutations from Kida AST."""
+def collect_variable_references(
+    nodes: Any, *, first_lines: dict[str, int] | None = None
+) -> tuple[dict[str, int], set[str]]:
+    """Collect unconditional name-reference counts and mutations from Kida AST.
+
+    When first_lines is given, it receives the line of each name's first counted reference.
+    """
     ref_counts: dict[str, int] = {}
     mutated: set[str] = set()
 
@@ -498,6 +503,8 @@ def collect_variable_references(nodes: Any) -> tuple[dict[str, int], set[str]]:
         if isinstance(node, Name) and node.ctx == "load":
             if count_refs:
                 ref_counts[node.name] = ref_counts.get(node.name, 0) + 1
+                if first_lines is not None and node.lineno:
+                    first_lines.setdefault(node.name, node.lineno)
             return
 
         if isinstance(node, Set):
@@ -608,6 +615,21 @@ def collect_variable_references(nodes: Any) -> tuple[dict[str, int], set[str]]:
     return ref_counts, mutated
 
 
+class CacheableNames(set[str]):
+    """Names hoisted into compiler locals, plus the line each is first read on.
+
+    The hoisted lookup runs before any line marker in its function, so the
+    compiler emits the first-read line ahead of it. Without that, a missing
+    variable read twice reports no line at all.
+    """
+
+    first_lines: dict[str, int]
+
+    def __init__(self, names: Any = ()) -> None:
+        super().__init__(names)
+        self.first_lines = {}
+
+
 def analyze_cacheable_names(
     body_nodes: Sequence[Any],
     *,
@@ -615,10 +637,13 @@ def analyze_cacheable_names(
 ) -> set[str]:
     """Return names safe and profitable to cache as compiler locals."""
     if not has_unconditional_expressions(body_nodes):
-        return set()
-    ref_counts, mutated = collect_variable_references(body_nodes)
-    return {
+        return CacheableNames()
+    first_lines: dict[str, int] = {}
+    ref_counts, mutated = collect_variable_references(body_nodes, first_lines=first_lines)
+    names = CacheableNames(
         name
         for name, count in ref_counts.items()
         if count >= 2 and name not in mutated and name not in local_names
-    }
+    )
+    names.first_lines = {n: first_lines[n] for n in names if n in first_lines}
+    return names

@@ -220,7 +220,7 @@ def getitem_preserve_none(obj: object, key: object) -> object:
 
 
 # =============================================================================
-# Strict Attribute Access (opt-in via Environment(strict_undefined=True))
+# Strict Attribute Access (the default; Environment(strict_undefined=False) opts out)
 # =============================================================================
 # These variants raise UndefinedError on missing attributes instead of
 # returning UNDEFINED/"". Used when the user wants to catch template typos.
@@ -242,9 +242,13 @@ def _raise_undefined_attr(obj: object, name: str, *, preserve_none: bool = False
 
     obj_type = type(obj).__name__
     qual_name = name if obj is None else f"{obj_type}.{name}"
+    if type(obj) is str and obj == "":
+        # An attribute whose value is None reads back as "" (see strict_getattr), so
+        # a chain through it ends here. Say so instead of blaming the str type.
+        qual_name = f"(None or empty value).{name}"
     if isinstance(obj, Mapping):
         available_names = frozenset(f"{obj_type}.{key}" for key in obj if isinstance(key, str))
-    elif obj is None:
+    elif obj is None or (type(obj) is str and obj == ""):
         available_names = frozenset()
     else:
         available_names = frozenset(
@@ -267,8 +271,8 @@ def _raise_undefined_attr(obj: object, name: str, *, preserve_none: bool = False
 def strict_getattr(obj: object, name: str) -> object:
     """Like safe_getattr but raises UndefinedError on missing attributes.
 
-    Used when Environment(strict_undefined=True) to catch typos in attribute
-    access at render time.
+    Used when Environment(strict_undefined=True), the default, to catch typos in
+    attribute access at render time.
     """
     if obj is None:
         _raise_undefined_attr(obj, name)

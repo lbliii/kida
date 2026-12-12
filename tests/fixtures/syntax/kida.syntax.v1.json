@@ -325,6 +325,11 @@
       "code": "K-WARN-002",
       "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-warn-002",
       "name": "JINJA2_SET_SCOPING"
+    },
+    {
+      "code": "K-WARN-003",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-warn-003",
+      "name": "BLOCK_NOT_IN_PARENT"
     }
   ],
   "filters": [

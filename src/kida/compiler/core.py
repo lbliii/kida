@@ -1073,22 +1073,31 @@ class Compiler(
         return collect_variable_references(nodes)
 
     def _emit_cache_assignments(self, names: set[str]) -> list[ast.stmt]:
-        """Emit _cv_name = _ls(ctx, _scope_stack, 'name') for each cached variable."""
-        return [
-            ast.Assign(
-                targets=[ast.Name(id=f"_cv_{name}", ctx=ast.Store())],
-                value=ast.Call(
-                    func=ast.Name(id="_ls", ctx=ast.Load()),
-                    args=[
-                        ast.Name(id="ctx", ctx=ast.Load()),
-                        ast.Name(id="_scope_stack", ctx=ast.Load()),
-                        ast.Constant(value=name),
-                    ],
-                    keywords=[],
-                ),
+        """Emit _cv_name = _ls(ctx, _scope_stack, 'name') for each cached variable.
+
+        Each lookup is preceded by a line marker for the variable's first read, so an
+        UndefinedError raised by the hoisted lookup still names the right line.
+        """
+        first_lines: dict[str, int] = getattr(names, "first_lines", {})
+        stmts: list[ast.stmt] = []
+        for name in sorted(names):
+            if name in first_lines:
+                stmts.append(make_line_marker(first_lines[name]))
+            stmts.append(
+                ast.Assign(
+                    targets=[ast.Name(id=f"_cv_{name}", ctx=ast.Store())],
+                    value=ast.Call(
+                        func=ast.Name(id="_ls", ctx=ast.Load()),
+                        args=[
+                            ast.Name(id="ctx", ctx=ast.Load()),
+                            ast.Name(id="_scope_stack", ctx=ast.Load()),
+                            ast.Constant(value=name),
+                        ],
+                        keywords=[],
+                    ),
+                )
             )
-            for name in sorted(names)
-        ]
+        return stmts
 
     @staticmethod
     def _is_append_constant(stmt: ast.stmt) -> str | None:

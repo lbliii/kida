@@ -36,7 +36,7 @@ SCHEMA_PATH = ROOT / "schemas" / "syntax" / "v1" / "syntax.schema.json"
 
 # Update this in the same change as the snapshot. A snapshot edit that leaves
 # this hex alone fails, which is the point.
-SYNTAX_DIGEST = "5fd04a7c1155aecb5d04dbec0e130a631d8e91a4d980934d205b49ad97bb3a5c"
+SYNTAX_DIGEST = "0510b002b58308c6ae3596027f277581a22bec0f8501ee88786cf0948e2c8496"
 
 
 def test_every_statement_filter_and_test_has_an_entry() -> None:
