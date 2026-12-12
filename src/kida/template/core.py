@@ -76,6 +76,7 @@ from kida.template.helpers import (
     is_defined,
     lookup,
     lookup_scope,
+    markup_concat,
     null_coalesce,
     optional_call,
     safe_getattr,
@@ -90,6 +91,7 @@ from kida.template.introspection import TemplateIntrospectionMixin
 from kida.template.loop_context import AsyncLoopContext, LoopContext
 from kida.template.render_helpers import make_render_helpers
 from kida.utils.html import html_escape
+from kida.utils.safe_ops import make_arithmetic_guards
 
 
 class ErrorDict(TypedDict):
@@ -270,6 +272,9 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         else:
             escape_func = str
 
+        # Arithmetic size guards bound to this Environment's limits
+        guards = make_arithmetic_guards(env.max_int_bits, env.max_sequence_size)
+
         # Add per-template dynamic entries
         namespace.update(
             {
@@ -290,7 +295,11 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
                 "_is_defined": is_defined,
                 "_null_coalesce": null_coalesce,
                 "_optional_call": optional_call,
-                "_add_polymorphic": add_polymorphic,
+                "_add_polymorphic": guards.add(add_polymorphic),
+                "_markup_concat": guards.add(markup_concat),
+                "_safe_mul": guards.mul,
+                "_safe_pow": guards.pow,
+                "_range": guards.range,
                 "_coerce_numeric": coerce_numeric,
                 "_spaceless": spaceless,
                 "_str_safe": str_safe,

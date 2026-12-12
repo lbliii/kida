@@ -132,6 +132,7 @@ EXPECTED_PUBLIC_API = {
         "NOT_COMPILED": "K-RUN-015",
         "NO_LOADER": "K-RUN-016",
         "NOT_IN_RENDER_CONTEXT": "K-RUN-017",
+        "SIZE_LIMIT": "K-RUN-018",
         "TEMPLATE_NOT_FOUND": "K-TPL-001",
         "SYNTAX_ERROR": "K-TPL-002",
         "CIRCULAR_IMPORT": "K-TPL-003",
@@ -144,6 +145,7 @@ EXPECTED_PUBLIC_API = {
         "OUTPUT_LIMIT": "K-SEC-005",
         "COMPONENT_CALL_SIGNATURE": "K-CMP-001",
         "COMPONENT_TYPE_MISMATCH": "K-CMP-002",
+        "COMPONENT_DUPLICATE_DEFINITION": "K-CMP-003",
         "FILTER_PRECEDENCE": "K-WARN-001",
         "JINJA2_SET_SCOPING": "K-WARN-002",
         "PRIVACY_SENSITIVE_CONTEXT": "K-PRI-001",
@@ -183,7 +185,8 @@ EXPECTED_PUBLIC_API = {
         "variable_end: 'str' = '}}', comment_start: 'str' = '{#', "
         "comment_end: 'str' = '#}', trim_blocks: 'bool' = False, "
         "lstrip_blocks: 'bool' = False, max_extends_depth: 'int' = 50, "
-        "max_include_depth: 'int' = 50, validate_calls: 'bool' = False, "
+        "max_include_depth: 'int' = 50, max_int_bits: 'int | None' = 1000000, "
+        "max_sequence_size: 'int | None' = 10000000, validate_calls: 'bool' = False, "
         "enable_profiling: 'bool' = False, enable_capture: 'bool' = False, "
         "fstring_coalescing: 'bool' = True, pure_filters: 'set[str]' = <factory>, "
         "inline_components: 'bool' = False, optimize_translations: 'bool' = False, "
@@ -192,7 +195,8 @@ EXPECTED_PUBLIC_API = {
         "terminal_unicode: 'bool | None' = None, ambiguous_width: 'int | None' = None, "
         "globals: 'dict[str, Any]' = <factory>, "
         "_filters: 'dict[str, Callable[..., Any]]' = <factory>, "
-        "_tests: 'dict[str, Callable[..., bool]]' = <factory>) -> None"
+        "_tests: 'dict[str, Callable[..., bool]]' = <factory>, "
+        "duplicate_definitions: \"Literal['error', 'warn', 'ignore']\" = 'error') -> None"
     ),
     "template_methods": {
         "render": "(self, *args: 'Any', **kwargs: 'Any') -> 'str'",

@@ -29,7 +29,7 @@ import time
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from kida.environment.filters import DEFAULT_FILTERS
 from kida.environment.protocols import validate_filter, validate_loader, validate_test
@@ -48,6 +48,14 @@ from kida.observability import (
 )
 from kida.template import Template
 from kida.utils.lru_cache import LRUCache
+from kida.utils.safe_ops import (
+    DEFAULT_MAX_INT_BITS,
+    DEFAULT_MAX_SEQUENCE_SIZE,
+    fold_limits,
+    guard_size_filters,
+    make_arithmetic_guards,
+    validate_limit,
+)
 from kida.utils.template_keys import normalize_template_name, resolve_template_name
 
 
@@ -116,6 +124,7 @@ def _emit_template_warnings(template_warnings: list[Any]) -> None:
 
     warning_categories = {
         ErrorCode.COMPONENT_CALL_SIGNATURE: ComponentWarning,
+        ErrorCode.COMPONENT_DUPLICATE_DEFINITION: ComponentWarning,
         ErrorCode.JINJA2_SET_SCOPING: MigrationWarning,
     }
     for template_warning in template_warnings:
@@ -218,6 +227,9 @@ class Environment:
         cache_size: Maximum compiled templates to cache (default: 400)
         fragment_cache_size: Maximum `{% cache %}` fragment entries (default: 1000)
         fragment_ttl: Fragment cache TTL in seconds (default: 300.0)
+        duplicate_definitions: What to do when one template binds the same component
+            name twice: "error" (default, K-CMP-003 compile error naming both sites),
+            "warn" (template warning, last binding wins) or "ignore" (old behavior)
         bytecode_cache: Persistent bytecode cache configuration:
             - None (default): Auto-enabled for FileSystemLoader
             - False: Explicitly disabled
@@ -342,6 +354,14 @@ class Environment:
     max_extends_depth: int = 50  # Maximum {% extends %} chain depth
     max_include_depth: int = 50  # Maximum {% include %}/{% embed %} depth
 
+    # Arithmetic size guards (DoS protection). `**`, `*`, `+`/`~` and `range()`
+    # raise SizeLimitError before building a value past these limits, whether the
+    # operands are literals or arrive through the render context. None turns a
+    # limit off. Read when a template is compiled: set them when you create the
+    # Environment, or call clear_cache() after changing them.
+    max_int_bits: int | None = DEFAULT_MAX_INT_BITS  # Widest integer a template may build
+    max_sequence_size: int | None = DEFAULT_MAX_SEQUENCE_SIZE  # Longest str/list/range
+
     # Call-site validation (RFC: typed-def-parameters)
     # When True, validate {% call %} and {{ func() }} sites against {% def %}
     # signatures at compile time. Reports warnings for unknown params, missing
@@ -437,6 +457,13 @@ class Environment:
     # Filters and tests (copy-on-write)
     _filters: dict[str, Callable[..., Any]] = field(default_factory=lambda: DEFAULT_FILTERS.copy())
     _tests: dict[str, Callable[..., bool]] = field(default_factory=lambda: DEFAULT_TESTS.copy())
+    # Appended last so positional Environment(...) calls keep their meaning.
+    # What to do when one template binds the same component name twice
+    # ({% def %} twice, a def plus an import, or imports from two templates).
+    # "error" (default) raises TemplateSyntaxError naming both sites;
+    # "warn" records a K-CMP-003 template warning; "ignore" keeps the old
+    # silent last-binding-wins behavior.
+    duplicate_definitions: Literal["error", "warn", "ignore"] = "error"
 
     # Template cache (LRU with size limit)
     _cache: LRUCache[str, Template] = field(init=False)
@@ -444,6 +471,17 @@ class Environment:
     # Source hashes for cache invalidation (template_name -> source_hash)
     _template_hashes: dict[str, str] = field(init=False, default_factory=dict)
     # File mtimes for fast stale check (filename -> mtime_ns); skip hash when mtime unchanged
+    # Source size recorded next to the mtime. An edit that keeps the same mtime
+    # (git checkout, rsync -t, cp -p, coarse filesystem clocks) still changes the size
+    # unless it is byte-for-byte the same length, which the hash check covers when
+    # the mtime differs.
+    _template_sizes: dict[str, int] = field(init=False, default_factory=dict)
+    # name -> {imported template name: the Template object this one was checked against}
+    _template_deps: dict[str, dict[str, Any]] = field(init=False, default_factory=dict)
+    _stale_check_stack: set[str] = field(init=False, default_factory=set, repr=False)
+    # Templates whose imported signatures are being collected right now. Two templates
+    # that import each other would otherwise compile each other forever.
+    _collecting_imports: set[str] = field(init=False, default_factory=set, repr=False)
     _template_mtimes: dict[str, int] = field(init=False, default_factory=dict)
     # Shared analysis cache (template_name -> TemplateMetadata)
     # Prevents redundant analysis when multiple templates include the same partial
@@ -476,6 +514,10 @@ class Environment:
 
     def __post_init__(self) -> None:
         """Initialize derived configuration."""
+        validate_limit("max_int_bits", self.max_int_bits)
+        validate_limit("max_sequence_size", self.max_sequence_size)
+        if self.max_sequence_size is not None:
+            self._install_size_guards(self.max_sequence_size)
         self._lexer_config = LexerConfig(
             block_start=self.block_start,
             block_end=self.block_end,
@@ -552,6 +594,14 @@ class Environment:
         self._gettext = self.globals.get("_", _identity_gettext)
         self._ngettext = self.globals.get("_n", _identity_ngettext)
 
+    def _install_size_guards(self, max_size: int) -> None:
+        """Swap the stock `range` global and size-taking filters for guarded versions."""
+        if self.globals.get("range") is range:
+            self.globals["range"] = make_arithmetic_guards(
+                self.max_int_bits, self.max_sequence_size
+            ).range
+        guard_size_filters(self._filters, DEFAULT_FILTERS, max_size)
+
     def _init_extensions(self) -> None:
         """Initialize registered extensions."""
 
@@ -624,9 +674,21 @@ class Environment:
         are resolved. Dynamic imports and templates that fail to load are
         skipped so validation remains conservative.
         """
+        imported: dict[str, Any] = {}
+        if current_name is not None:
+            self._collecting_imports.add(current_name)
+        try:
+            self._collect_imported_defs_into(ast, current_name, imported)
+        finally:
+            if current_name is not None:
+                self._collecting_imports.discard(current_name)
+        return imported
+
+    def _collect_imported_defs_into(
+        self, ast: TemplateNode, current_name: str | None, imported: dict[str, Any]
+    ) -> None:
         from kida.nodes import Const, FromImport
 
-        imported: dict[str, Any] = {}
         for node in _iter_nodes(ast):
             if not isinstance(node, FromImport):
                 continue
@@ -635,6 +697,8 @@ class Environment:
             template_name = node.template.value
             if current_name is not None and template_name == current_name:
                 continue
+            if template_name in self._collecting_imports:
+                continue  # circular import: its signatures are not known yet
             try:
                 template = self.get_template(template_name)
             except TemplateError as exc:
@@ -650,7 +714,96 @@ class Environment:
                 def_meta = meta.get(original)
                 if def_meta is not None:
                     imported[alias or original] = def_meta
-        return imported
+
+    def _import_source_label(self, source: str | None, caller: str | None) -> str:
+        """Name an imported template, with the file the loader resolves it to when known."""
+        if source is None or source == "<dynamic>":
+            return "a dynamically named template"
+        try:
+            resolved = resolve_template_name(source, caller=caller)
+        except TemplateNotFoundError:
+            return f"'{source}'"
+        filename: str | None = None
+        loader = self.loader
+        if loader is not None:
+            try:
+                resolver = getattr(loader, "resolve_filename", None)
+                filename = (
+                    resolver(resolved) if resolver is not None else loader.get_source(resolved)[1]
+                )
+            except TemplateError:
+                filename = None
+        return f"'{resolved}' ({filename})" if filename else f"'{resolved}'"
+
+    def _check_duplicate_definitions(
+        self,
+        ast: TemplateNode,
+        name: str | None,
+        filename: str | None,
+        source: str | None,
+    ) -> list[Any]:
+        """Report component names this template binds twice, per duplicate_definitions."""
+        mode = self.duplicate_definitions
+        if mode == "ignore":
+            return []
+        if mode not in ("error", "warn"):
+            raise ValueError(
+                f"duplicate_definitions must be 'error', 'warn' or 'ignore', got {mode!r}"
+            )
+        from kida.environment.duplicate_definitions import (
+            DefinitionSite,
+            find_duplicate_definitions,
+        )
+        from kida.exceptions import ErrorCode, TemplateSyntaxError, TemplateWarning
+
+        duplicates = find_duplicate_definitions(ast)
+        if not duplicates:
+            return []
+
+        where = filename or name or "<template>"
+
+        def label(site: DefinitionSite) -> str:
+            if site.kind == "from-import":
+                source_label = self._import_source_label(site.source, name)
+                return f"imported from {source_label} at line {site.lineno}"
+            if site.kind == "import":
+                source_label = self._import_source_label(site.source, name)
+                return f"imported as a module from {source_label} at line {site.lineno}"
+            return site.describe()
+
+        results: list[Any] = []
+        for dup in duplicates:
+            message = (
+                f"Component '{dup.name}' is bound twice in {where}: "
+                f"{label(dup.first)}, then {label(dup.second)}. "
+                f"The later binding replaces the earlier one, so the earlier "
+                f"definition is silently ignored."
+            )
+            suggestion = (
+                f"Rename one of them, or import with an alias "
+                f"({{% from ... import {dup.name} as other_name %}}). "
+                f"Set Environment(duplicate_definitions='warn') to downgrade this to a warning."
+            )
+            if mode == "error":
+                err = TemplateSyntaxError(
+                    f"{message} {suggestion}",
+                    lineno=dup.second.lineno,
+                    name=name,
+                    filename=filename,
+                    source=source,
+                )
+                err.code = ErrorCode.COMPONENT_DUPLICATE_DEFINITION
+                raise err
+            results.append(
+                TemplateWarning(
+                    code=ErrorCode.COMPONENT_DUPLICATE_DEFINITION,
+                    message=message,
+                    template_name=name,
+                    lineno=dup.second.lineno,
+                    suggestion=suggestion,
+                )
+            )
+        return results
 
     def _collect_component_call_warnings(
         self,
@@ -916,6 +1069,8 @@ class Environment:
                         self._cache.delete(name)
                         self._template_hashes.pop(name, None)
                         self._template_mtimes.pop(name, None)
+                        self._template_sizes.pop(name, None)
+                        self._template_deps.pop(name, None)
                         self._analysis_cache.pop(name, None)  # Invalidate analysis cache
                     else:
                         # Source unchanged - return cached template
@@ -958,9 +1113,13 @@ class Environment:
                 # Record mtime for fast stale checks (skip hash when mtime unchanged)
                 if filename is not None:
                     try:
-                        self._template_mtimes[name] = Path(filename).stat().st_mtime_ns
+                        st = Path(filename).stat()
+                        self._template_mtimes[name] = st.st_mtime_ns
+                        self._template_sizes[name] = st.st_size
                     except OSError:
                         self._template_mtimes.pop(name, None)
+                        self._template_sizes.pop(name, None)
+            self._record_template_deps(name, template)
 
             return template
 
@@ -1182,7 +1341,8 @@ class Environment:
 
         from kida.compiler.partial_eval import eliminate_dead_code
 
-        ast = eliminate_dead_code(ast)
+        with fold_limits(self.max_int_bits, self.max_sequence_size):
+            ast = eliminate_dead_code(ast)
         if not static_context:
             return ast
 
@@ -1196,14 +1356,15 @@ class Environment:
 
         from kida.utils.constants import PURE_FILTERS_ALL
 
-        return partial_evaluate(
-            ast,
-            static_context,
-            escape_func=escape_fn,
-            pure_filters=PURE_FILTERS_ALL | frozenset(self.pure_filters),
-            filter_callables=self._filters,
-            inline_components=self.inline_components,
-        )
+        with fold_limits(self.max_int_bits, self.max_sequence_size):
+            return partial_evaluate(
+                ast,
+                static_context,
+                escape_func=escape_fn,
+                pure_filters=PURE_FILTERS_ALL | frozenset(self.pure_filters),
+                filter_callables=self._filters,
+                inline_components=self.inline_components,
+            )
 
     def _template_from_cached_artifact(
         self,
@@ -1226,7 +1387,8 @@ class Environment:
                 should_escape=should_escape,
             )
         validation_warnings = (
-            self._collect_component_call_warnings(analysis_ast, name)
+            self._check_duplicate_definitions(analysis_ast, name, filename, source)
+            + self._collect_component_call_warnings(analysis_ast, name)
             if analysis_ast is not None
             else []
         )
@@ -1362,7 +1524,9 @@ class Environment:
                 exc.args = (exc._format_message(),)
             raise
 
-        validation_warnings = self._collect_component_call_warnings(ast, name)
+        validation_warnings = self._check_duplicate_definitions(
+            ast, name, filename, source
+        ) + self._collect_component_call_warnings(ast, name)
 
         # Preserve AST for introspection if enabled
         optimized_ast = ast if self.preserve_ast else None
@@ -1400,17 +1564,21 @@ class Environment:
         return tmpl
 
     def _is_template_stale(self, name: str) -> bool:
-        """Check if a cached template is stale (source changed).
+        """Check if a cached template is stale.
 
-        Uses a two-tier check: mtime first (cheap stat call), then hash
-        comparison only if mtime changed. This avoids reading and hashing
-        the entire source on every get_template() call when auto_reload=True.
+        A template is stale when any of these changed since it was compiled:
+
+        1. its source (mtime and size first, then a source hash),
+        2. which file the loader resolves the name to (a higher-priority search
+           path gained or lost a file with the same name), or
+        3. when validate_calls is on, a template it imports components from
+           (its call-site warnings were computed against the old signatures).
 
         Args:
             name: Template identifier
 
         Returns:
-            True if template source changed, False if unchanged
+            True if the cached template must be recompiled, False if unchanged
         """
         if name not in self._template_hashes:
             return True
@@ -1419,34 +1587,94 @@ class Environment:
             if self.loader is None:
                 return True
 
-            # Fast path: if file mtime hasn't changed, source hasn't changed
+            cached_template = self._cache.get(name)
+            cached_filename = cached_template.filename if cached_template is not None else None
+
+            # Which file wins for this name today? Cheap for file loaders: a few stats.
+            resolver = getattr(self.loader, "resolve_filename", None)
+            resolved_filename = resolver(name) if resolver is not None else None
+            resolution_changed = (
+                resolved_filename is not None
+                and cached_filename is not None
+                and resolved_filename != cached_filename
+            )
+
+            source_unchanged = False
             cached_mtime = self._template_mtimes.get(name)
-            if cached_mtime is not None:
-                # Resolve filename from cached template
-                cached_template = self._cache.get(name)
-                if cached_template is not None and cached_template.filename is not None:
-                    try:
-                        current_mtime = Path(cached_template.filename).stat().st_mtime_ns
-                        if current_mtime == cached_mtime:
-                            return False  # mtime unchanged → not stale
-                    except OSError as exc:
-                        # A stat failure does not prove staleness. Preserve
-                        # correctness by falling through to the source hash.
-                        logger.debug(
-                            "Template mtime unavailable for %s; falling back to source hash: %s",
-                            cached_template.filename,
-                            exc,
-                        )
+            if cached_mtime is not None and not resolution_changed and cached_filename is not None:
+                try:
+                    st = Path(cached_filename).stat()
+                    cached_size = self._template_sizes.get(name)
+                    if st.st_mtime_ns == cached_mtime and (
+                        cached_size is None or st.st_size == cached_size
+                    ):
+                        source_unchanged = True
+                except OSError as exc:
+                    # A stat failure does not prove staleness. Preserve
+                    # correctness by falling through to the source hash.
+                    logger.debug(
+                        "Template mtime unavailable for %s; falling back to source hash: %s",
+                        cached_filename,
+                        exc,
+                    )
 
-            # Slow path: read source and compare hash
-            source, _ = self.loader.get_source(name)
-            from kida.bytecode_cache import hash_source
+            if not source_unchanged:
+                # Slow path: read source and compare hash and resolved file
+                source, filename = self.loader.get_source(name)
+                from kida.bytecode_cache import hash_source
 
-            current_hash = hash_source(source)
-            cached_hash = self._template_hashes[name]
-            return current_hash != cached_hash
+                if (
+                    filename is not None
+                    and cached_filename is not None
+                    and filename != cached_filename
+                ):
+                    return True
+                if hash_source(source) != self._template_hashes[name]:
+                    return True
+
+            return self._dependencies_changed(name)
         except TemplateNotFoundError, OSError, UnicodeDecodeError:
             return True
+
+    def _record_template_deps(self, name: str, template: Template) -> None:
+        """Remember which templates this one imports components from (validate_calls only).
+
+        Call-site warnings are computed against the imported templates'
+        signatures at compile time, so the cached template is only valid while
+        those imports are still the same objects.
+        """
+        self._template_deps.pop(name, None)
+        if not self.validate_calls:
+            return
+        ast = template.optimized_ast
+        if ast is None:
+            return
+        deps: dict[str, Any] = {}
+        for dep_name in _static_template_dependencies(ast, name):
+            dep = self._cache.get(dep_name)
+            if dep is not None:
+                deps[dep_name] = dep
+        if deps:
+            self._template_deps[name] = deps
+
+    def _dependencies_changed(self, name: str) -> bool:
+        deps = self._template_deps.get(name)
+        if not deps:
+            return False
+        if name in self._stale_check_stack:  # circular imports: do not recurse forever
+            return False
+        self._stale_check_stack.add(name)
+        try:
+            for dep_name, recorded in deps.items():
+                try:
+                    current = self.get_template(dep_name)
+                except TemplateError:
+                    return True
+                if current is not recorded:
+                    return True
+            return False
+        finally:
+            self._stale_check_stack.discard(name)
 
     def clear_template_cache(self, names: list[str] | None = None) -> None:
         """Clear template cache (optional, for external invalidation).
@@ -1467,6 +1695,8 @@ class Environment:
                 self._cache.clear()
                 self._template_hashes.clear()
                 self._template_mtimes.clear()
+                self._template_sizes.clear()
+                self._template_deps.clear()
                 self._analysis_cache.clear()
                 self._structure_manifest_cache.clear()
             else:
@@ -1475,6 +1705,8 @@ class Environment:
                     self._cache.delete(name)
                     self._template_hashes.pop(name, None)
                     self._template_mtimes.pop(name, None)
+                    self._template_sizes.pop(name, None)
+                    self._template_deps.pop(name, None)
                     self._analysis_cache.pop(name, None)  # Invalidate analysis cache
                     self._structure_manifest_cache.pop(name, None)
 

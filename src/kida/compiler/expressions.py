@@ -589,6 +589,17 @@ class ExpressionCompilationMixin:
             keywords=[],
         )
 
+    def _is_bounded_constant_op(self, node: BinOp) -> bool:
+        """True when both operands are literals whose result is small enough to inline."""
+        from kida.nodes import Const
+        from kida.utils.safe_ops import fold_is_bounded, fold_limits
+
+        if not (isinstance(node.left, Const) and isinstance(node.right, Const)):
+            return False
+        env = self._env
+        with fold_limits(env.max_int_bits, env.max_sequence_size):
+            return fold_is_bounded(node.op, node.left.value, node.right.value)
+
     def _compile_binop(self, node: BinOp) -> ast.expr:
         """Compile binary operation."""
         # Special handling for ~ (string concatenation)
@@ -624,6 +635,18 @@ class ExpressionCompilationMixin:
                 left = self._wrap_coerce_numeric(left)
             if self._is_potentially_string(node.right):
                 right = self._wrap_coerce_numeric(right)
+
+            if node.op in ("*", "**") and not self._is_bounded_constant_op(node):
+                # Route through the Environment's size guards so `9 ** 9 ** 9` and
+                # `"a" * n` fail fast instead of eating memory.
+                return ast.Call(
+                    func=ast.Name(
+                        id="_safe_mul" if node.op == "*" else "_safe_pow",
+                        ctx=ast.Load(),
+                    ),
+                    args=[left, right],
+                    keywords=[],
+                )
 
             return ast.BinOp(
                 left=left,

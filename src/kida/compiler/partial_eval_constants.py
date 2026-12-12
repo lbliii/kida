@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from kida.exceptions import SizeLimitError
 from kida.nodes import BinOp, BoolOp, Compare, CondExpr, Const, Expr, UnaryOp
+from kida.utils.safe_ops import fold_is_bounded
 
 # Distinct from None, which is a valid compile-time result.
 UNRESOLVED = object()
@@ -25,6 +27,7 @@ PARTIAL_EVAL_EXCEPTIONS: tuple[type[BaseException], ...] = (
     ValueError,
     OverflowError,
     ZeroDivisionError,
+    SizeLimitError,
 )
 
 
@@ -69,6 +72,8 @@ def try_eval_const_only(expr: Expr) -> Any:
             left = try_eval_const_only(expr.left)
             right = try_eval_const_only(expr.right)
             if left is UNRESOLVED or right is UNRESOLVED:
+                return UNRESOLVED
+            if expr.op in ("*", "**") and not fold_is_bounded(expr.op, left, right):
                 return UNRESOLVED
             try:
                 if expr.op == "+":

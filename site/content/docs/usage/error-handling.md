@@ -230,6 +230,7 @@ that categorize the diagnostic and link to documentation:
 | `K-RUN-015` | Runtime | Template not compiled |
 | `K-RUN-016` | Runtime | No loader configured |
 | `K-RUN-017` | Runtime | Not in render context |
+| `K-RUN-018` | Runtime | Size limit exceeded |
 | `K-TPL-001` | Template | Template not found |
 | `K-TPL-002` | Template | Template syntax error |
 | `K-TPL-003` | Template | Circular macro import |

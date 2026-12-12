@@ -1,5 +1,5 @@
 Kida syntax cheat sheet. Dialect kida-1.
-Digest: e713987ef033443ad0c7b8fb362dee9f0cab336e1ff6298054cef946f09f06f5 (sha256 of canonical kida.syntax/1).
+Digest: 50c8254e478dc3c86fdeff0217b62061cd906255259d4c855bd63b6d62e2cd31 (sha256 of canonical kida.syntax/1).
 Full manifest: kida syntax --json.
 Component import and call strings: kida components <root> --json.
 A later Bangle file format reuses this manifest to say which Kida syntax is valid.

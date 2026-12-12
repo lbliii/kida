@@ -54,6 +54,7 @@ IMPORT_KIDA = frozenset(
         "kida.utils.constants",
         "kida.utils.html",
         "kida.utils.lru_cache",
+        "kida.utils.safe_ops",
         "kida.utils.template_keys",
     }
 )
@@ -68,6 +69,7 @@ FIRST_RENDER_EXTRA = frozenset(
         "kida.compiler.core",
         "kida.compiler.expressions",
         "kida.compiler.partial_eval",
+        "kida.environment.duplicate_definitions",
         "kida.compiler.partial_eval_constants",
         "kida.compiler.partial_eval_dead_code",
         "kida.compiler.partial_eval_expressions",
