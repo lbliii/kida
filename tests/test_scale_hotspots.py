@@ -78,7 +78,7 @@ CALLABLES = [
 ]
 
 
-@pytest.mark.parametrize("fn", CALLABLES, ids=lambda f: getattr(f, "__name__", repr(f)))
+@pytest.mark.parametrize("fn", CALLABLES, ids=lambda f: getattr(f, "__name__", type(f).__name__))
 def test_needs_outer_ctx_matches_inspect(fn: Callable[..., object]) -> None:
     assert _needs_outer_ctx(fn) is _reference(fn)
     # A second call goes through the per-code cache and must agree.
