@@ -1,7 +1,7 @@
-"""Root exports for coverage and render manifests load on first access.
+"""Root exports for coverage, extensions, and render manifests load on first access.
 
-Importing kida must not load kida.coverage or kida.render_manifest, but every
-name stays in kida.__all__ and resolves to the object its module defines.
+Importing kida must not load those modules, but every name stays in kida.__all__
+and resolves to the object its module defines.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import kida
 LAZY = {
     "CoverageCollector": "kida.coverage",
     "CoverageResult": "kida.coverage",
+    "Extension": "kida.extensions",
     "FreezeCache": "kida.render_manifest",
     "FreezeCacheStats": "kida.render_manifest",
     "ManifestDiff": "kida.render_manifest",
@@ -40,7 +41,7 @@ def test_import_and_first_render_skip_tooling_modules() -> None:
         "import sys, json\n"
         "from kida import Environment\n"
         "Environment().from_string('Hi {{ x }}').render(x=1)\n"
-        "print(json.dumps([m for m in ('kida.coverage', 'kida.render_manifest') if m in sys.modules]))\n"
+        "print(json.dumps([m for m in ('kida.coverage', 'kida.extensions', 'kida.render_manifest') if m in sys.modules]))\n"
     )
 
     assert json.loads(out) == []
@@ -79,7 +80,7 @@ def test_unknown_attribute_still_raises() -> None:
         _ = kida.NotAThing  # type: ignore[attr-defined]
 
 
-@pytest.mark.parametrize("name", ["coverage", "render_manifest"])
+@pytest.mark.parametrize("name", ["coverage", "extensions", "render_manifest"])
 def test_submodules_stay_reachable_as_attributes(name: str) -> None:
     out = _run(f"import kida\nprint(kida.{name}.__name__)\n")
 
