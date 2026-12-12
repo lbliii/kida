@@ -144,6 +144,7 @@ EXPECTED_PUBLIC_API = {
         "OUTPUT_LIMIT": "K-SEC-005",
         "COMPONENT_CALL_SIGNATURE": "K-CMP-001",
         "COMPONENT_TYPE_MISMATCH": "K-CMP-002",
+        "COMPONENT_DUPLICATE_DEFINITION": "K-CMP-003",
         "FILTER_PRECEDENCE": "K-WARN-001",
         "JINJA2_SET_SCOPING": "K-WARN-002",
         "PRIVACY_SENSITIVE_CONTEXT": "K-PRI-001",
@@ -192,7 +193,8 @@ EXPECTED_PUBLIC_API = {
         "terminal_unicode: 'bool | None' = None, ambiguous_width: 'int | None' = None, "
         "globals: 'dict[str, Any]' = <factory>, "
         "_filters: 'dict[str, Callable[..., Any]]' = <factory>, "
-        "_tests: 'dict[str, Callable[..., bool]]' = <factory>) -> None"
+        "_tests: 'dict[str, Callable[..., bool]]' = <factory>, "
+        "duplicate_definitions: \"Literal['error', 'warn', 'ignore']\" = 'error') -> None"
     ),
     "template_methods": {
         "render": "(self, *args: 'Any', **kwargs: 'Any') -> 'str'",

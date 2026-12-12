@@ -113,6 +113,7 @@ class ErrorCode(Enum):
     # Component validation errors/warnings (K-CMP-xxx)
     COMPONENT_CALL_SIGNATURE = "K-CMP-001"
     COMPONENT_TYPE_MISMATCH = "K-CMP-002"
+    COMPONENT_DUPLICATE_DEFINITION = "K-CMP-003"
 
     # Extended runtime errors (K-RUN-xxx continued)
     ENV_GARBAGE_COLLECTED = "K-RUN-014"
