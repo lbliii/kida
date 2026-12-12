@@ -13,10 +13,10 @@ most recent minor line only.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.12.x  | :white_check_mark: |
-| < 0.12  | :x:                |
+| 0.15.x  | :white_check_mark: |
+| < 0.15  | :x:                |
 
-Upgrade to the latest 0.12.x release to receive security fixes.
+Upgrade to the latest 0.15.x release to receive security fixes.
 
 ## Threat Model
 
