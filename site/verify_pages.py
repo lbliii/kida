@@ -3,9 +3,14 @@
 import json
 import os
 import shutil
+import xml.etree.ElementTree as ET
+from datetime import UTC, datetime
+from email.utils import format_datetime
 from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
+
+import yaml
 
 site = Path(__file__).resolve().parent
 output = Path(os.environ.get("FURA_OUTPUT_ROOT", site)).resolve()
@@ -27,6 +32,28 @@ def stage() -> None:
     image = site / "assets/images/kida-jungle-components-hero.webp"
     (public / "assets/images").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(image, public / "assets/images" / image.name)
+    # Only remove Furatena's dynamic preview URLs from the static copy.
+    image_meta = f'<meta id="fura-doc-og-image" property="og:image" content="{origin}og/'
+    feed = f'<link rel="alternate" type="application/rss+xml" href="{prefix}rss.xml">'
+    for page in public.rglob("*.html"):
+        head, end, body = page.read_text().partition("</head>")
+        if not end:
+            continue
+        if not (public / "og").is_dir():
+            head = "".join(
+                line
+                for line in head.splitlines(keepends=True)
+                if not line.lstrip().startswith(image_meta)
+            )
+        page.write_text(head + feed + end + body)
+    # Keep previously installed web apps on the old manifest URL.
+    branding = "docs-theme/branding/"
+    manifest = json.loads((public / branding / "site.webmanifest").read_text())
+    manifest["start_url"] = prefix
+    for icon in manifest["icons"]:
+        icon["src"] = prefix + branding + icon["src"]
+    (public / "site.webmanifest").write_text(json.dumps(manifest, indent=2) + "\n")
+    publish_releases()
     root = site.parent.as_posix() + "/"
     for metadata in public.rglob("*.json"):
         text = metadata.read_text()
@@ -34,6 +61,40 @@ def stage() -> None:
             portable = text.replace(root, "")
             json.loads(portable)
             metadata.write_text(portable)
+
+
+def publish_releases() -> None:
+    """Retain subscribers, release dates and stable item IDs during the migration."""
+    rss = ET.Element("rss", version="2.0")
+    channel = ET.SubElement(rss, "channel")
+    ET.SubElement(channel, "title").text = "Kida"
+    ET.SubElement(channel, "link").text = origin
+    ET.SubElement(channel, "description").text = "Kida release notes"
+    releases = []
+    for source in (site / "content/releases").glob("[0-9]*.md"):
+        meta = yaml.safe_load(source.read_text().split("---", 2)[1])
+        if meta.get("draft"):
+            continue
+        releases.append((meta["date"], source.stem, meta))
+
+    for day, version, meta in sorted(releases, reverse=True):
+        route = f"releases/{version}/"
+        page = public / route / "index.html"
+        html = page.read_text()
+        marker = 'id="fura-doc-jsonld" type="application/ld+json">{'
+        if html.count(marker) != 1:
+            raise ValueError(f"Review Furatena release metadata for {route}")
+        html = html.replace(marker, marker + f'"datePublished": "{day.isoformat()}",')
+        page.write_text(html)
+
+        item = ET.SubElement(channel, "item")
+        ET.SubElement(item, "title").text = str(meta["title"])
+        ET.SubElement(item, "link").text = origin + route
+        ET.SubElement(item, "guid", isPermaLink="false").text = prefix + route
+        ET.SubElement(item, "description").text = meta["description"]
+        midnight = datetime.combine(day, datetime.min.time(), tzinfo=UTC)
+        ET.SubElement(item, "pubDate").text = format_datetime(midnight)
+    ET.ElementTree(rss).write(public / "rss.xml", encoding="utf-8", xml_declaration=True)
 
 
 def verify() -> None:

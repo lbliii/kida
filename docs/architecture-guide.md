@@ -14,15 +14,19 @@ Exercise the [first example](../README.md) from an installed package as well.
 Edit public Markdown in [site/content](../site/content). Engineering notes stay outside
 the public mount. The [Pages workflow](../.github/workflows/pages.yml) builds the
 site in a separate Furatena environment on free-threaded Python 3.14.
-To preview from the repository root, create a separate checkout once. The
-revision below matches the Pages workflow. Use the same revision for both.
+
+Preview the guide from the repository root with the same [publisher versions](../site/publisher.txt)
+as CI. Furatena 0.3.0 installs its own copy of the documented library, so keep the
+publisher separate from your development environment. API pages use the source
+in this checkout.
 
 ```sh
-git clone --no-checkout https://github.com/lbliii/furatena.git .publisher
-git -C .publisher checkout --detach 997df9da28d7d1a9ecdd2da175551753bc0786dc
-uv sync --project .publisher --python 3.14t --locked --no-dev
 export PYTHON_GIL=0
-.publisher/.venv/bin/fura --app-root site serve --author
+publisher="$(mktemp -d)/publisher"
+uv venv --python 3.14t "$publisher"
+uv pip install --python "$publisher/bin/python" -r site/publisher.txt
+uv pip check --python "$publisher/bin/python"
+"$publisher/bin/fura" --app-root site serve --author
 ```
 
 Stop the preview and run the following from the same shell for a static build.
@@ -30,11 +34,15 @@ A fresh directory keeps prior exports out of the artifact.
 
 ```sh
 export FURA_OUTPUT_ROOT="$(mktemp -d)"
-fura=.publisher/.venv/bin/fura
-"$fura" --app-root site check --content-only --warnings-as-errors
-"$fura" --app-root site export --fresh --base-path /kida --base-url https://lbliii.github.io/kida
-.publisher/.venv/bin/python site/verify_pages.py
+"$publisher/bin/fura" --app-root site check --content-only --warnings-as-errors
+"$publisher/bin/fura" --app-root site export --fresh --base-path /kida --base-url https://lbliii.github.io/kida
+"$publisher/bin/python" site/verify_pages.py
 ```
+
+Pull requests build and verify the site. Only the main branch can upload and
+deploy the staged `$FURA_OUTPUT_ROOT/pages` directory. To update the publisher,
+edit [publisher.in](../site/publisher.in) and rerun the compile command at the
+top of `site/publisher.txt`.
 
 Before switching, compare the guide, Markdown copy and search entry. Check a
 deep link from the prior release. If a route or visibility check fails, restore

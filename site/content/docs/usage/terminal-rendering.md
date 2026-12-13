@@ -110,7 +110,7 @@ Named color filters apply ANSI foreground colors. When colors are disabled (`ter
 
 ### Extended Color: `fg` and `bg`
 
-The `fg` and `bg` filters accept named colors, hex strings, 256-color indices, and RGB tuples. They degrade automatically based on the terminal's color depth (see [Color Depth & Fallback](#color-depth--fallback)).
+The `fg` and `bg` filters accept named colors, hex strings, 256-color indices, and RGB tuples. They degrade automatically based on the terminal's color depth (see [Color Depth & Fallback](#color-depth-fallback)).
 
 ```kida
 {# Hex color #}

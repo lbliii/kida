@@ -1,57 +1,60 @@
 name: Deploy to GitHub Pages
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      PYTHON_GIL: "0"
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.14t"
 
-      - name: Check out the Furatena publisher
-        uses: actions/checkout@v4
-        with:
-          repository: lbliii/furatena
-          ref: 997df9da28d7d1a9ecdd2da175551753bc0786dc
-          path: .publisher
-          persist-credentials: false
-
-      - name: Check and export the public guide
-        env:
-          PYTHON_GIL: "0"
+      - name: Install the isolated Furatena publisher
         run: |
-          uv sync --project .publisher --python 3.14t --locked --no-dev
-          fura=.publisher/.venv/bin/fura
-          "$fura" --app-root site check --content-only --warnings-as-errors
-          "$fura" --app-root site export --fresh --base-path /kida --base-url https://lbliii.github.io/kida
-          touch site/public/.nojekyll
+          uv venv --python 3.14t "$RUNNER_TEMP/publisher"
+          uv pip install --python "$RUNNER_TEMP/publisher/bin/python" -r site/publisher.txt
+          uv pip check --python "$RUNNER_TEMP/publisher/bin/python"
 
-      - name: Verify and stage Pages
-        run: .publisher/.venv/bin/python site/verify_pages.py
+      - name: Check, export and verify the public guide
+        run: |
+          export FURA_OUTPUT_ROOT="$RUNNER_TEMP/guide"
+          bin="$RUNNER_TEMP/publisher/bin"
+          "$bin/fura" --app-root site check --content-only --warnings-as-errors
+          "$bin/fura" --app-root site export --fresh --base-path /kida --base-url https://lbliii.github.io/kida
+          "$bin/python" site/verify_pages.py
+          touch "$FURA_OUTPUT_ROOT/pages/.nojekyll"
 
       - name: Upload Pages artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: site/pages
+          path: ${{ runner.temp }}/guide/pages
 
   deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

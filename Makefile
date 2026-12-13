@@ -138,13 +138,15 @@ verify-stability: lint format-check ty check-runtime-imports check-internal-impo
 
 verify-rc: verify-stability
 
+DOCS_FURA = PYTHON_GIL=0 uv run --no-project --isolated --python 3.14t --with-requirements site/publisher.txt fura --app-root site
+
 docs:
-	@echo "Building documentation site..."
-	PYTHON_GIL=0 .publisher/.venv/bin/fura --app-root site export --fresh
+	$(DOCS_FURA) check --content-only --warnings-as-errors
+	$(DOCS_FURA) export --fresh --base-path /kida --base-url https://lbliii.github.io/kida
 
 docs-serve:
 	@echo "Starting documentation dev server..."
-	PYTHON_GIL=0 .publisher/.venv/bin/fura --app-root site serve --author
+	$(DOCS_FURA) serve --author
 
 # =============================================================================
 # Build & Release
