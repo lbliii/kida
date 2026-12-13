@@ -34,7 +34,7 @@ jobs:
             ref: 3e56ce273cf6ec3cb73c6ce8decef2f78e6dc1f5
           - name: furatena
             repository: lbliii/furatena
-            ref: f4a57cd71a4b9e95e3774039689b65a2533d25b6
+            ref: 045a0e76ca8f8eea38380843d20218393e00d155
 
     steps:
       - name: Check out Kida

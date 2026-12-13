@@ -56,7 +56,7 @@ def test_workflow_proves_source_override_and_runs_active_surface_canaries() -> N
     assert "repository: lbliii/furatena" in workflow
     assert "ref: 085526215cdec5a9a9dfc2c59ed589b97ec645ff" in workflow
     assert "ref: 3e56ce273cf6ec3cb73c6ce8decef2f78e6dc1f5" in workflow
-    assert "ref: f4a57cd71a4b9e95e3774039689b65a2533d25b6" in workflow
+    assert "ref: 045a0e76ca8f8eea38380843d20218393e00d155" in workflow
     assert "ref: ${{ matrix.ref }}" in workflow
     assert "--no-deps --editable ./kida" in workflow
     assert "verify_downstream_override.py" in workflow
