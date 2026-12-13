@@ -20,7 +20,7 @@ icon: arrow-right
 
 Guide for rewriting Jinja2 templates in Kida syntax.
 
-:::note[Not a Drop-In Replacement]
+:::{note} Not a Drop-In Replacement
 Kida is **not** compatible with Jinja2. Templates must be rewritten using Kida syntax. This guide helps you translate common patterns.
 :::
 

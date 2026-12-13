@@ -1,0 +1,12 @@
+{
+  "name": "Kida documentation",
+  "short_name": "Kida",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

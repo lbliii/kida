@@ -1,71 +1,28 @@
 ---
-title: Python Components Ecosystem
-description: Kida's place in a pure-Python component and rendering stack for Python 3.14t
-draft: false
+title: Kida in the Bengal stack
+description: How Kida connects to the other Python libraries and when to use each one.
 weight: 50
-lang: en
-type: doc
-tags:
-- about
-- ecosystem
-keywords:
-- ecosystem
-- purr
-- chirp
-- pounce
-- kida
-- patitas
-- rosettes
-- milo
-icon: layers
+tags: [about, ecosystem]
 ---
 
-# Python Components Ecosystem
+Use Kida on its own to render HTML or text with zero runtime dependencies. In a Chirp application, a route can ask Kida for one block of a template when only part of a page needs to change.
 
-Kida is the server-side component layer in a broader pure-Python stack for
-Python 3.14t. The projects can be adopted independently; Kida does not require
-the surrounding stack or any runtime dependency.
+## Choose a starting point
 
-## Stack Overview
+- [Publish documentation with Furatena](https://github.com/lbliii/furatena) to turn a guide into HTML, Markdown and a searchable catalog.
+- [Build a web app with Chirp](https://lbliii.github.io/chirp/) to serve a page and update individual parts of it from Python.
 
-```mermaid
-flowchart TB
-    subgraph contentLayer [Content Layer]
-        Patitas[Patitas - Markdown Parser]
-        Rosettes[Rosettes - Syntax Highlighter]
-    end
+## Work on a single layer
 
-    subgraph renderLayer [Rendering Layer]
-        Kida[Kida - Template Engine]
-    end
-
-    subgraph appLayer [Application Layer]
-        Chirp[Chirp - Web Framework]
-    end
-
-    subgraph transportLayer [Transport Layer]
-        Pounce[Pounce - ASGI Server]
-    end
-
-    Rosettes --> Patitas
-    Patitas --> Kida
-    Kida --> Chirp
-    Chirp --> Pounce
-    Chirp --> Patitas
-```
-
-| | | | |
-|--:|---|---|---|
-| **⌁⌁** | [Chirp](https://github.com/lbliii/chirp) | Web framework | [Docs](https://lbliii.github.io/chirp/) |
-| **=^..^=** | [Pounce](https://github.com/lbliii/pounce) | ASGI server | [Docs](https://lbliii.github.io/pounce/) |
-| **)彡** | **Kida** | Server-side component system ← You are here | [Docs](https://lbliii.github.io/kida/) |
-| **ฅᨐฅ** | [Patitas](https://github.com/lbliii/patitas) | Markdown parser | [Docs](https://lbliii.github.io/patitas/) |
-| **⌾⌾⌾** | [Rosettes](https://github.com/lbliii/rosettes) | Syntax highlighter | [Docs](https://lbliii.github.io/rosettes/) |
-| **ᓃ‿ᓃ** | [Milo](https://github.com/lbliii/milo-cli) | Terminal UI framework | [Docs](https://lbliii.github.io/milo-cli/) |
-| **∿∿** | [Purr](https://github.com/lbliii/purr) | Content runtime | — |
-| **ᓚᘏᗢ** | [Bengal](https://github.com/lbliii/bengal) | Legacy static-site integration | [Docs](https://lbliii.github.io/bengal/) |
-
-Python-native. Free-threading ready. No npm required.
+| Task | Project |
+| --- | --- |
+| Render components with named slots | [Kida](https://lbliii.github.io/kida/) |
+| Serve an ASGI app | [Pounce](https://lbliii.github.io/pounce/) |
+| Parse Markdown into a typed tree | [Patitas](https://lbliii.github.io/patitas/) |
+| Highlight code | [Rosettes](https://lbliii.github.io/rosettes/) |
+| Drive QUIC and HTTP/3 | [Zoomies](https://lbliii.github.io/zoomies/) |
+| Expose a command to a terminal and an MCP client | [Milo](https://lbliii.github.io/milo-cli/) |
+| Validate and render a page from a single file | [Plume](https://github.com/lbliii/plume) |
 
 ## How Each Project Uses Kida
 

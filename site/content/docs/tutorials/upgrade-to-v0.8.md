@@ -24,7 +24,7 @@ icon: arrow-up-circle
 
 Guide for moving a codebase from Kida 0.7.x to 0.8.0.
 
-:::note[Why this tutorial exists]
+:::{note} Why this tutorial exists
 Kida 0.8.0 changes the semantics of `?.` and `?[...]` on Mapping receivers: missing keys now short-circuit to `None` instead of raising `UndefinedError` under `strict_undefined`. This aligns `?.` with the mental model every TS/Swift/JS user imports (and with Python's own `dict.get()` idiom), at the cost of one breaking semantic. Object-attribute strictness is preserved — `?.nickname` on an object without that attribute still raises.
 :::
 

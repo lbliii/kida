@@ -178,7 +178,7 @@ class LRUCache[K, V]:
             Cached or newly computed value
 
         Example:
-            >>> cache = LRUCache[str, Template](maxsize=100)
+            >>> cache: LRUCache[str, Template] = LRUCache(maxsize=100)
             >>> template = cache.get_or_set("base.html", lambda: compile("base.html"))
             >>> # Or with key passed to factory:
             >>> template = cache.get_or_set("base.html", compile, pass_key=True)

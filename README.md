@@ -6,74 +6,38 @@
 [![Python 3.14t no-GIL tested](https://img.shields.io/badge/Python%203.14t-no--GIL%20tested-2ea44f.svg)](https://lbliii.github.io/kida/docs/about/thread-safety/#tested-support-status)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-![Kida, a cross-eyed snow-lynx Bengal cat, actively assembling jungle components that become web, terminal, Markdown, and CI output](site/assets/images/kida-jungle-components-hero.webp)
+**Catch a broken component call before you render the page.**
 
-**Server-side components for Python—typed, composable, and checked before render.**
+Kida checks named arguments and literal values against the component definition. Use named slots for the parts each caller supplies.
 
-Kida gives Python applications a real component model: typed props, named and
-scoped slots, static call-site validation, and error boundaries. The same pure-
-Python engine renders HTML, Markdown, terminal output, and CI reports—with no
-npm, no build step, and no runtime dependencies.
+[Check a component](https://lbliii.github.io/kida/docs/get-started/) · [Compare Jinja macros](https://lbliii.github.io/kida/docs/tutorials/component-comparison/) · [Architecture](docs/architecture-guide.md)
 
-[Read the docs](https://lbliii.github.io/kida/) ·
-[Build a component](https://lbliii.github.io/kida/docs/usage/components/) ·
-[Compare with Jinja2 macros](https://lbliii.github.io/kida/docs/tutorials/component-comparison/)
-
-## Why Kida
-
-Templates become application architecture long before most template engines
-notice. Arguments stay implicit, composition collapses into one caller block,
-and broken component calls surface only when a request renders the wrong path.
-
-Kida makes those contracts explicit:
-
-- **Typed props** document and validate a component's inputs.
-- **Named and scoped slots** compose structure without prop drilling.
-- **Static validation** catches bad names, missing props, and literal type
-  mismatches before render.
-- **Structured metadata** lets frameworks discover components without parsing
-  private AST internals.
-- **One rendering model** serves web pages, fragments, docs, terminals, and CI.
-
-## Quick Start
-
-Kida requires Python 3.14 or later.
+**Beta · Python 3.14+**
 
 ```bash
 pip install kida-templates
 ```
 
-Define a component and call it in the same template:
-
-```kida
-{% def card(title: str, variant: str = "default") %}
-<article class="card card--{{ variant }}">
-  <header>
-    <h2>{{ title }}</h2>
-    {% slot actions %}
-  </header>
-  <div class="card__body">{% slot %}</div>
-</article>
-{% enddef %}
-
-{% call card("Settings", variant="elevated") %}
-  {% slot actions %}<button>Save</button>{% end %}
-  <p>Configure your preferences.</p>
-{% endcall %}
-```
-
-Render it from ordinary Python:
-
 ```python
-from kida import Environment, FileSystemLoader
+from kida import Environment
 
-env = Environment(loader=FileSystemLoader("templates/"))
-html = env.get_template("page.html").render()
+page = Environment().from_string("""
+{% def badge(label: str) %}<strong>{{ label }}</strong>{% end %}
+{{ badge(label="Ready") }}
+""")
+print(page.render().strip())
 ```
 
-Kida's canonical block ending is `{% end %}`. Matching explicit closers such as
-`{% endif %}`, `{% endfor %}`, and `{% endblock %}` are also accepted, so an
-otherwise compatible Jinja template does not need closer-only edits.
+The result is `<strong>Ready</strong>`. To see a failure before rendering,
+save the two template lines as `templates/page.html`, change `label=` to
+`lable=` in the call and run `kida check templates/ --validate-calls`.
+Correct the argument and run the same command again.
+
+![Kida, a cross-eyed snow-lynx Bengal cat, actively assembling jungle components that become web, terminal, Markdown, and CI output](https://raw.githubusercontent.com/lbliii/kida/main/site/assets/images/kida-jungle-components-hero.webp)
+
+An otherwise compatible Jinja template does not need closer-only edits. Kida
+accepts matching `{% endif %}`, `{% endfor %}` and `{% endblock %}` as well as
+`{% end %}`. [Check other migration differences](site/content/docs/get-started/coming-from-jinja2.md).
 
 ## Catch Broken Calls Before Render
 
@@ -176,23 +140,6 @@ surface parity, zero runtime dependencies, and free-threaded safety.
 For migrations, start with the
 [0.15.0 release notes](https://lbliii.github.io/kida/releases/0.15.0/) and follow
 the linked upgrade guides.
-
-## Python Components Ecosystem
-
-Kida is the component layer in a personal, pure-Python stack built for Python
-3.14t. Each project stands on its own; together they cover the path from content
-and components to applications, servers, sites, terminals, and developer tools.
-
-| | Project | Role |
-|--:|---|---|
-| **⌁⌁** | [Chirp](https://github.com/lbliii/chirp) | Web framework |
-| **=^..^=** | [Pounce](https://github.com/lbliii/pounce) | ASGI server |
-| **)彡** | **Kida** | Server-side component system ← You are here |
-| **∿∿** | [Purr](https://github.com/lbliii/purr) | Content runtime |
-| **ᓚᘏᗢ** | [Bengal](https://github.com/lbliii/bengal) | Static-site integration |
-| **ฅᨐฅ** | [Patitas](https://github.com/lbliii/patitas) | Markdown parser |
-| **⌾⌾⌾** | [Rosettes](https://github.com/lbliii/rosettes) | Syntax highlighter |
-| **ᓃ‿ᓃ** | [Milo](https://github.com/lbliii/milo-cli) | Terminal UI framework |
 
 ## License
 

@@ -1,0 +1,10 @@
+autodoc:
+  github_repo: lbliii/kida
+  github_branch: main
+  python:
+    enabled: true
+    source_dirs: ["../src/kida"]
+    output_prefix: api
+    display_name: Kida API reference
+    include_private: false
+    include_special: false
