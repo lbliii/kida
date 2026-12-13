@@ -36,38 +36,12 @@ rendering substrate fits your framework, templates, and deployment.
 :columns: 2
 :gap: medium
 
-:::{card} Build Typed Components
-:icon: layers
-:link: /docs/usage/components/
-:description: Defs, slots, scoped state, and static call-site validation
-:badge: Core
-:::{/card}
-
-:::{card} Get Started
-:icon: arrow-clockwise
-:link: ./get-started/
-:description: Install Kida and render your first component
-:::{/card}
-
-:::{card} Kida vs Jinja2 Macros
-:icon: sidebar
-:link: /docs/tutorials/component-comparison/
-:description: Compare typed props, named slots, scoping, and validation
-:::{/card}
-
-:::{card} Learning Tracks
-:icon: book
-:link: /tracks/
-:description: Goal-oriented journeys — Jinja2 migration, Chirp + Kida, framework integration
-:::{/card}
-
-:::{card} API Reference
-:icon: bookmark
-:link: ./reference/api/
-:description: Complete API documentation with examples
-:::{/card}
-
-:::{/cards}
+- [Build Typed Components](/docs/usage/components/) {icon=layers badge=Core description="Defs, slots, scoped state, and static call-site validation"}
+- [Get Started](./get-started/) {icon=arrow-clockwise description="Install Kida and render your first component"}
+- [Kida vs Jinja2 Macros](/docs/tutorials/component-comparison/) {icon=sidebar description="Compare typed props, named slots, scoping, and validation"}
+- [Learning Tracks](/tracks/) {icon=book description="Goal-oriented journeys — Jinja2 migration, Chirp + Kida, framework integration"}
+- [API Reference](./reference/api/) {icon=bookmark description="Complete API documentation with examples"}
+:::
 
 ## Learn Kida
 
@@ -78,43 +52,13 @@ template syntax underneath them.
 :columns: 2
 :gap: medium
 
-:::{card} Components
-:icon: layers
-:link: ./usage/components/
-:description: Typed props, named slots, scoped slots, and validation
-:::{/card}
-
-:::{card} Framework Integration
-:icon: puzzle
-:link: ./usage/framework-integration/
-:description: Bring Kida components to Python frameworks and static sites
-:::{/card}
-
-:::{card} Syntax
-:icon: code
-:link: ./syntax/
-:description: Variables, control flow, filters, and inheritance
-:::{/card}
-
-:::{card} Usage
-:icon: terminal
-:link: ./usage/
-:description: Loading templates, contexts, escaping, errors
-:::{/card}
-
-:::{card} Extending
-:icon: starburst
-:link: ./extending/
-:description: Custom filters, tests, globals, and loaders
-:::{/card}
-
-:::{card} Tutorials
-:icon: notepad
-:link: ./tutorials/
-:description: Step-by-step guides for common scenarios and Jinja2 migration
-:::{/card}
-
-:::{/cards}
+- [Components](./usage/components/) {icon=layers description="Typed props, named slots, scoped slots, and validation"}
+- [Framework Integration](./usage/framework-integration/) {icon=puzzle description="Bring Kida components to Python frameworks and static sites"}
+- [Syntax](./syntax/) {icon=code description="Variables, control flow, filters, and inheritance"}
+- [Usage](./usage/) {icon=terminal description="Loading templates, contexts, escaping, errors"}
+- [Extending](./extending/) {icon=starburst description="Custom filters, tests, globals, and loaders"}
+- [Tutorials](./tutorials/) {icon=notepad description="Step-by-step guides for common scenarios and Jinja2 migration"}
+:::
 
 ## Look It Up
 
@@ -124,28 +68,8 @@ Technical specifications, troubleshooting, and design details.
 :columns: 2
 :gap: medium
 
-:::{card} Reference
-:icon: bookmark
-:link: ./reference/
-:description: API, filters, tests, and configuration
-:::{/card}
-
-:::{card} Troubleshooting
-:icon: warning
-:link: ./troubleshooting/
-:description: Common errors and how to fix them
-:::{/card}
-
-:::{card} Advanced
-:icon: cpu
-:link: ./advanced/
-:description: Compiler, profiling, coverage, sandboxing, and free-threading
-:::{/card}
-
-:::{card} About
-:icon: info
-:link: ./about/
-:description: Architecture, performance, comparisons, and design philosophy
-:::{/card}
-
-:::{/cards}
+- [Reference](./reference/) {icon=bookmark description="API, filters, tests, and configuration"}
+- [Troubleshooting](./troubleshooting/) {icon=warning description="Common errors and how to fix them"}
+- [Advanced](./advanced/) {icon=cpu description="Compiler, profiling, coverage, sandboxing, and free-threading"}
+- [About](./about/) {icon=info description="Architecture, performance, comparisons, and design philosophy"}
+:::

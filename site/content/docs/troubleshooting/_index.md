@@ -25,32 +25,15 @@ Common errors and solutions.
 :columns: 2
 :gap: medium
 
-:::{card} Undefined Variable
-:icon: warning
-:link: /docs/troubleshooting/undefined-variable/
-:description: UndefinedError debugging
-Variable not found or None handling.
-:::{/card}
+- [Undefined Variable](/docs/troubleshooting/undefined-variable/) {icon=warning description="UndefinedError debugging"}
+  Variable not found or None handling.
 
-:::{card} Template Not Found
-:icon: file
-:link: /docs/troubleshooting/template-not-found/
-:description: TemplateNotFoundError debugging
-Template loading and path issues.
-:::{/card}
+- [Template Not Found](/docs/troubleshooting/template-not-found/) {icon=file description="TemplateNotFoundError debugging"}
+  Template loading and path issues.
 
-:::{card} Circular Imports
-:icon: git-branch
-:link: /docs/troubleshooting/circular-imports/
-:description: K-TPL-003 — Circular macro import
-{% from %} must not import self or create cycles.
-:::{/card}
+- [Circular Imports](/docs/troubleshooting/circular-imports/) {icon=git-branch description="K-TPL-003 — Circular macro import"}
+  {% from %} must not import self or create cycles.
 
-:::{card} render_block and Def Scope
-:icon: layers
-:link: /docs/troubleshooting/render-block-scope/
-:description: Blocks don't inherit defs
-Split defs into a separate file when using render_block.
-:::{/card}
-
-:::{/cards}
+- [render_block and Def Scope](/docs/troubleshooting/render-block-scope/) {icon=layers description="Blocks don't inherit defs"}
+  Split defs into a separate file when using render_block.
+:::

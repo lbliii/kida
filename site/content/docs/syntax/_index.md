@@ -46,63 +46,30 @@ composition.
 :columns: 2
 :gap: medium
 
-:::{card} Variables
-:icon: code
-:link: /docs/syntax/variables/
-:description: Output expressions and access patterns
-`{{ name }}`, `{{ user.email }}`, `{{ items[0] }}`
-:::{/card}
+- [Variables](/docs/syntax/variables/) {icon=code description="Output expressions and access patterns"}
+  `{{ name }}`, `{{ user.email }}`, `{{ items[0] }}`
 
-:::{card} Control Flow
-:icon: git-branch
-:link: /docs/syntax/control-flow/
-:description: Conditionals, loops, and pattern matching
-`{% if %}`, `{% for %}`, `{% match %}`
-:::{/card}
+- [Control Flow](/docs/syntax/control-flow/) {icon=git-branch description="Conditionals, loops, and pattern matching"}
+  `{% if %}`, `{% for %}`, `{% match %}`
 
-:::{card} Filters
-:icon: filter
-:link: /docs/syntax/filters/
-:description: Transform values in expressions
-`{{ name | upper }}`, `{{ items | join(', ') }}`
-:::{/card}
+- [Filters](/docs/syntax/filters/) {icon=filter description="Transform values in expressions"}
+  `{{ name | upper }}`, `{{ items | join(', ') }}`
 
-:::{card} Functions
-:icon: function
-:link: /docs/syntax/functions/
-:description: Define reusable template functions and regions
-`{% def %}`, `{% region %}`, `{% yield %}`, `{% call %}`
-:::{/card}
+- [Functions](/docs/syntax/functions/) {icon=function description="Define reusable template functions and regions"}
+  `{% def %}`, `{% region %}`, `{% yield %}`, `{% call %}`
 
-:::{card} Inheritance
-:icon: layers
-:link: /docs/syntax/inheritance/
-:description: Extend and override base templates
-`{% extends %}`, `{% block %}`
-:::{/card}
+- [Inheritance](/docs/syntax/inheritance/) {icon=layers description="Extend and override base templates"}
+  `{% extends %}`, `{% block %}`
 
-:::{card} Includes
-:icon: file
-:link: /docs/syntax/includes/
-:description: Include partials and components
-`{% include %}`, context passing
-:::{/card}
+- [Includes](/docs/syntax/includes/) {icon=file description="Include partials and components"}
+  `{% include %}`, context passing
 
-:::{card} Caching
-:icon: database
-:link: /docs/syntax/caching/
-:description: Block-level output caching
-`{% cache key %}...{% end %}`
-:::{/card}
+- [Caching](/docs/syntax/caching/) {icon=database description="Block-level output caching"}
+  `{% cache key %}...{% end %}`
 
-:::{card} Async
-:icon: arrow-clockwise
-:link: /docs/syntax/async/
-:description: Async iteration and await
-`async for`, `await`, async templates
-:::{/card}
-
-:::{/cards}
+- [Async](/docs/syntax/async/) {icon=arrow-clockwise description="Async iteration and await"}
+  `async for`, `await`, async templates
+:::
 
 ## Key Features
 

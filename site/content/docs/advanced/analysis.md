@@ -548,37 +548,30 @@ pure functions like `asset_url`, `t`, `canonical_url`, etc.
 implement smart incremental builds:
 
 :::{steps}
-:::{step} Compile all templates
+### Compile all templates
 
 Enable AST preservation when compiling.
 
-:::{/step}
-:::{step} Analyze each template
+### Analyze each template
 
 Get block metadata for each compiled template.
 
-:::{/step}
-:::{step} Identify site-cacheable blocks
+### Identify site-cacheable blocks
 
 Find nav, footer, sidebar using `cache_scope == "site"`.
 
-:::{/step}
-:::{step} Cache site-scoped blocks
+### Cache site-scoped blocks
 
 Cache once per build, reuse across all pages.
 
-:::{/step}
-:::{step} Re-render page-scoped blocks only
+### Re-render page-scoped blocks only
 
 Only when page content changes.
 
-:::{/step}
-:::{step} Track dependencies
+### Track dependencies
 
 Invalidate caches when upstream data changes.
-
-:::{/step}
-:::{/steps}
+:::
 
 This reduces full-site rebuild time by 40-60% for sites with shared navigation
 and footer blocks.
@@ -588,32 +581,26 @@ and footer blocks.
 [Chirp](https://github.com/lbliii/chirp) uses Kida's introspection and block APIs for dynamic web apps:
 
 :::{steps}
-:::{step} Composition planning
+### Composition planning
 
 Use `template_metadata()` to discover blocks and inheritance before rendering.
 
-:::{/step}
-:::{step} Block validation
+### Block validation
 
 Call `validate_block_exists(env, template, block)` before `render_block()` to avoid KeyError.
 
-:::{/step}
-:::{step} Fragment rendering
+### Fragment rendering
 
 Use `render_block()` for HTMX partial responses and Turbo Stream updates.
 
-:::{/step}
-:::{step} Layout assembly
+### Layout assembly
 
 Use `render_with_blocks()` to inject pre-rendered content into layout templates.
 
-:::{/step}
-:::{step} Adapter pattern
+### Adapter pattern
 
 `KidaAdapter` implements Chirp's `TemplateAdapter` interface, wrapping all Kida APIs.
-
-:::{/step}
-:::{/steps}
+:::
 
 See [Framework Integration](/docs/usage/framework-integration/) for the full adapter pattern and API usage.
 

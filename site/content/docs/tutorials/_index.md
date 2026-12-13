@@ -29,81 +29,34 @@ typed component plus fragment response in about ten minutes.
 :columns: 1
 :gap: medium
 
-:::{card} Flask Integration
-:icon: globe
-:link: /docs/tutorials/flask-integration/
-:description: Add a typed component to Flask
-:badge: 10 minutes
-Build a form and a named fragment route through Kida's Flask adapter.
-:::{/card}
+- [Flask Integration](/docs/tutorials/flask-integration/) {icon=globe badge="10 minutes" description="Add a typed component to Flask"}
+  Build a form and a named fragment route through Kida's Flask adapter.
 
-:::{card} Django Integration
-:icon: globe
-:link: /docs/tutorials/django-integration/
-:description: Add a typed component to Django
-:badge: 10 minutes
-Configure Kida as a backend, then render a full form and a named fragment.
-:::{/card}
+- [Django Integration](/docs/tutorials/django-integration/) {icon=globe badge="10 minutes" description="Add a typed component to Django"}
+  Configure Kida as a backend, then render a full form and a named fragment.
 
-:::{card} FastAPI & Starlette Integration
-:icon: zap
-:link: /docs/tutorials/starlette-integration/
-:description: Add a typed component to FastAPI
-:badge: 10 minutes
-Build a form and fragment endpoint, with Starlette and streaming patterns.
-:::{/card}
+- [FastAPI & Starlette Integration](/docs/tutorials/starlette-integration/) {icon=zap badge="10 minutes" description="Add a typed component to FastAPI"}
+  Build a form and fragment endpoint, with Starlette and streaming patterns.
 
-:::{card} App-Owned Local Components
-:icon: puzzle
-:link: /docs/tutorials/local-components/
-:description: Compose typed controls and product patterns with ordinary CSS
-Build a server-rendered search surface with scoped slots, static validation,
-accessible state, and no component-library runtime.
-:::{/card}
+- [App-Owned Local Components](/docs/tutorials/local-components/) {icon=puzzle description="Compose typed controls and product patterns with ordinary CSS"}
+  Build a server-rendered search surface with scoped slots, static validation,
+  accessible state, and no component-library runtime.
 
-:::{card} Migrate from Jinja2
-:icon: arrow-right
-:link: /docs/tutorials/migrate-from-jinja2/
-:description: Switch from Jinja2 to Kida
-:badge: Popular
-Step-by-step migration with before/after examples, API mapping table, and verification steps.
-:::{/card}
+- [Migrate from Jinja2](/docs/tutorials/migrate-from-jinja2/) {icon=arrow-right badge=Popular description="Switch from Jinja2 to Kida"}
+  Step-by-step migration with before/after examples, API mapping table, and verification steps.
 
-:::{card} Upgrade to 0.7
-:icon: arrow-up
-:link: /docs/tutorials/upgrade-to-v0.7/
-:description: Migrate to strict-by-default and null-safe idioms
-:badge: 0.7
-Three fix patterns for the strict_undefined flip, the escape hatch, and the new `?.` / `| get` operators.
-:::{/card}
+- [Upgrade to 0.7](/docs/tutorials/upgrade-to-v0.7/) {icon=arrow-up badge="0.7" description="Migrate to strict-by-default and null-safe idioms"}
+  Three fix patterns for the strict_undefined flip, the escape hatch, and the new `?.` / `| get` operators.
 
-:::{card} Refactor-Safe Templates
-:icon: tree-structure
-:link: /docs/tutorials/refactor-safe-templates/
-:description: Move folders without breaking includes
-:badge: 0.8
-Use `./` / `../` for co-located partials and `@alias/` for shared libraries so folder moves become zero-edit refactors.
-:::{/card}
+- [Refactor-Safe Templates](/docs/tutorials/refactor-safe-templates/) {icon=tree-structure badge="0.8" description="Move folders without breaking includes"}
+  Use `./` / `../` for co-located partials and `@alias/` for shared libraries so folder moves become zero-edit refactors.
 
-:::{card} Build Custom Filters
-:icon: filter
-:link: /docs/tutorials/custom-filters/
-:description: Create your own template filters
-Build custom filters from scratch with examples for common use cases.
-:::{/card}
+- [Build Custom Filters](/docs/tutorials/custom-filters/) {icon=filter description="Create your own template filters"}
+  Build custom filters from scratch with examples for common use cases.
 
-:::{card} Agent Integration
-:icon: cpu
-:link: /docs/tutorials/agent-integration/
-:description: Wire AI agents to Kida via AMP
-Configure Claude, Copilot, or Cursor to produce structured reviews rendered as PR comments.
-:::{/card}
+- [Agent Integration](/docs/tutorials/agent-integration/) {icon=cpu description="Wire AI agents to Kida via AMP"}
+  Configure Claude, Copilot, or Cursor to produce structured reviews rendered as PR comments.
 
-:::{card} Terminal Rendering
-:icon: terminal
-:link: /docs/tutorials/terminal-rendering/
-:description: Build rich terminal output with colors, components, and live updates
-Render templates to the terminal with ANSI colors, LiveRenderer animation, and static_context optimization.
-:::{/card}
-
-:::{/cards}
+- [Terminal Rendering](/docs/tutorials/terminal-rendering/) {icon=terminal description="Build rich terminal output with colors, components, and live updates"}
+  Render templates to the terminal with ANSI colors, LiveRenderer animation, and static_context optimization.
+:::

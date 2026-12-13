@@ -60,64 +60,30 @@ and repeat the check. Test dynamic values during rendering as well.
 :columns: 1-2-3
 :gap: medium
 
-:::{card} Build Typed Components
-:icon: layers
-:link: /docs/usage/components/
-:description: Defs, slots, and static validation
-:badge: Start Here
-Catch bad component props before rendering with `kida check --validate-calls`.
-:::{/card}
+- [Build Typed Components](/docs/usage/components/) {icon=layers badge="Start Here" description="Defs, slots, and static validation"}
+  Catch bad component props before rendering with `kida check --validate-calls`.
 
-:::{card} Component Comparison
-:icon: sidebar
-:link: /docs/tutorials/component-comparison/
-:description: Kida components vs Jinja2 macros
-See how typed props, named slots, and validation change composition.
-:::{/card}
+- [Component Comparison](/docs/tutorials/component-comparison/) {icon=sidebar description="Kida components vs Jinja2 macros"}
+  See how typed props, named slots, and validation change composition.
 
-:::{card} Quickstart
-:icon: zap
-:link: /docs/get-started/quickstart/
-:description: Complete walkthrough in 2 minutes
-Build and render your first file-based template.
-:::{/card}
+- [Quickstart](/docs/get-started/quickstart/) {icon=zap description="Complete walkthrough in 2 minutes"}
+  Build and render your first file-based template.
 
-:::{card} First Project
-:icon: package
-:link: /docs/get-started/first-project/
-:description: Inheritance, filters, and multi-page rendering
-Build a mini email template system with shared layouts.
-:::{/card}
+- [First Project](/docs/get-started/first-project/) {icon=package description="Inheritance, filters, and multi-page rendering"}
+  Build a mini email template system with shared layouts.
 
-:::{card} Coming from Jinja2
-:icon: arrow-right
-:link: /docs/get-started/coming-from-jinja2/
-:description: Quick syntax cheat sheet
-See what's familiar, what changes, and what Kida adds beyond Jinja2.
-:::{/card}
+- [Coming from Jinja2](/docs/get-started/coming-from-jinja2/) {icon=arrow-right description="Quick syntax cheat sheet"}
+  See what's familiar, what changes, and what Kida adds beyond Jinja2.
 
-:::{card} T-String Templates
-:icon: code
-:link: /docs/get-started/tstring-templates/
-:description: PEP 750 inline templates
-Use Python 3.14 t-strings for auto-escaped HTML snippets.
-:::{/card}
+- [T-String Templates](/docs/get-started/tstring-templates/) {icon=code description="PEP 750 inline templates"}
+  Use Python 3.14 t-strings for auto-escaped HTML snippets.
 
-:::{card} Syntax Guide
-:icon: code
-:link: /docs/syntax/
-:description: Variables, control flow, filters
-Learn the template language from basics to advanced.
-:::{/card}
+- [Syntax Guide](/docs/syntax/) {icon=code description="Variables, control flow, filters"}
+  Learn the template language from basics to advanced.
 
-:::{card} Tutorials
-:icon: book-open
-:link: /docs/tutorials/
-:description: Step-by-step guides
-Flask, Django, Starlette integration and more.
-:::{/card}
-
-:::{/cards}
+- [Tutorials](/docs/tutorials/) {icon=book-open description="Step-by-step guides"}
+  Flask, Django, Starlette integration and more.
+:::
 
 ## Quick Links
 
