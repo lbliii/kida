@@ -1,0 +1,51 @@
+presentation:
+  layout: docs
+  skin: lagoon
+  trusted_capabilities:
+  - scripts
+site:
+  name: Kida
+  tagline: Typed components for Python
+  description: Kida checks named arguments and literal values against the component
+    definition. Use named slots for the parts each caller supplies.
+  mark: K
+  home:
+    cta_primary:
+      label: Check a component
+      href: /docs/get-started/
+    cta_secondary:
+      label: Compare Jinja macros
+      href: /docs/tutorials/component-comparison/
+  navigation:
+    documentation:
+      menu_label: Documentation
+      dropdown_href: /docs/
+      overview:
+        href: /docs/
+        kicker: Explore
+        title: Kida
+        blurb: Kida checks named arguments and literal values against the component
+          definition. Use named slots for the parts each caller supplies.
+      links:
+      - href: /docs/get-started/
+        label: Check a component
+        blurb: Typed components for Python
+        icon: book-open
+      - href: /docs/tutorials/component-comparison/
+        label: Compare Jinja macros
+        blurb: Kida documentation
+        icon: code
+    develop:
+      menu_label: Tools
+      dropdown_href: /develop/
+      overview:
+        href: /develop/
+        kicker: Kida
+        title: Documentation tools
+        blurb: Explore the catalog and machine-readable reference.
+      links:
+      - href: /develop/
+        label: Catalog and exports
+        blurb: Find Markdown, search and agent resources.
+        icon: code
+mounts: mounts.yaml

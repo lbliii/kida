@@ -1,0 +1,6 @@
+mounts:
+  - id: kida
+    label: Kida
+    content_root: content
+    default: true
+    extensions: [".md"]

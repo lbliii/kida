@@ -25,41 +25,31 @@ jobs:
         with:
           python-version: "3.14t"
 
-      - name: Cache uv dependencies
-        uses: actions/cache@v6
+      - name: Check out the Furatena publisher
+        uses: actions/checkout@v4
         with:
-          path: ~/.cache/uv
-          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock') }}
-          restore-keys: |
-            uv-${{ runner.os }}-
+          repository: lbliii/furatena
+          ref: 997df9da28d7d1a9ecdd2da175551753bc0786dc
+          path: .publisher
+          persist-credentials: false
 
-      - name: Install dependencies
-        run: uv sync --locked --group dev --group docs
+      - name: Check and export the public guide
         env:
           PYTHON_GIL: "0"
-
-      - name: Build documentation site
-        working-directory: site
-        run: uv run bengal build --environment production --no-incremental --clean-output
-        env:
-          PYTHON_GIL: "0"
-
-      - name: Verify Pages output
         run: |
-          test -f site/public/index.html
-          grep -q 'content="/kida"' site/public/index.html
-          grep -q 'href="/kida/assets/css/' site/public/index.html
-          ! grep -q 'href="/assets/css/' site/public/index.html
-
-      - name: Prepare for upload
-        run: |
+          uv sync --project .publisher --python 3.14t --locked --no-dev
+          fura=.publisher/.venv/bin/fura
+          "$fura" --app-root site check --content-only --warnings-as-errors
+          "$fura" --app-root site export --fresh --base-path /kida --base-url https://lbliii.github.io/kida
           touch site/public/.nojekyll
-          echo "" > site/public/.gitignore
+
+      - name: Verify and stage Pages
+        run: .publisher/.venv/bin/python site/verify_pages.py
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: site/public
+          path: site/pages
 
   deploy:
     environment:

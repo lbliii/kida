@@ -193,8 +193,8 @@ it with `auto_reload=False` and a manifest from `Environment.precompile` (or
 A missing manifest entry or an ABI mismatch raises `PrecompiledCacheError`.
 `on_mismatch="recompile"` compiles from source in memory instead. Writable
 caches ignore `on_mismatch`. The ABI tag ends its Python segment with `t` on a
-free-threaded build. See the [API reference](api.md) and
-[CLI reference](cli.md).
+free-threaded build. See the [API reference](/docs/reference/api/) and
+[CLI reference](/docs/reference/cli/).
 
 ### static_context
 

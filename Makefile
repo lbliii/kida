@@ -35,8 +35,8 @@ help:
 	@echo "  make package-smoke - Build artifacts and smoke-test installed wheel"
 	@echo "  make verify-stability - Run the full local stability gate"
 	@echo "  make verify-rc  - Alias for verify-stability"
-	@echo "  make docs       - Build documentation site (requires bengal)"
-	@echo "  make docs-serve - Start dev server for docs (requires bengal)"
+	@echo "  make docs       - Build documentation site (see docs/architecture-guide.md)"
+	@echo "  make docs-serve - Start dev server for docs (see docs/architecture-guide.md)"
 	@echo "  make build      - Build distribution packages"
 	@echo "  make publish    - Publish to PyPI (uses .env for token)"
 	@echo "  make release    - Build and publish in one step"
@@ -140,13 +140,11 @@ verify-rc: verify-stability
 
 docs:
 	@echo "Building documentation site..."
-	uv sync --group docs
-	cd site && uv run bengal build
+	PYTHON_GIL=0 .publisher/.venv/bin/fura --app-root site export --fresh
 
 docs-serve:
 	@echo "Starting documentation dev server..."
-	uv sync --group docs
-	cd site && uv run bengal serve
+	PYTHON_GIL=0 .publisher/.venv/bin/fura --app-root site serve --author
 
 # =============================================================================
 # Build & Release

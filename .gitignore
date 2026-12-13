@@ -99,3 +99,6 @@ reports/type-baseline.md
 
 # AMP (collected agent output is ephemeral)
 .amp/collected/
+
+# Isolated Furatena checkout for documentation
+/.publisher/

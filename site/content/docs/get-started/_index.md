@@ -47,6 +47,13 @@ print(template.render().strip())
 # Output: <strong>Ready</strong>
 ```
 
+## Check the call before rendering
+
+Save the two template lines in `templates/page.html`. Replace `badge("Ready")` with
+`badge(lable="Ready")` and run `kida check templates/ --validate-calls`. The
+checker reports the unknown argument and the missing `label`. Fix the spelling
+and repeat the check. Test dynamic values during rendering as well.
+
 ## What's Next?
 
 :::{cards}

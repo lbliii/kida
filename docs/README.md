@@ -4,6 +4,8 @@ Internal engineering and design documents. Not published to the docs site.
 
 For user-facing documentation, see [`site/content/docs/`](../site/content/docs/).
 
+Start with [the component lifecycle](architecture-guide.md) to connect a template edit to its checks.
+
 ## Contents
 
 - **audit/** — Code audits and reviews, including the [diagnostic contracts inventory](audit/diagnostics-inventory.md) and the [Graphify tech-debt report](audit/graphify-tech-debt.md)
