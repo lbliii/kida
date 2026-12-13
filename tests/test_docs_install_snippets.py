@@ -73,3 +73,10 @@ def test_free_threading_badge_links_to_tested_support_contract() -> None:
         "does not turn the sandbox or Python process into a security boundary",
     ):
         assert evidence in thread_safety
+
+
+def test_agent_prompt_keeps_the_amp_example_inside_markdown() -> None:
+    guide = (DOCS_DIR / "tutorials/agent-integration.md").read_text(encoding="utf-8")
+    prompt = guide.split("### Claude\n", 1)[1].split("### GitHub Copilot", 1)[0]
+    lines = [line for line in prompt.splitlines() if line.startswith(("```", "~~~"))]
+    assert lines == ["~~~markdown", "```amp:code-review", "```", "~~~"]
