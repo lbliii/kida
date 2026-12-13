@@ -19,7 +19,7 @@ icon: alert-circle
 
 Debug `UndefinedError` exceptions.
 
-:::tip[Upgrading from 0.6.x?]
+:::{tip} Upgrading from 0.6.x?
 `strict_undefined=True` became the default in 0.7.0. If you are hitting a wave of `UndefinedError` exceptions after an upgrade, see [[docs/tutorials/upgrade-to-v0.7|Upgrade to 0.7]] for the three fix patterns and the escape hatch.
 :::
 
@@ -229,7 +229,7 @@ Use `| get` when the lookup must be safe across all receiver shapes in one expre
 {{ config ?| get("theme") ?? "light" }}
 ```
 
-:::tip[Coming from Jinja2?]
+:::{tip} Coming from Jinja2?
 Jinja2 lacks these operators, so a common Jinja2 pattern is `{{ config.get("theme", "") | upper }}` (using `dict.get`). That still works in Kida, but `{{ config?.theme | upper }}` is the preferred Kida idiom.
 :::
 
