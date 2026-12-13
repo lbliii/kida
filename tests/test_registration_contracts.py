@@ -1,6 +1,6 @@
 """Registration-time contracts for loaders, filters, and tests.
 
-The shapes below are the ones used by chirp, chirp-ui, furatena, bengal, and
+The shapes below are the ones used by chirp, furatena, bengal, and
 milo-cli: built-in loaders, classes with ``get_source(name)`` and
 ``list_templates()``, and callables whose first parameter is positional
 (including ``**params``, optional arguments, ``*args``, ``str.upper``, and
@@ -37,7 +37,7 @@ def _qs(base: str, **params: object) -> str:
 
 
 def _bem(block: str, variant: str = "", modifier: str = "", cls: str = "") -> str:
-    """Chirp / chirp-ui BEM filter: one required positional, the rest optional."""
+    """Application BEM filter: one required positional, the rest optional."""
     return " ".join(part for part in (block, variant, modifier, cls) if part)
 
 
@@ -57,7 +57,7 @@ def _feature_enabled(feature: str) -> bool:
 
 
 def _validate_variant(value: str, allowed: tuple[str, ...], default: str = "") -> str:
-    """chirp-ui's filter with a second required argument."""
+    """Application filter with a second required argument."""
     return value if value in allowed else default
 
 

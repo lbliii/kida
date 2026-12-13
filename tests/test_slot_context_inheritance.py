@@ -49,7 +49,7 @@ class TestSlotContextInheritance:
         assert "world" in result
 
     def test_imported_macro_slot_gets_page_context(self) -> None:
-        """Slot content in imported macro receives page context (mirrors Chirp UI form)."""
+        """Slot content in imported macro receives page context (mirrors an application form)."""
         env = _env(
             forms=(
                 "{% def form(action, method='get') %}"
@@ -88,7 +88,7 @@ class TestSlotContextInheritance:
 class TestNestedImportedMacrosSlotContext:
     """Reproduce Dori skills page: container → stack → form with page vars in innermost slot.
 
-    These tests mirror the chirpui layout chain. If they fail with UndefinedError,
+    These tests mirror the components layout chain. If they fail with UndefinedError,
     they confirm the slot context inheritance bug in nested imported macros.
     """
 
@@ -100,7 +100,7 @@ class TestNestedImportedMacrosSlotContext:
                 '<div class="container{{ " " ~ cls if cls else "" }}">{% slot %}</div>'
                 "{% end %}"
                 "{% def stack(gap='') %}"
-                '<div class="stack{{ " chirpui-stack--" ~ gap if gap else "" }}">{% slot %}</div>'
+                '<div class="stack{{ " components-stack--" ~ gap if gap else "" }}">{% slot %}</div>'
                 "{% end %}"
             ),
             forms=(
@@ -183,25 +183,25 @@ class TestNestedImportedMacrosSlotContext:
         assert "tags=a" in result
         assert "all=a,b" in result
 
-    def test_chirpui_style_imports_and_paths(self) -> None:
-        """Exact Chirp/Dori structure: chirpui/layout.html, chirpui/forms.html, skills/page.html."""
+    def test_components_style_imports_and_paths(self) -> None:
+        """Application template structure: components/layout.html, components/forms.html, skills/page.html."""
         env = _env(
-            chirpui_layout=(
+            components_layout=(
                 "{% def container(cls='') %}"
-                '<div class="chirpui-container{{ " " ~ cls if cls else "" }}">{% slot %}</div>'
+                '<div class="components-container{{ " " ~ cls if cls else "" }}">{% slot %}</div>'
                 "{% end %}"
                 "{% def stack(gap='') %}"
-                '<div class="chirpui-stack{{ " chirpui-stack--" ~ gap if gap else "" }}">{% slot %}</div>'
+                '<div class="components-stack{{ " components-stack--" ~ gap if gap else "" }}">{% slot %}</div>'
                 "{% end %}"
             ),
-            chirpui_forms=(
+            components_forms=(
                 "{% def form(action, method='get') %}"
                 '<form action="{{ action }}" method="{{ method }}">{% slot %}</form>'
                 "{% end %}"
             ),
             skills_page=(
-                '{% from "chirpui_layout" import container, stack %}'
-                '{% from "chirpui_forms" import form %}'
+                '{% from "components_layout" import container, stack %}'
+                '{% from "components_forms" import form %}'
                 "{% block page_content %}"
                 "{% call container() %}"
                 '{% call stack(gap="lg") %}'
