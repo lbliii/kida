@@ -640,7 +640,7 @@ Keep suppressions as "acceptable debt."
 
 - [PEP 544 – Protocols: Structural subtyping](https://peps.python.org/pep-0544/)
 - [mypy: Protocols and structural subtyping](https://mypy.readthedocs.io/en/stable/protocols.html)
-- [Kida RFC: Type Suppression Reduction](rfc-type-suppression-reduction.md)
+- [Kida RFC: Type Suppression Reduction (archived)](https://github.com/lbliii/kida/blob/5a2a9aacbb9b81d497528e63f70fbc0e7e0fd231/plan/rfc-type-suppression-reduction.md)
 
 ---
 

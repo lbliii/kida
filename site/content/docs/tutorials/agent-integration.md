@@ -44,10 +44,9 @@ Agent instruction files tell your AI agent how to produce AMP-formatted output. 
 
 Create `.claude/CLAUDE.md` (or add to your existing file):
 
-```markdown
+~~~markdown
 When performing code reviews, wrap findings in a JSON code block tagged `amp:code-review`:
 
-~~~
 ```amp:code-review
 {
   "agent": "Claude",
@@ -75,7 +74,6 @@ When performing code reviews, wrap findings in a JSON code block tagged `amp:cod
 }
 ```
 ~~~
-```
 
 A full instruction file is available at `examples/amp/agent-instructions/CLAUDE.md` covering code-review, pr-summary, and security-scan message types.
 
