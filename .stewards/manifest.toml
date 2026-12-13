@@ -132,7 +132,7 @@ proof_contains = "test_report_schema_runs_preflight_before_samples"
 [check.downstream-canary]
 invoke = "uv run pytest tests/test_downstream_canary.py -q"
 location = "tests/test_downstream_canary.py"
-proof_contains = "test_workflow_proves_source_override_and_runs_two_surface_canaries"
+proof_contains = "test_workflow_proves_source_override_and_runs_active_surface_canaries"
 
 [check.full-tests]
 invoke = "make test"

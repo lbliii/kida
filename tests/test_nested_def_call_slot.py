@@ -4,7 +4,7 @@ from kida import DictLoader, Environment
 
 
 class TestNestedDefCallSlot:
-    """Def wrapping call with slot block - used by chirp-ui state primitives."""
+    """Def wrapping call with slot block - used by stateful components."""
 
     def test_nested_def_call_slot_three_end(self, env: Environment) -> None:
         """Wrapper macro: def contains call contains slot block. Needs 3 {% end %}."""
