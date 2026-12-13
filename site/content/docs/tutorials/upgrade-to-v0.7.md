@@ -23,7 +23,7 @@ icon: arrow-up-circle
 
 Guide for moving a codebase from Kida 0.6.x to 0.7.x.
 
-:::note[Why this tutorial exists]
+:::{note} Why this tutorial exists
 Kida 0.7.0 flipped `strict_undefined` to `True` by default and added a parse-time check (K-TPL-004) that rejects templates which rely on the old silent-empty-string behavior. This is a breaking change in a 0.x series — this tutorial collects the migration patterns in one place so downstream libraries do not each have to rediscover them.
 :::
 
@@ -114,7 +114,7 @@ env = Environment(
 
 Lenient mode is a transitional shim. Missing attributes return an `_Undefined` sentinel that stringifies to `""`, is falsy, and is iterable as empty. This is the 0.6.x behavior.
 
-:::tip[Recommended path]
+:::{tip} Recommended path
 Flip `strict_undefined=False` once to unblock the release, then fix sites one at a time and flip it back (or just delete the kwarg). Keeping the escape hatch long-term defeats the point of the upgrade.
 :::
 
@@ -124,7 +124,7 @@ Flip `strict_undefined=False` once to unblock the release, then fix sites one at
 
 ### `?.` — optional attribute access (receiver-only in v0.7)
 
-:::note[v0.8.0 changed this]
+:::{note} v0.8.0 changed this
 The rules below describe v0.7.x semantics. In v0.8.0, `?.` and `?[...]` also short-circuit **missing keys on Mapping receivers** to `None`, aligning with `dict.get()`. See the [v0.8.0 upgrade tutorial](/docs/tutorials/upgrade-to-v0.8/).
 :::
 

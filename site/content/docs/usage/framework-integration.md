@@ -258,7 +258,7 @@ calls `meta.regions()` (or filters `meta.blocks` by `*_oob` suffix), extracts
 `cache_scope` and `depends_on` from each block's `BlockMetadata`, and builds a
 `LayoutContract` cached per template. On boosted navigation, Chirp renders the
 page fragment plus the OOB regions as `hx-swap-oob` updates. See [Chirp's Kida
-Integration](https://lbliii.github.io/chirp/docs/templates/kida-integration/)
+Integration](https://lbliii.github.io/chirp/docs/build-apps/html-fragments/kida-integration/)
 for the full flow.
 
 Kida validates only the generic modifier contract: unique names and literal
@@ -282,7 +282,7 @@ metadata alone does not change Kida rendering or cache identity.
 
 4. **No hard-coding** — The layout contract is built from AST analysis. Add or remove regions in templates; Chirp adapts automatically.
 
-See [Regions](/docs/syntax/functions/#regions) for syntax and [Chirp Kida Integration](https://lbliii.github.io/chirp/docs/templates/kida-integration/) for the full Chirp flow.
+See [Regions](/docs/syntax/functions/#regions) for syntax and [Chirp Kida Integration](https://lbliii.github.io/chirp/docs/build-apps/html-fragments/kida-integration/) for the full Chirp flow.
 
 ## See Also
 

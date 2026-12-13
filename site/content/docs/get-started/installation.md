@@ -27,23 +27,19 @@ icon: download
 ## Install
 
 :::{tab-set}
-:::{tab-item} uv
+### uv
 
 ```bash
 uv add kida-templates
 ```
 
-:::{/tab-item}
-
-:::{tab-item} pip
+### pip
 
 ```bash
 pip install kida-templates
 ```
 
-:::{/tab-item}
-
-:::{tab-item} From Source
+### From Source
 
 ```bash
 git clone https://github.com/lbliii/kida.git
@@ -58,9 +54,7 @@ git clone https://github.com/lbliii/kida.git
 cd kida
 uv sync
 ```
-
-:::{/tab-item}
-:::{/tab-set}
+:::
 
 ## Verify Installation
 

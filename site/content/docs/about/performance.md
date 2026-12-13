@@ -280,15 +280,14 @@ Cache expensive template sections:
 ## Optimization Tips
 
 :::{steps}
-:::{step} Disable auto-reload in production
+### Disable auto-reload in production
 
 ```python
 # Production
 env = Environment(auto_reload=False)
 ```
 
-:::{/step}
-:::{step} Pre-warm template cache
+### Pre-warm template cache
 
 ```python
 def warmup():
@@ -298,8 +297,7 @@ def warmup():
 warmup()  # On startup
 ```
 
-:::{/step}
-:::{step} Use bytecode cache
+### Use bytecode cache
 
 ```python
 env = Environment(
@@ -307,8 +305,7 @@ env = Environment(
 )
 ```
 
-:::{/step}
-:::{step} Precompute in Python
+### Precompute in Python
 
 ```python
 # ✅ Python handles complexity
@@ -322,8 +319,7 @@ template.render(
 # {% set total = 0 %}{% for i in items %}...
 ```
 
-:::{/step}
-:::{step} Use fragment caching
+### Use fragment caching
 
 ```kida
 {# Cache expensive computations #}
@@ -334,8 +330,7 @@ template.render(
 {% end %}
 ```
 
-:::{/step}
-:::{step} Minimize filter chains
+### Minimize filter chains
 
 ```kida
 {# Less efficient: multiple passes #}
@@ -344,9 +339,7 @@ template.render(
 {# More efficient: single Python call #}
 {{ preprocess(text) }}
 ```
-
-:::{/step}
-:::{/steps}
+:::
 
 ## Profiling
 

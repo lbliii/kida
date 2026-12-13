@@ -30,61 +30,16 @@ Practical patterns for building and rendering Kida components in your applicatio
 :columns: 2
 :gap: medium
 
-:::{card} Components
-:icon: layers
-:link: /docs/usage/components/
-:description: Typed props, named slots, scoped state, and validation
-:::{/card}
-
-:::{card} Framework Integration
-:icon: puzzle
-:link: /docs/usage/framework-integration/
-:description: Bring Kida components to Python frameworks and static sites
-:::{/card}
-
-:::{card} Loading Templates
-:icon: folder
-:link: /docs/usage/loading-templates/
-:description: FileSystemLoader, DictLoader, search paths
-:::{/card}
-
-:::{card} Rendering Contexts
-:icon: settings
-:link: /docs/usage/rendering-contexts/
-:description: Passing variables, globals, nested contexts
-:::{/card}
-
-:::{card} Streaming
-:icon: zap
-:link: /docs/usage/streaming/
-:description: Chunked rendering, async streaming, framework integration
-:::{/card}
-
-:::{card} Escaping
-:icon: shield
-:link: /docs/usage/escaping/
-:description: HTML escaping, Markup class, safe filter
-:::{/card}
-
-:::{card} Error Handling
-:icon: warning
-:link: /docs/usage/error-handling/
-:description: Template errors, debugging, stack traces
-:::{/card}
-
-:::{card} Agent Message Protocol (AMP)
-:icon: network
-:link: /docs/usage/amp/
-:description: Structured AI agent output for multi-surface rendering
-:::{/card}
-
-:::{card} Agent Templates
-:icon: sidebar
-:link: /docs/usage/agent-templates/
-:description: Built-in templates for code review, PR summary, deploy preview, and more
-:::{/card}
-
-:::{/cards}
+- [Components](/docs/usage/components/) {icon=layers description="Typed props, named slots, scoped state, and validation"}
+- [Framework Integration](/docs/usage/framework-integration/) {icon=puzzle description="Bring Kida components to Python frameworks and static sites"}
+- [Loading Templates](/docs/usage/loading-templates/) {icon=folder description="FileSystemLoader, DictLoader, search paths"}
+- [Rendering Contexts](/docs/usage/rendering-contexts/) {icon=settings description="Passing variables, globals, nested contexts"}
+- [Streaming](/docs/usage/streaming/) {icon=zap description="Chunked rendering, async streaming, framework integration"}
+- [Escaping](/docs/usage/escaping/) {icon=shield description="HTML escaping, Markup class, safe filter"}
+- [Error Handling](/docs/usage/error-handling/) {icon=warning description="Template errors, debugging, stack traces"}
+- [Agent Message Protocol (AMP)](/docs/usage/amp/) {icon=network description="Structured AI agent output for multi-surface rendering"}
+- [Agent Templates](/docs/usage/agent-templates/) {icon=sidebar description="Built-in templates for code review, PR summary, deploy preview, and more"}
+:::
 
 ## Quick Reference
 

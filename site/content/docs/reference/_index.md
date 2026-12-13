@@ -26,46 +26,21 @@ Technical reference documentation for Kida.
 :columns: 2
 :gap: medium
 
-:::{card} API Reference
-:icon: code
-:link: /docs/reference/api/
-:description: Environment, Template, Loaders
-Core classes and methods.
-:::{/card}
+- [API Reference](/docs/reference/api/) {icon=code description="Environment, Template, Loaders"}
+  Core classes and methods.
 
-:::{card} Filters
-:icon: filter
-:link: /docs/reference/filters/
-:description: All built-in filters
-Complete filter reference with examples.
-:::{/card}
+- [Filters](/docs/reference/filters/) {icon=filter description="All built-in filters"}
+  Complete filter reference with examples.
 
-:::{card} Tests
-:icon: check-circle
-:link: /docs/reference/tests/
-:description: All built-in tests
-Boolean predicates for conditionals.
-:::{/card}
+- [Tests](/docs/reference/tests/) {icon=check-circle description="All built-in tests"}
+  Boolean predicates for conditionals.
 
-:::{card} Configuration
-:icon: settings
-:link: /docs/reference/configuration/
-:description: Environment options
-All configuration options explained.
-:::{/card}
+- [Configuration](/docs/reference/configuration/) {icon=settings description="Environment options"}
+  All configuration options explained.
 
-:::{card} CLI Reference
-:icon: terminal
-:link: /docs/reference/cli/
-:description: kida check, render, fmt
-Command-line tools and flags.
-:::{/card}
+- [CLI Reference](/docs/reference/cli/) {icon=terminal description="kida check, render, fmt"}
+  Command-line tools and flags.
 
-:::{card} Error Codes
-:icon: warning
-:link: /docs/errors/
-:description: K-LEX, K-PAR, K-RUN, K-TPL
-Reference for all error codes and fixes.
-:::{/card}
-
-:::{/cards}
+- [Error Codes](/docs/errors/) {icon=warning description="K-LEX, K-PAR, K-RUN, K-TPL"}
+  Reference for all error codes and fixes.
+:::

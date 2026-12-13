@@ -28,46 +28,21 @@ engine or Jinja2 alternative.
 :columns: 2
 :gap: medium
 
-:::{card} Architecture
-:icon: cpu
-:link: /docs/about/architecture/
-:description: How Kida works internally
-Lexer → Parser → Compiler → Template pipeline.
-:::{/card}
+- [Architecture](/docs/about/architecture/) {icon=cpu description="How Kida works internally"}
+  Lexer → Parser → Compiler → Template pipeline.
 
-:::{card} Performance
-:icon: zap
-:link: /docs/about/performance/
-:description: Benchmarks and optimization
-StringBuilder rendering, caching strategies.
-:::{/card}
+- [Performance](/docs/about/performance/) {icon=zap description="Benchmarks and optimization"}
+  StringBuilder rendering, caching strategies.
 
-:::{card} Thread Safety
-:icon: shield
-:link: /docs/about/thread-safety/
-:description: Free-threading support
-PEP 703 compliance and concurrent rendering.
-:::{/card}
+- [Thread Safety](/docs/about/thread-safety/) {icon=shield description="Free-threading support"}
+  PEP 703 compliance and concurrent rendering.
 
-:::{card} Syntax and Features
-:icon: stack
-:link: /docs/about/comparison/
-:description: Kida syntax, comparisons, and when it fits
-Syntax reference, Jinja2 comparison, and migration notes.
-:::{/card}
+- [Syntax and Features](/docs/about/comparison/) {icon=stack description="Kida syntax, comparisons, and when it fits"}
+  Syntax reference, Jinja2 comparison, and migration notes.
 
-:::{card} FAQ
-:icon: question
-:link: /docs/about/faq/
-:description: Frequently asked questions
-Common questions answered.
-:::{/card}
+- [FAQ](/docs/about/faq/) {icon=question description="Frequently asked questions"}
+  Common questions answered.
 
-:::{card} Ecosystem
-:icon: layers
-:link: /docs/about/ecosystem/
-:description: The Python components stack
-Projects around Kida's component, content, application, and transport layers.
-:::{/card}
-
-:::{/cards}
+- [Ecosystem](/docs/about/ecosystem/) {icon=layers description="The Python components stack"}
+  Projects around Kida's component, content, application, and transport layers.
+:::

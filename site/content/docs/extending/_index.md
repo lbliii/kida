@@ -27,42 +27,21 @@ Extend Kida with custom functionality.
 :columns: 2
 :gap: medium
 
-:::{card} Custom Filters
-:icon: filter
-:link: /docs/extending/custom-filters/
-:description: Transform values with `| filter`
-Add domain-specific value transformations.
-:::{/card}
+- [Custom Filters](/docs/extending/custom-filters/) {icon=filter description="Transform values with `| filter`"}
+  Add domain-specific value transformations.
 
-:::{card} Custom Tests
-:icon: check-circle
-:link: /docs/extending/custom-tests/
-:description: Create `is test` predicates
-Build boolean tests for conditionals.
-:::{/card}
+- [Custom Tests](/docs/extending/custom-tests/) {icon=check-circle description="Create `is test` predicates"}
+  Build boolean tests for conditionals.
 
-:::{card} Custom Globals
-:icon: globe
-:link: /docs/extending/custom-globals/
-:description: Add global functions and variables
-Make utilities available everywhere.
-:::{/card}
+- [Custom Globals](/docs/extending/custom-globals/) {icon=globe description="Add global functions and variables"}
+  Make utilities available everywhere.
 
-:::{card} Custom Loaders
-:icon: folder
-:link: /docs/extending/custom-loaders/
-:description: Load from databases, APIs, etc.
-Build custom template sources.
-:::{/card}
+- [Custom Loaders](/docs/extending/custom-loaders/) {icon=folder description="Load from databases, APIs, etc."}
+  Build custom template sources.
 
-:::{card} Extensions
-:icon: puzzle
-:link: /docs/extending/extensions/
-:description: Build custom template tags
-Create new AST nodes with compilation dispatch.
-:::{/card}
-
-:::{/cards}
+- [Extensions](/docs/extending/extensions/) {icon=puzzle description="Build custom template tags"}
+  Create new AST nodes with compilation dispatch.
+:::
 
 ## Quick Reference
 

@@ -18,23 +18,18 @@ cascade:
 To upgrade to the latest version:
 
 :::{tab-set}
-:::{tab-item} UV
+### UV
 
 ```bash
 uv pip install --upgrade kida-templates
 ```
 
-:::
-
-:::{tab-item} pip
+### pip
 
 ```bash
 pip install --upgrade kida-templates
 ```
-
 :::
-
-:::{/tab-set}
 
 ## Browse Releases
 

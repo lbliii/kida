@@ -25,116 +25,51 @@ Features for framework authors, SSG/SSR builders, and power users who need to go
 :columns: 2
 :gap: medium
 
-:::{card} Static Analysis
-:icon: magnifying-glass
-:link: /docs/advanced/analysis/
-:description: Analyze templates for dependencies, purity, and caching potential
-Extract dependency paths, validate contexts, and plan caching strategies.
-:::{/card}
+- [Static Analysis](/docs/advanced/analysis/) {icon=magnifying-glass description="Analyze templates for dependencies, purity, and caching potential"}
+  Extract dependency paths, validate contexts, and plan caching strategies.
 
-:::{card} T-Strings (PEP 750)
-:icon: shield
-:link: /docs/advanced/t-strings/
-:description: Auto-escaping HTML and composable regex via Python 3.14 t-strings
-Use the `k()` and `r()` tag functions for safe interpolation.
-:::{/card}
+- [T-Strings (PEP 750)](/docs/advanced/t-strings/) {icon=shield description="Auto-escaping HTML and composable regex via Python 3.14 t-strings"}
+  Use the `k()` and `r()` tag functions for safe interpolation.
 
-:::{card} Compiler Internals
-:icon: cpu
-:link: /docs/advanced/compiler/
-:description: F-string coalescing, AST preservation, and render modes
-Understand and tune the compilation pipeline.
-:::{/card}
+- [Compiler Internals](/docs/advanced/compiler/) {icon=cpu description="F-string coalescing, AST preservation, and render modes"}
+  Understand and tune the compilation pipeline.
 
-:::{card} Worker Auto-Tuning
-:icon: zap
-:link: /docs/advanced/workers/
-:description: Workload-aware parallelization for free-threaded Python
-Optimal worker counts, template scheduling, and environment detection.
-:::{/card}
+- [Worker Auto-Tuning](/docs/advanced/workers/) {icon=zap description="Workload-aware parallelization for free-threaded Python"}
+  Optimal worker counts, template scheduling, and environment detection.
 
-:::{card} Security Hardening
-:icon: shield
-:link: /docs/advanced/security/
-:description: Context-specific escaping, URL validation, and attribute safety
-Protect against XSS in JavaScript, CSS, and URL contexts.
-:::{/card}
+- [Security Hardening](/docs/advanced/security/) {icon=shield description="Context-specific escaping, URL validation, and attribute safety"}
+  Protect against XSS in JavaScript, CSS, and URL contexts.
 
-:::{card} Profiling
-:icon: cpu
-:link: /docs/advanced/profiling/
-:description: Opt-in render instrumentation with zero overhead when disabled
-Track block timings, macro calls, includes, and filter usage.
-:::{/card}
+- [Profiling](/docs/advanced/profiling/) {icon=cpu description="Opt-in render instrumentation with zero overhead when disabled"}
+  Track block timings, macro calls, includes, and filter usage.
 
-:::{card} Block Caching
-:icon: database
-:link: /docs/advanced/block-caching/
-:description: Connect analysis results to runtime block caching
-Cache site-scoped blocks for 40-60% faster builds.
-:::{/card}
+- [Block Caching](/docs/advanced/block-caching/) {icon=database description="Connect analysis results to runtime block caching"}
+  Cache site-scoped blocks for 40-60% faster builds.
 
-:::{card} Render Capture and Manifests
-:icon: database
-:link: /docs/advanced/render-capture/
-:description: Record rendered block facts for build tooling
-Compare builds, inspect freeze-cache candidates, and derive search indexes.
-:::{/card}
+- [Render Capture and Manifests](/docs/advanced/render-capture/) {icon=database description="Record rendered block facts for build tooling"}
+  Compare builds, inspect freeze-cache candidates, and derive search indexes.
 
-:::{card} Scoped Slots
-:icon: layers
-:link: /docs/advanced/scoped-slots/
-:description: Pass data back from components to callers
-Use `let:` bindings on slots for data-driven component APIs.
-:::{/card}
+- [Scoped Slots](/docs/advanced/scoped-slots/) {icon=layers description="Pass data back from components to callers"}
+  Use `let:` bindings on slots for data-driven component APIs.
 
-:::{card} Content Stacks
-:icon: stack
-:link: /docs/advanced/content-stacks/
-:description: Collect content from nested templates
-Use `{% push %}` and `{% stack %}` for deferred CSS, JS, and meta tags.
-:::{/card}
+- [Content Stacks](/docs/advanced/content-stacks/) {icon=stack description="Collect content from nested templates"}
+  Use `{% push %}` and `{% stack %}` for deferred CSS, JS, and meta tags.
 
-:::{card} Sandbox
-:icon: lock
-:link: /docs/advanced/sandbox/
-:description: Restricted execution for untrusted templates
-Limit attribute access, function calls, and imports.
-:::{/card}
+- [Sandbox](/docs/advanced/sandbox/) {icon=lock description="Restricted execution for untrusted templates"}
+  Limit attribute access, function calls, and imports.
 
-:::{card} CSP Nonces
-:icon: shield
-:link: /docs/advanced/csp/
-:description: Content Security Policy nonce injection
-Auto-inject nonces into `<script>` and `<style>` tags.
-:::{/card}
+- [CSP Nonces](/docs/advanced/csp/) {icon=shield description="Content Security Policy nonce injection"}
+  Auto-inject nonces into `<script>` and `<style>` tags.
 
-:::{card} Coverage
-:icon: check-circle
-:link: /docs/advanced/coverage/
-:description: Measure template render coverage
-Track which blocks, branches, and filters execute.
-:::{/card}
+- [Coverage](/docs/advanced/coverage/) {icon=check-circle description="Measure template render coverage"}
+  Track which blocks, branches, and filters execute.
 
-:::{card} Type Checking
-:icon: code
-:link: /docs/advanced/type-checking/
-:description: Static type analysis for template contexts
-Catch missing variables and type mismatches before rendering.
-:::{/card}
+- [Type Checking](/docs/advanced/type-checking/) {icon=code description="Static type analysis for template contexts"}
+  Catch missing variables and type mismatches before rendering.
 
-:::{card} Accessibility Linting
-:icon: eye
-:link: /docs/advanced/a11y-linting/
-:description: Check templates for accessibility issues
-Detect missing alt text, form labels, and ARIA attributes.
-:::{/card}
+- [Accessibility Linting](/docs/advanced/a11y-linting/) {icon=eye description="Check templates for accessibility issues"}
+  Detect missing alt text, form labels, and ARIA attributes.
 
-:::{card} Formatter
-:icon: list
-:link: /docs/advanced/formatter/
-:description: Auto-format template source code
-Normalize indentation, whitespace, and tag style.
-:::{/card}
-
-:::{/cards}
+- [Formatter](/docs/advanced/formatter/) {icon=list description="Auto-format template source code"}
+  Normalize indentation, whitespace, and tag style.
+:::

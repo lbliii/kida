@@ -116,25 +116,12 @@ Output:
 :columns: 1-2-3
 :gap: medium
 
-:::{card} First Project
-:icon: package
-:link: /docs/get-started/first-project/
-:description: Build something real
-Template inheritance, filters, and multi-page rendering.
-:::{/card}
+- [First Project](/docs/get-started/first-project/) {icon=package description="Build something real"}
+  Template inheritance, filters, and multi-page rendering.
 
-:::{card} Syntax Guide
-:icon: code
-:link: /docs/syntax/
-:description: Variables, control flow, filters
-Learn the template language from basics to advanced.
-:::{/card}
+- [Syntax Guide](/docs/syntax/) {icon=code description="Variables, control flow, filters"}
+  Learn the template language from basics to advanced.
 
-:::{card} Coming from Jinja2
-:icon: arrow-right
-:link: /docs/get-started/coming-from-jinja2/
-:description: Quick syntax cheat sheet
-See what's familiar, what changed, and what Kida adds.
-:::{/card}
-
-:::{/cards}
+- [Coming from Jinja2](/docs/get-started/coming-from-jinja2/) {icon=arrow-right description="Quick syntax cheat sheet"}
+  See what's familiar, what changed, and what Kida adds.
+:::
