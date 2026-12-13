@@ -18,11 +18,10 @@ exercises the new or changed behavior and records the evidence defined by the
 [downstream pilot policy](../downstream-pilot-policy.md). A broadly green suite
 without a sensitive fixture is not pilot evidence.
 
-## Phase 1 Matrix
+## Current matrix
 
 | Consumer | Surface | Command | Contracts covered |
 |---|---|---|---|
-| `lbliii/chirp-ui` | HTML/components | `pytest tests/ -x -q` | defs, calls, named/scoped slots, provide/consume, regions, filters, metadata, packaged templates |
 | `lbliii/milo-cli` | terminal/CLI | `pytest -q` | terminal autoescape, ANSI/width helpers, template-driven CLI output, packaged `.kida` components |
 | `lbliii/chirp` | framework/multi-root pilot | `pytest tests/templating/test_kida_multi_root_pilot.py -q` | explicit framework/app roots, CLI validation, deterministic component discovery, ownership diagnostics, adapter rendering without `chirp-ui` |
 | `lbliii/furatena` | component seams / packaged layouts | `pytest tests/test_kida_component_seams.py tests/test_builtin_layouts.py -q` | typed component seams and packaged layout rendering; advisory only, and the consumer lock stays `kida-templates` 0.12.0 |
@@ -83,6 +82,8 @@ after each slice even while the GitHub check remains technically non-required.
 Promotion to a required check is a separate CI-policy decision. Consider it
 only after at least ten consecutive relevant green runs spanning fourteen days,
 with documented runtime and flake behavior.
+
+Chirp UI has been retired from the matrix. The original evidence below records the earlier consumer set.
 
 ### Promotion evidence snapshot: 2026-07-09
 

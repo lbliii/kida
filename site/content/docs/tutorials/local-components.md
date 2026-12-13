@@ -78,5 +78,4 @@ those conventions stay outside Kida core.
 The [app-owned authoring contract](/docs/usage/components/#app-owned-authoring-contract)
 explains the extraction rules behind the example. The pinned
 [Chirp downstream pilot](https://github.com/lbliii/kida/issues/280#issuecomment-5006187657)
-proves the same loader-ownership boundary in a real framework adapter without
-making `chirp-ui` an ambient dependency.
+proves the same loader-ownership boundary in a real framework adapter using only explicit template roots.

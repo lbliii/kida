@@ -87,11 +87,11 @@ dict are silently ignored.** This is the most common gotcha.
 
 ### Named Slots in Components (def + call + slot)
 
-chirp-ui macros use `{% def %}` with named slots. The caller provides content
+Application components use `{% def %}` with named slots. The caller provides content
 via `{% slot name %}...{% end %}` inside `{% call %}`:
 
 ```kida
-{% from "chirpui/modal.html" import modal %}
+{% from "components/modal.html" import modal %}
 
 {% call modal(title="Confirm", id="confirm-dialog") %}
     {% slot footer %}

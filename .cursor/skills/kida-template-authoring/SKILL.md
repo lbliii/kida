@@ -139,8 +139,8 @@ Components can define multiple insertion points with named slots:
 ### Importing Components
 
 ```kida
-{% from "chirpui/modal.html" import modal %}
-{% from "chirpui/button.html" import button %}
+{% from "components/modal.html" import modal %}
+{% from "components/button.html" import button %}
 
 {% call modal("Delete Item") %}
     <p>This cannot be undone.</p>

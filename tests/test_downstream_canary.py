@@ -46,24 +46,21 @@ def test_workflow_is_report_only_least_privilege_and_fork_safe() -> None:
     assert "workflow_dispatch:" in workflow
 
 
-def test_workflow_proves_source_override_and_runs_two_surface_canaries() -> None:
+def test_workflow_proves_source_override_and_runs_active_surface_canaries() -> None:
     workflow = WORKFLOW.read_text(encoding="utf-8")
 
-    assert "repository: lbliii/chirp-ui" in workflow
+    assert "chirp-ui" not in workflow
+    assert "chirp-adapter" not in workflow
     assert "repository: lbliii/milo-cli" in workflow
     assert "repository: lbliii/chirp" in workflow
     assert "repository: lbliii/furatena" in workflow
-    assert "ref: d06ea60536ee8b909ae8a23815799d018809742d" in workflow
     assert "ref: 085526215cdec5a9a9dfc2c59ed589b97ec645ff" in workflow
     assert "ref: 3e56ce273cf6ec3cb73c6ce8decef2f78e6dc1f5" in workflow
-    assert "ref: 4adc808accd32320940e76ab2669752219282c08" in workflow
-    assert "ref: bff34871b88b38a0290b98424a3c391f67496808" in workflow
-    assert "--editable ./chirp-adapter bengal-pounce==0.11.0" in workflow
+    assert "ref: f4a57cd71a4b9e95e3774039689b65a2533d25b6" in workflow
     assert "ref: ${{ matrix.ref }}" in workflow
     assert "--no-deps --editable ./kida" in workflow
     assert "verify_downstream_override.py" in workflow
     assert 'python-version: "3.14t"' in workflow
-    assert "run: uv run --no-sync pytest tests/ -x -q\n" in workflow
     assert "run: uv run --no-sync pytest -q\n" in workflow
     assert "--no-deps --editable ." in workflow
     assert "CHIRP_KIDA_MULTI_ROOT_PILOT" in workflow
