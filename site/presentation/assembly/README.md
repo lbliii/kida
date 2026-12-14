@@ -24,6 +24,10 @@ Set the colors and type once at the top of `styles/product.css`. The homepage, g
 
 Edit navigation in `templates/partials/site_header.html` and footer links in `templates/partials/site_links.html`. The reader includes them through `docs_shell_nav.html` and `site_footer.html`. Lagoon supplies the article layout, focus mode, formats, related pages and agent tools. Change examples in `templates/views/home.html`, the icon in `site/theme/assets/branding/` and guide copy under `site/content/`. When adapting the pack, update the site links and route mappings together.
 
+## Brand Kit
+
+The default artwork and colors work without a kit. With a Furatena Brand Kit, the shared header uses the resolved site name and logo. Action labels and SVG arrows use the approved button color pair in both modes, including hover. Keep custom artwork in the pack and check any text over the actual image at narrow and wide widths. See [image guidance and button colors](https://github.com/lbliii/furatena/blob/main/docs/BRAND_AND_STANDARDS.md#images-and-button-colors).
+
 ## Preview locally
 
 From the repository root with the publisher in `site/publisher.txt` installed, run

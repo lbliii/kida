@@ -9,7 +9,7 @@ cffi==2.1.1 ; platform_python_implementation != 'PyPy'
 charset-normalizer==3.5.3
 cryptography==51.0.1
 fonttools==4.69.1
-furatena @ git+https://github.com/lbliii/furatena.git@1d180ca72e0d026e2127ac33b7665c09b18caca5
+furatena @ git+https://github.com/lbliii/furatena.git@4e817be73b65816e3248d6c1c4bc03ec7bc44378
 h11==0.16.0
 idna==3.22
 itsdangerous==2.2.0

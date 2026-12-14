@@ -231,13 +231,13 @@ body.fura-root[data-fura-presentation] {
     width: fit-content;
   }
   & .cta {
-    background: var(--ink);
-    color: var(--bg);
+    background: var(--kit-button, var(--ink));
+    color: var(--kit-label, var(--bg));
     padding: 16px 24px;
   }
   & .cta:hover {
-    text-decoration: none;
-    filter: brightness(1.12);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
   & .under {
     text-underline-offset: 6px;
@@ -342,7 +342,10 @@ body.fura-root[data-fura-presentation] {
     max-width: 40ch;
     margin-bottom: 34px;
   }
-  & .cta:hover,
+  & .cta:hover {
+    background: var(--kit-button, var(--acid));
+    color: var(--kit-label, #141414);
+  }
   & .validation :has(input:checked) {
     background: var(--acid);
     color: #141414;
