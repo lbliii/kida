@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import importlib.resources
 import logging
+import stat
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -130,14 +131,24 @@ class FileSystemLoader:
         path gains (or loses) a file with the same name. Returns None when no
         search path has the file.
         """
+        winner = self._resolve_file(name)
+        return winner[0] if winner is not None else None
+
+    def _resolve_file(self, name: str) -> tuple[str, int, int] | None:
+        """Return the winning filename, mtime and size from one file check."""
         for base, base_resolved in zip(self._paths, self._resolved_bases, strict=True):
             path = base / name
             try:
                 path.resolve().relative_to(base_resolved)
             except ValueError:
                 return None
-            if path.is_file():
-                return str(path)
+            try:
+                st = path.stat()
+            except OSError:
+                # Like Path.is_file(), continue searching on unreadable entries.
+                continue
+            if stat.S_ISREG(st.st_mode):
+                return str(path), st.st_mtime_ns, st.st_size
         return None
 
     def list_templates(self) -> list[str]:

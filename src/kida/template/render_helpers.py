@@ -502,9 +502,11 @@ def make_render_helpers(
                 macro_source = imported._source if imported else None
                 # Snapshot namespace before wrapping so macros see their siblings
                 defining_namespace = dict(import_ctx)
-                # Single-pass: wrap callables in-place (keys() snapshot avoids dict-changed)
-                for key in list(import_ctx):
-                    val = import_ctx[key]
+                # Named imports read only the requested keys. Aliases of the
+                # same name must share a wrapper. Namespace imports expose all keys.
+                exports = defining_namespace if names is None else dict.fromkeys(names)
+                for key in exports:
+                    val = defining_namespace[key]
                     if callable(val) and not isinstance(val, type):
                         import_ctx[key] = _make_macro_wrapper(
                             val,
