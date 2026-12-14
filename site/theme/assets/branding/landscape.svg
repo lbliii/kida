@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 940 560" fill="none">
+<defs>
+<radialGradient id="sky" cx=".69" cy=".34" r=".65"><stop stop-color="#fff8cf"/><stop offset=".46" stop-color="#c8ebd7"/><stop offset="1" stop-color="#96cdbb"/></radialGradient>
+<linearGradient id="land" x2=".5" y2="1"><stop stop-color="#52a495"/><stop offset="1" stop-color="#0c4540"/></linearGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff7c2"/><stop offset=".9" stop-color="#ffca65"/></linearGradient>
+<path id="bird" d="M-15 -3 Q-6 -4 0 3 Q6 -8 18 -10 Q3 -3 0 8 Q-5 0 -15 -3Z" fill="#0c4540"/>
+<path id="star" d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12" fill="#fff8ce" stroke="#b2803f"/>
+<path id="fir" d="M0 0l-2 -50 -5 7 3 -12 -7 6 7 -20 -5 6 9 -35 9 35 -5 -6 7 20 -7 -6 3 12 -5 -7L2 0Z" fill="#0c4540"/>
+</defs>
+<path d="M0 0H940V560H0Z" fill="url(#sky)"/>
+<g transform="translate(645 180)" stroke="#a07331" stroke-width=".85">
+<circle r="56" fill="#fffbdc"/>
+<circle r="60" opacity=".5"/>
+<circle r="64" opacity=".5"/>
+<circle r="70" opacity=".5"/>
+<circle r="97" opacity=".5"/>
+<circle r="157" opacity=".5"/>
+<circle r="209" opacity=".5"/>
+<circle r="77" stroke-width="9" stroke-dasharray="1 4" opacity=".58"/>
+</g>
+<use xlink:href="#star" transform="translate(389 97) scale(0.7)"/>
+<use xlink:href="#star" transform="translate(507 42) scale(0.4)"/>
+<use xlink:href="#star" transform="translate(853 102) scale(1)"/>
+<use xlink:href="#star" transform="translate(443 194) scale(1)"/>
+<use xlink:href="#star" transform="translate(818 229) scale(0.6)"/>
+<use xlink:href="#star" transform="translate(559 132) scale(0.5)"/>
+<use xlink:href="#star" transform="translate(383 254) scale(0.4)"/>
+<use xlink:href="#star" transform="translate(891 39) scale(0.4)"/>
+<use xlink:href="#bird" transform="translate(467 127) scale(0.75)"/>
+<use xlink:href="#bird" transform="translate(502 102) scale(0.55)"/>
+<use xlink:href="#bird" transform="translate(427 112) scale(0.4)"/>
+<use xlink:href="#bird" transform="translate(791 167) scale(0.66)"/>
+<use xlink:href="#bird" transform="translate(831 155) scale(0.4)"/>
+<g><path fill="#96cdbb" d="M-10 254 Q130 113 318 243 T548 275 Q587 213 673 264 T804 247 T988 157 V720 H-10Z"/><path id="ridge0" d="M-10 254 Q130 113 318 243 T548 275 Q587 213 673 264 T804 247 T988 157" stroke="#ffedb2" stroke-width="1.2"/>
+<use xlink:href="#ridge0" transform="translate(-1.4 4.1)" stroke="#fff2c4" stroke-width=".8" opacity="0.58"/>
+<use xlink:href="#ridge0" transform="translate(-2.8 8.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.57"/>
+<use xlink:href="#ridge0" transform="translate(-4.2 12.8)" stroke="#fff2c4" stroke-width=".8" opacity="0.55"/>
+<use xlink:href="#ridge0" transform="translate(-5.6 17.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.54"/>
+<use xlink:href="#ridge0" transform="translate(-7.0 22.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.52"/>
+<use xlink:href="#ridge0" transform="translate(-8.4 27.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.50"/>
+<use xlink:href="#ridge0" transform="translate(-9.8 32.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.49"/>
+<use xlink:href="#ridge0" transform="translate(-11.2 37.8)" stroke="#fff2c4" stroke-width=".8" opacity="0.47"/>
+<use xlink:href="#ridge0" transform="translate(-12.6 43.3)" stroke="#fff2c4" stroke-width=".8" opacity="0.46"/>
+<use xlink:href="#ridge0" transform="translate(-14.0 49.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.44"/>
+<use xlink:href="#ridge0" transform="translate(-15.4 54.9)" stroke="#fff2c4" stroke-width=".8" opacity="0.42"/>
+<use xlink:href="#ridge0" transform="translate(-16.8 61.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.41"/>
+<use xlink:href="#ridge0" transform="translate(-18.2 67.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.39"/>
+</g>
+<g><path fill="#52a495" d="M-10 300 C250 406 300 75 492 238 S733 329 832 225 S946 196 990 152 V720 H-10Z"/><path id="ridge1" d="M-10 300 C250 406 300 75 492 238 S733 329 832 225 S946 196 990 152" stroke="#ffedb2" stroke-width="1.2"/>
+<use xlink:href="#ridge1" transform="translate(-1.4 4.1)" stroke="#fff2c4" stroke-width=".8" opacity="0.58"/>
+<use xlink:href="#ridge1" transform="translate(-2.8 8.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.57"/>
+<use xlink:href="#ridge1" transform="translate(-4.2 12.8)" stroke="#fff2c4" stroke-width=".8" opacity="0.55"/>
+<use xlink:href="#ridge1" transform="translate(-5.6 17.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.54"/>
+<use xlink:href="#ridge1" transform="translate(-7.0 22.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.52"/>
+<use xlink:href="#ridge1" transform="translate(-8.4 27.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.50"/>
+<use xlink:href="#ridge1" transform="translate(-9.8 32.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.49"/>
+<use xlink:href="#ridge1" transform="translate(-11.2 37.8)" stroke="#fff2c4" stroke-width=".8" opacity="0.47"/>
+<use xlink:href="#ridge1" transform="translate(-12.6 43.3)" stroke="#fff2c4" stroke-width=".8" opacity="0.46"/>
+<use xlink:href="#ridge1" transform="translate(-14.0 49.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.44"/>
+<use xlink:href="#ridge1" transform="translate(-15.4 54.9)" stroke="#fff2c4" stroke-width=".8" opacity="0.42"/>
+<use xlink:href="#ridge1" transform="translate(-16.8 61.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.41"/>
+<use xlink:href="#ridge1" transform="translate(-18.2 67.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.39"/>
+</g>
+<g fill="#247167" stroke="#ffdfa1" stroke-width="1.5"><path d="M359 406 V275 H960 V406 H900 V378 Q867 259 829 378 V406 H807 V374 Q763 237 719 374 V406 H694 V367 Q650 224 606 367 V406 H581 V372 Q537 239 493 372 V406 H467 V375 Q429 267 389 375 V406Z"/>
+<path d="M359 275H960"/>
+<path d="M359 280H960"/>
+<path d="M359 291H960"/>
+<path d="M359 296H960"/>
+<path d="M490 371Q537 220 584 371" fill="none"/>
+<path d="M487 371Q537 210 587 371" fill="none"/>
+<path d="M603 371Q650 220 697 371" fill="none"/>
+<path d="M600 371Q650 210 700 371" fill="none"/>
+<path d="M716 371Q763 220 810 371" fill="none"/>
+<path d="M713 371Q763 210 813 371" fill="none"/>
+</g>
+<g><path fill="#247167" d="M-10 371 Q92 204 304 360 T634 393 C721 368 792 377 866 276 Q930 186 990 250 V720 H-10Z"/><path id="ridge2" d="M-10 371 Q92 204 304 360 T634 393 C721 368 792 377 866 276 Q930 186 990 250" stroke="#ffedb2" stroke-width="1.2"/>
+<use xlink:href="#ridge2" transform="translate(-1.4 4.1)" stroke="#fff2c4" stroke-width=".8" opacity="0.58"/>
+<use xlink:href="#ridge2" transform="translate(-2.8 8.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.57"/>
+<use xlink:href="#ridge2" transform="translate(-4.2 12.8)" stroke="#fff2c4" stroke-width=".8" opacity="0.55"/>
+<use xlink:href="#ridge2" transform="translate(-5.6 17.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.54"/>
+<use xlink:href="#ridge2" transform="translate(-7.0 22.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.52"/>
+<use xlink:href="#ridge2" transform="translate(-8.4 27.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.50"/>
+<use xlink:href="#ridge2" transform="translate(-9.8 32.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.49"/>
+<use xlink:href="#ridge2" transform="translate(-11.2 37.8)" stroke="#fff2c4" stroke-width=".8" opacity="0.47"/>
+<use xlink:href="#ridge2" transform="translate(-12.6 43.3)" stroke="#fff2c4" stroke-width=".8" opacity="0.46"/>
+<use xlink:href="#ridge2" transform="translate(-14.0 49.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.44"/>
+<use xlink:href="#ridge2" transform="translate(-15.4 54.9)" stroke="#fff2c4" stroke-width=".8" opacity="0.42"/>
+<use xlink:href="#ridge2" transform="translate(-16.8 61.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.41"/>
+<use xlink:href="#ridge2" transform="translate(-18.2 67.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.39"/>
+</g>
+<path d="M690 382 Q500 412 649 431 T521 535 L706 530 Q816 467 680 444 T690 382" fill="#c8ebd7" stroke="#ffe396"/>
+<g><path fill="url(#land)" d="M-10 318 C143 255 369 301 493 405 S683 471 789 443 S880 369 1000 357 V720 H-10Z"/><path id="ridge3" d="M-10 318 C143 255 369 301 493 405 S683 471 789 443 S880 369 1000 357" stroke="#ffedb2" stroke-width="1.2"/>
+<use xlink:href="#ridge3" transform="translate(-1.4 4.1)" stroke="#fff2c4" stroke-width=".8" opacity="0.58"/>
+<use xlink:href="#ridge3" transform="translate(-2.8 8.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.57"/>
+<use xlink:href="#ridge3" transform="translate(-4.2 12.8)" stroke="#fff2c4" stroke-width=".8" opacity="0.55"/>
+<use xlink:href="#ridge3" transform="translate(-5.6 17.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.54"/>
+<use xlink:href="#ridge3" transform="translate(-7.0 22.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.52"/>
+<use xlink:href="#ridge3" transform="translate(-8.4 27.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.50"/>
+<use xlink:href="#ridge3" transform="translate(-9.8 32.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.49"/>
+<use xlink:href="#ridge3" transform="translate(-11.2 37.8)" stroke="#fff2c4" stroke-width=".8" opacity="0.47"/>
+<use xlink:href="#ridge3" transform="translate(-12.6 43.3)" stroke="#fff2c4" stroke-width=".8" opacity="0.46"/>
+<use xlink:href="#ridge3" transform="translate(-14.0 49.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.44"/>
+<use xlink:href="#ridge3" transform="translate(-15.4 54.9)" stroke="#fff2c4" stroke-width=".8" opacity="0.42"/>
+<use xlink:href="#ridge3" transform="translate(-16.8 61.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.41"/>
+<use xlink:href="#ridge3" transform="translate(-18.2 67.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.39"/>
+<use xlink:href="#ridge3" transform="translate(-19.6 73.6)" stroke="#fff2c4" stroke-width=".8" opacity="0.38"/>
+<use xlink:href="#ridge3" transform="translate(-21.0 80.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.36"/>
+<use xlink:href="#ridge3" transform="translate(-22.4 87.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.34"/>
+<use xlink:href="#ridge3" transform="translate(-23.8 94.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.33"/>
+<use xlink:href="#ridge3" transform="translate(-25.2 101.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.31"/>
+<use xlink:href="#ridge3" transform="translate(-26.6 108.5)" stroke="#fff2c4" stroke-width=".8" opacity="0.30"/>
+<use xlink:href="#ridge3" transform="translate(-28.0 116.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.28"/>
+<use xlink:href="#ridge3" transform="translate(-29.4 123.7)" stroke="#fff2c4" stroke-width=".8" opacity="0.26"/>
+</g>
+<g><path fill="#0c4540" d="M-10 325 Q73 224 340 391 T679 497 Q736 457 809 462 Q864 468 1010 324 V720 H-10Z"/><path id="ridge4" d="M-10 325 Q73 224 340 391 T679 497 Q736 457 809 462 Q864 468 1010 324" stroke="#ffedb2" stroke-width="1.2"/>
+<use xlink:href="#ridge4" transform="translate(-1.4 4.1)" stroke="#fff2c4" stroke-width=".8" opacity="0.58"/>
+<use xlink:href="#ridge4" transform="translate(-2.8 8.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.57"/>
+<use xlink:href="#ridge4" transform="translate(-4.2 12.8)" stroke="#fff2c4" stroke-width=".8" opacity="0.55"/>
+<use xlink:href="#ridge4" transform="translate(-5.6 17.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.54"/>
+<use xlink:href="#ridge4" transform="translate(-7.0 22.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.52"/>
+<use xlink:href="#ridge4" transform="translate(-8.4 27.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.50"/>
+<use xlink:href="#ridge4" transform="translate(-9.8 32.4)" stroke="#fff2c4" stroke-width=".8" opacity="0.49"/>
+<use xlink:href="#ridge4" transform="translate(-11.2 37.8)" stroke="#fff2c4" stroke-width=".8" opacity="0.47"/>
+<use xlink:href="#ridge4" transform="translate(-12.6 43.3)" stroke="#fff2c4" stroke-width=".8" opacity="0.46"/>
+<use xlink:href="#ridge4" transform="translate(-14.0 49.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.44"/>
+<use xlink:href="#ridge4" transform="translate(-15.4 54.9)" stroke="#fff2c4" stroke-width=".8" opacity="0.42"/>
+<use xlink:href="#ridge4" transform="translate(-16.8 61.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.41"/>
+<use xlink:href="#ridge4" transform="translate(-18.2 67.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.39"/>
+<use xlink:href="#ridge4" transform="translate(-19.6 73.6)" stroke="#fff2c4" stroke-width=".8" opacity="0.38"/>
+<use xlink:href="#ridge4" transform="translate(-21.0 80.2)" stroke="#fff2c4" stroke-width=".8" opacity="0.36"/>
+<use xlink:href="#ridge4" transform="translate(-22.4 87.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.34"/>
+<use xlink:href="#ridge4" transform="translate(-23.8 94.0)" stroke="#fff2c4" stroke-width=".8" opacity="0.33"/>
+</g>
+<use xlink:href="#fir" transform="translate(861 465) scale(0.76)"/>
+<use xlink:href="#fir" transform="translate(887 454) scale(1.12)"/>
+<use xlink:href="#fir" transform="translate(917 419) scale(0.54)"/>
+<use xlink:href="#fir" transform="translate(369 425) scale(0.7)"/>
+<use xlink:href="#fir" transform="translate(398 439) scale(0.52)"/>
+</svg>

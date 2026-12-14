@@ -1,0 +1,36 @@
+{% extends "layouts/showcase.html" %}
+{% from "partials/gilded_icons.html" import gilt_icon %}
+{% block story %}
+<header class="intro">
+  {% for side in ["", "twin"] %}
+  <svg viewBox="0 0 420 192" aria-hidden="true" class="etch {{ side }}" fill="none" stroke="currentColor" stroke-width=".8">
+    {% for n in range(16) %}
+    <path d="M0 96 C100 {{ 9*n }} 110 {{ 9*n }} 210 96 S325 {{ 190-9*n }} 420 96"/>
+    {% end %}
+  </svg>
+  {% end %}
+  <div class="wrap">
+    <div class="eyeline">
+      {% if node.url.startswith("/product/") %}<a href="/product/">Product</a>{% else %}<a href="/use-cases/">Use cases</a>{% end %}
+    </div>
+    <h1>{{ node.title }}</h1>
+    <p class="pitch">{{ node.description }}</p>
+    <div class="choices">
+      {% if node.url == "/product/" or node.url == "/use-cases/" %}
+      <a href="/docs/get-started/" class="go">Check a component {{ gilt_icon("arrow") }}</a>
+      {% else %}
+      <a class="go" href="#example" hx-boost="false">Try the example {{ gilt_icon("arrow") }}</a>
+      {% end %}
+      <a href="/docs/" class="secondary">Browse docs {{ gilt_icon("arrow") }}</a>
+    </div>
+  </div>
+</header>
+<div class="wrap storybody{% if node.url == "/product/" or node.url == "/use-cases/" %} hub{% end %}" id="example">
+  {{ node | doc_body | boost_doc_links }}
+  <div class="choices rule">
+    {% if node.url != "/product/" %}<a href="/product/">Product overview</a>{% end %}
+    {% if node.url != "/use-cases/" %}<a href="/use-cases/">Explore use cases</a>{% end %}
+    <a href="/docs/get-started/">Get started</a>
+  </div>
+</div>
+{% end %}

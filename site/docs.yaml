@@ -35,6 +35,14 @@ site:
         label: Compare Jinja macros
         blurb: Kida documentation
         icon: code
+      - href: /product/
+        label: Product
+        blurb: See how the library works.
+        icon: layers
+      - href: /use-cases/
+        label: Use cases
+        blurb: Follow a task from example to result.
+        icon: code
     develop:
       menu_label: Tools
       dropdown_href: /develop/
@@ -49,3 +57,22 @@ site:
         blurb: Find Markdown, search and agent resources.
         icon: code
 mounts: mounts.yaml
+
+# Product views also need explicit routes when using a frozen catalog.
+overrides:
+  product: views/showcase.html
+  product/components: views/showcase.html
+  product/checks: views/showcase.html
+  use-cases: views/showcase.html
+  use-cases/migration: views/showcase.html
+  use-cases/reviews: views/showcase.html
+  use-cases/reports: views/showcase.html
+theme:
+  use: lagoon
+  fonts:
+    sans: Inter
+    display: Outfit
+  effects:
+    code: flat
+    cards: flat
+    hero: wash
