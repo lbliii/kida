@@ -21,7 +21,8 @@ body.fura-root[data-fura-presentation] {
   --selection: color-mix(in srgb, var(--accent) 14%, var(--bg));
   --wash: var(--selection);
   --interface: var(--sans);
-  --code: #191b16;
+  --reader-code-bg: color-mix(in srgb, var(--bg) 95%, var(--ink));
+  --reader-literal: light-dark(#6d3504, #ffb675);
   --vignette: linear-gradient(118deg, var(--bg), var(--selection));
 }
 #page-root .site-chrome.assembly {
@@ -995,22 +996,10 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .assembly .switch s
     }
   }
 }
-/* Keep syntax colors legible against the example's own paper in either reader mode. */
+/* The shared reader owns the code surface and syntax roles. */
 #page-root .assembly {
   & .body .rosettes pre {
     padding-top: 20px;
-  }
-  & .body .rosettes pre code span {
-    color: inherit;
-  }
-  & .body .rosettes pre code :is(.syntax-keyword, .syntax-control, .syntax-declaration, .syntax-tag) {
-    color: var(--key-ink, #ffafa1);
-  }
-  & .body .rosettes pre code :is(.syntax-string, .syntax-literal) {
-    color: var(--literal-ink, #ffdf90);
-  }
-  & .body .rosettes pre code :is(.syntax-comment, .syntax-docstring) {
-    color: var(--note-ink, #b7cfc6);
   }
   & .body .code-block-wrapper {
     border-radius: 3px;
