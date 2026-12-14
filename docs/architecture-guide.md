@@ -16,7 +16,7 @@ the public mount. The [Pages workflow](../.github/workflows/pages.yml) builds th
 site in a separate Furatena environment on free-threaded Python 3.14.
 
 Preview the guide from the repository root with the same [publisher versions](../site/publisher.txt)
-as CI. Furatena 0.3.0 installs its own copy of the documented library, so keep the
+as CI. Furatena 0.4.0 installs its own copy of the documented library, so keep the
 publisher separate from your development environment. API pages use the source
 in this checkout.
 
@@ -35,9 +35,12 @@ A fresh directory keeps prior exports out of the artifact.
 ```sh
 export FURA_OUTPUT_ROOT="$(mktemp -d)"
 "$publisher/bin/fura" --app-root site check --content-only --warnings-as-errors
-"$publisher/bin/fura" --app-root site export --fresh --base-path /kida --base-url https://lbliii.github.io/kida
+"$publisher/bin/fura" --app-root site export --fresh --release-feed --base-path /kida --base-url https://lbliii.github.io/kida
 "$publisher/bin/python" site/verify_pages.py
 ```
+
+Furatena publishes `rss.xml` and adds release dates to article metadata. Keep
+`--release-feed` enabled to preserve subscription links and existing item IDs.
 
 Pull requests build and verify the site. Only the main branch can upload and
 deploy the staged `$FURA_OUTPUT_ROOT/pages` directory. To update the publisher,
