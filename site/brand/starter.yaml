@@ -1,0 +1,46 @@
+# Public defaults for the site brand kit.
+version: 1
+system_pages:
+  '404':
+    headline: Page not found
+    body: Search for a component, template tag or diagnostic.
+    action: Check a component
+    href: /docs/get-started/
+    src: assets/recovery.png
+    alt: ''
+  empty:
+    headline: Try a broader search
+    body: Use a single keyword or browse the Kida guides by topic.
+    action: Browse guides
+    href: /docs/
+  '401':
+    headline: Sign in to continue
+    body: Sign in through your organization, then reopen the Kida link.
+  '403':
+    headline: Access restricted
+    body: Check which account you’re using or ask your administrator for access.
+  '405':
+    headline: Request not supported
+    body: Open the page directly or start again from the documentation.
+  '410':
+    headline: Page retired
+    body: This page is no longer available. Check the current Kida guides for a replacement.
+    action: Browse current guides
+    href: /docs/
+  '413':
+    headline: Request too large
+    body: Reduce the size of your request and try again.
+  '500':
+    headline: Something went wrong
+    body: Kida documentation couldn’t load this page. Try again in a moment.
+  '503':
+    headline: Temporarily unavailable
+    body: Please try the Kida documentation again in a few minutes.
+  offline:
+    headline: You’re offline
+    body: Check your connection and reload the page when you’re back online.
+  archived:
+    headline: Earlier edition
+    body: These instructions may differ from the current version of Kida.
+    action: Browse current guides
+    href: /docs/
