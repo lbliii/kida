@@ -1,8 +1,65 @@
-/* Product surfaces opt in. Articles and the search dialog inherit Lagoon. */
-#page-root .assembly {
+/* Shared identity for the site, search and the Lagoon reader. */
+body.fura-root[data-fura-presentation] {
   --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: "SFMono-Regular", Menlo, Consolas, monospace;
   --book: Georgia, "Times New Roman", serif;
+  --head: var(--sans);
+  --ink: light-dark(#131411, #f5f6ee);
+  --bg: light-dark(#f8f8f4, #171915);
+  --accent: light-dark(#3e4a17, #ccff38);
+  --acid: #ccff38;
+  --heading-weight: 700;
+  --paper: var(--bg);
+  --top: var(--bg);
+  --card: color-mix(in srgb, var(--bg), light-dark(white, black) 35%);
+  --quiet: color-mix(in srgb, var(--ink) 76%, var(--bg));
+  --hair: color-mix(in srgb, var(--ink) 22%, var(--bg));
+  --fine: var(--hair);
+  --muted: var(--quiet);
+  --jade: var(--accent);
+  --gold: var(--accent);
+  --selection: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  --wash: var(--selection);
+  --interface: var(--sans);
+  --code: #191b16;
+  --vignette: linear-gradient(118deg, var(--bg), var(--selection));
+}
+#page-root .site-chrome.assembly {
+  min-height: 0;
+  overflow: visible;
+}
+#page-root .site-chrome footer {
+  padding-block: 24px;
+}
+#page-root .lagoon-bar .site-chrome header {
+  height: 68px;
+  margin-inline: 0;
+  padding-inline: max(5vw, (100vw - 1160px) / 2);
+  border-bottom: 1px solid var(--hair);
+}
+#page-root .lagoon-bar .site-chrome .logo {
+  color: var(--ink);
+}
+#page-root .lagoon-bar .site-chrome .logo svg {
+  background: transparent;
+}
+#page-root:has(.lagoon-bar) {
+  --bar-height: 68px;
+  background: var(--bg);
+  color: var(--ink);
+}
+@media (max-width: 720px) {
+  #page-root .lagoon-bar .site-chrome header {
+    height: auto;
+    padding-block: 12px;
+    row-gap: 10px;
+  }
+  #page-root:has(.lagoon-bar) {
+    --bar-height: 94px;
+  }
+}
+
+#page-root .assembly {
   font: 400 16px/normal var(--sans);
   text-align: left;
   -webkit-font-smoothing: antialiased;
@@ -174,13 +231,13 @@
     width: fit-content;
   }
   & .cta {
-    background: var(--ink);
-    color: var(--bg);
+    background: var(--kit-button, var(--ink));
+    color: var(--kit-label, var(--bg));
     padding: 16px 24px;
   }
   & .cta:hover {
-    text-decoration: none;
-    filter: brightness(1.12);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
   & .under {
     text-underline-offset: 6px;
@@ -230,13 +287,6 @@
     padding: 9px 14px;
     border: 1px solid;
     font-size: 15px;
-  }
-  & {
-    --bg: #f8f8f4;
-    --ink: #131411;
-    --acid: #ccff38;
-    --head: var(--sans);
-    --accent: #41493c;
   }
   & header {
     margin: 0;
@@ -292,7 +342,10 @@
     max-width: 40ch;
     margin-bottom: 34px;
   }
-  & .cta:hover,
+  & .cta:hover {
+    background: var(--kit-button, var(--acid));
+    color: var(--kit-label, #141414);
+  }
   & .validation :has(input:checked) {
     background: var(--acid);
     color: #141414;
@@ -386,9 +439,6 @@
   }
   & .plan .row {
     gap: 22px;
-  }
-  &.inner {
-    min-height: 100vh;
   }
   &.inner article {
     padding: 0 var(--g);
@@ -1011,8 +1061,6 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .assembly .switch s
   }
 }
 html:is([data-theme="dark"], [data-theme="oled"]) #page-root .assembly {
-  --bg: #171915;
-  --ink: #f5f6ee;
   & .plan h1 em {
     color: var(--acid);
     background: none;

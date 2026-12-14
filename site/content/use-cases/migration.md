@@ -20,4 +20,4 @@ A label is a useful starting point. Capture its output for one value, then write
 
 Look for `<strong>New</strong>`. Include a second case with special characters and check your escaping policy. Move to a component with slots once the first result matches. The [migration tutorial](/docs/tutorials/migrate-from-jinja2/) covers more syntax differences.
 
-[Compare complete examples →](/docs/tutorials/component-comparison/)
+[Compare complete examples](/docs/tutorials/component-comparison/)
