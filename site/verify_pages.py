@@ -102,6 +102,19 @@ def verify_product_pages() -> None:
     stylesheet = f"{prefix}{pack}styles/product.css"
     if "↗" in home:
         raise ValueError("Remove redundant link arrows from the homepage")
+    missing = (public / "404.html").read_text()
+    for marker in (
+        stylesheet,
+        'class="assembly inner site-chrome"',
+        'name="robots" content="noindex',
+        'id="error-headline"',
+        f'href="{prefix}"',
+        f'href="{prefix}search/"',
+    ):
+        if marker not in missing:
+            raise ValueError(f"Missing 404 page element {marker}")
+    if "/errors/suggest" in missing:
+        raise ValueError("Static 404 page requires a live suggestion endpoint")
     # A valid marketing page alone does not guarantee a themed reader.
     for section in ("docs", "api"):
         reader = (public / section / "index.html").read_text()
