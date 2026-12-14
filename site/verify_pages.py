@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from email.utils import format_datetime
 from html import escape
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import yaml
 
@@ -118,6 +118,33 @@ def verify() -> None:
             raise ValueError(f"Empty {name}")
 
 
+def verify_discovery() -> None:
+    """A catalog page can exist without being reachable in static search."""
+    entries = json.loads((public / "search.json").read_text())["entries"]
+    indexed = {urlsplit(entry["url"]).path for entry in entries}
+    tags = {tag for entry in entries for tag in entry["tags"]}
+
+    def require_link(source: str, target: str) -> None:
+        path = f"{prefix}{target}/"
+        if path not in indexed:
+            raise ValueError(f"Missing from search: {path}. Check type: doc in front matter.")
+        if f'href="{path}"' not in (public / source / "index.html").read_text():
+            raise ValueError(f"Missing link from {source} to {path}")
+
+    for item in ET.parse(public / "rss.xml").findall(".//item/link"):
+        require_link("releases", urlsplit(item.text or "").path.removeprefix(prefix).strip("/"))
+    tracks = yaml.safe_load((site / "data/tracks.yaml").read_text())
+    for slug, track in tracks.items():
+        require_link("tracks", f"tracks/{slug}")
+        for lesson in track["items"]:
+            require_link(f"tracks/{slug}", lesson)
+    for rule in (site / "legacy-urls.tsv").read_text().splitlines():
+        source, target = rule.split("\t")
+        for tag in parse_qs(urlsplit(target).query).get("tag", []):
+            if tag not in tags:
+                raise ValueError(f"{source} forwards to an empty search for {tag!r}")
+
+
 def forward(source: str, target: str) -> None:
     # Never overwrite a canonical document or silently redirect to a missing page.
     output = public / source / "index.html"
@@ -142,5 +169,6 @@ def forward(source: str, target: str) -> None:
 if __name__ == "__main__":
     stage()
     verify()
+    verify_discovery()
     for rule in (site / "legacy-urls.tsv").read_text().splitlines():
         forward(*rule.split("\t"))
