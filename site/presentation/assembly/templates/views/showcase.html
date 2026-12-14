@@ -15,6 +15,9 @@
       <h1>{{ node.title }}</h1>
       <p>{{ node.description }}</p>
     </section>
+    {% if node.url == "/use-cases/reports/" or node.url == "/product/components/" %}
+      {% include "partials/playground.html" %}
+    {% end %}
     <section class="body" id="example">
       {{ node | doc_body | boost_doc_links }}
     </section>
