@@ -27,6 +27,8 @@ Correct the argument and run the same command again.
 
 ## Continue
 
+- [Product overview](/product/)
+- [Use cases](/use-cases/)
 - [Check a component](/docs/get-started/)
 - [Compare Jinja macros](/docs/tutorials/component-comparison/)
 - [Follow a learning track](/tracks/)

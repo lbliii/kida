@@ -1,0 +1,46 @@
+{% extends "layouts/showcase.html" %}
+{% block story %}
+  <section class="architect">
+    <div class="plan">
+      <div class="kicker"><span class="square"></span> Python template engine</div>
+      <h1>Check the fit<br>before you<br><em>render.</em></h1>
+      <p>Define a component with typed arguments. Kida catches mistakes in template calls before they reach the page.</p>
+      <div class="row">
+        <a class="cta" href="/product/components/">Build a component {% include "partials/arrow.html" %}</a>
+        <a class="under" href="/use-cases/reviews/">Review a change</a>
+      </div>
+    </div>
+    <div class="drawing">
+      <div class="legend">FIG. 01 &nbsp;/&nbsp; COMPONENT</div>
+      {% include "partials/art.html" %}<label class="toggle"><input class="sr" type="checkbox" name="assemble"><span>Assemble ↓</span><span>Explode ↑</span>
+      </label>
+    </div>
+  </section>
+  <section class="inspect">
+    <div>
+      <div class="kicker">Call validation</div>
+      <h2>Try a typo.</h2>
+    </div>
+    <div class="model">
+      <div class="choices validation" role="radiogroup" aria-label="Component argument">
+        <label><input type="radio" class="sr" name="validation" value="0" checked>Valid call</label>
+        <label><input type="radio" class="sr" name="validation" value="1">Misspelling</label>
+      </div>
+      <pre id="call">&#123;% def badge(label: str) %} … &#123;% end %}
+&#123;&#123; badge(<b><span>label</span><span>lable</span></b>="Ready") }}</pre>
+      <div aria-live="polite" id="verdict"><span>✓ The argument matches the definition.</span><span>× K-CMP-001. Unknown argument “lable”. Expected “label”.</span>
+      </div>
+    </div>
+  </section>
+  <nav class="next" aria-label="Product guides and use cases">
+    <a href="/product/components/">Typed components ↗</a>
+    <a href="/product/checks/">Call validation ↗</a>
+    <a href="/use-cases/migration/">Move from Jinja ↗</a>
+    <a href="/use-cases/reviews/">Check a template change ↗</a>
+    <a href="/use-cases/reports/">Render a report ↗</a>
+  </nav>
+  <section class="body start">
+    <h2>Run it locally</h2>
+    {{ node | doc_body | boost_doc_links }}
+  </section>
+{% end %}

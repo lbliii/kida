@@ -1,0 +1,22 @@
+{% extends "layouts/showcase.html" %}
+{% block story %}
+  <article class="{% if node.url == '/product/' or node.url == '/use-cases/' %}hub{% else %}detail{% end %}">
+    <section class="intro">
+      <div class="stamp">
+        {% include "partials/art.html" %}</div>
+      <div class="crumb">
+        <a href="/">{{ site_name }}</a> /
+        {% if node.url.startswith("/product/") %}
+          <a href="/product/">Product</a>
+        {% else %}
+          <a href="/use-cases/">Use cases</a>
+        {% end %}
+      </div>
+      <h1>{{ node.title }}</h1>
+      <p>{{ node.description }}</p>
+    </section>
+    <section class="body" id="example">
+      {{ node | doc_body | boost_doc_links }}
+    </section>
+  </article>
+{% end %}

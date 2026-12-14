@@ -1,0 +1,35 @@
+{% extends "layouts/docs_app.html" %}
+{% from "partials/gilded_icons.html" import gilt_icon %}
+{% block page_root_inner %}
+  <a class="skip-link" href="#page-content">Skip to main content</a>
+  <div class="assembly{% if node.url != '/' %} inner{% end %}" hx-boost="false">
+    <header>
+      <a class="logo" href="/">{% include "partials/mark.html" %}Kida</a>
+      <nav class="pathways" aria-label="Kida">
+        <a href="/product/">Product</a>
+        <a href="/use-cases/">Use cases</a>
+        <a href="/docs/">Docs</a>
+        <a href="/api/" class="api">API</a>
+      </nav>
+      <div class="utilities">
+        <button type="button" class="nav-search-trigger" aria-label="Search documentation">{{ gilt_icon("search") }}</button>
+        <div class="lagoon-modes">
+          <button type="button" class="switch" role="switch" aria-label="Dark mode" aria-checked="false" data-lagoon-switch>{{ gilt_icon("sun") }}{{ gilt_icon("moon") }}</button>
+        </div>
+      </div>
+      <a class="cta" href="/docs/get-started/">Get started {% include "partials/arrow.html" %}</a>
+    </header>
+    <div id="page-content">
+      {% block story %}{% end %}
+    </div>
+    <footer>
+      <a href="/product/">Product</a>
+      <a href="/use-cases/">Use cases</a>
+      <a href="/docs/">Docs</a>
+      <a href="/develop/">Catalog &amp; exports</a>
+      <a href="/releases/">Releases</a>
+      <a href="https://github.com/lbliii/kida">GitHub ↗</a>
+      <span>Built with <a href="https://github.com/lbliii/furatena">Furatena</a> · <a href="https://github.com/lbliii/kida/tree/main/site/presentation/assembly">Theme source</a></span>
+    </footer>
+  </div>
+{% end %}
