@@ -1,5 +1,6 @@
 presentation:
   layout: docs
+  overrides: [assembly]
   skin: lagoon
   trusted_capabilities:
   - scripts
