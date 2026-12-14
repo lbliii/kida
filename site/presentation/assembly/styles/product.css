@@ -1072,3 +1072,20 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .assembly {
 #page-root .assembly .toggle {
   border-radius: 0;
 }
+
+#page-root .assembly .playground {
+  margin-inline: var(--g);
+  padding-block: clamp(32px, 5vw, 72px);
+  border-block: 1px solid var(--hair);
+  & h2 { margin: 16px 0; font-size: clamp(36px, 4vw, 60px); }
+  & p { line-height: 1.5; }
+  & .play-note { margin: 8px 0 20px; font-size: 14px; color: var(--quiet); }
+  & a { text-decoration: underline; text-underline-offset: 3px; }
+  & iframe { display: block; border: 0; width: 100%; height: 575px; }
+  & iframe[src*="reports"] { height: 680px; }
+  @media (max-width: 820px) {
+    & iframe { height: 850px; }
+    & iframe[src*="reports"] { height: 960px; }
+  }
+}
+#page-root .assembly.inner .playground { margin-inline: 0; }

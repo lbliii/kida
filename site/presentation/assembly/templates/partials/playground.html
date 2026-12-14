@@ -1,0 +1,10 @@
+{% set report = node.url == "/use-cases/reports/" %}
+{% set example = "reports" if report else "components" %}
+{% set url = "https://bengal-playground-production.up.railway.app/kida/" ~ example %}
+<section class="playground" aria-labelledby="playground-title">
+  <div class="kicker">Live Kida playground</div>
+  <h2 id="playground-title">{% if report %}Edit the report.{% else %}Build a component.{% end %}</h2>
+  <p>{% if report %}Wrap the job list in a card, then add a named footer slot below the loop.{% else %}Add a badge, try a type error and see how Kida checks the call before rendering.{% end %}</p>
+  <p class="play-note">Use sample data. The playground sends edits to the public renderer. <a href="{{ url }}" target="_blank" rel="noopener noreferrer">Open in a new tab</a></p>
+  <iframe title="Kida {{ example }} editor" src="{{ url }}?embed" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin" allow="clipboard-write"></iframe>
+</section>
