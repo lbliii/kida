@@ -9,7 +9,7 @@ cffi==2.1.1 ; platform_python_implementation != 'PyPy'
 charset-normalizer==3.5.3
 cryptography==51.0.1
 fonttools==4.69.1
-furatena @ git+https://github.com/lbliii/furatena.git@2ab0326ea9c76b9cc7385a10727a0d312e2fb654
+furatena @ git+https://github.com/lbliii/furatena.git@058fee97999cb0218d089348a576322477eb9495
 h11==0.16.0
 idna==3.22
 itsdangerous==2.2.0
@@ -26,6 +26,9 @@ python-multipart==0.0.34
 pyyaml==6.0.4
 referencing==0.37.0
 reportlab==5.1.3
+resvg-py==0.5.0
 rosettes==0.2.0
 rpds-py==2026.9.1
+tinycss2==1.5.1
 typing-extensions==4.16.0 ; python_full_version < '3.15'
+webencodings==0.6.1
