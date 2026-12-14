@@ -1,0 +1,1 @@
+Concurrent renders using `FileSystemLoader` with automatic reload can now check cached template files in parallel. Kida rechecks the cache entry before reuse so an in-flight lookup respects explicit invalidation and replacement.

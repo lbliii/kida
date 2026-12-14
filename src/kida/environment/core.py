@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 from kida.environment.filters import DEFAULT_FILTERS
+from kida.environment.loaders import FileSystemLoader
 from kida.environment.protocols import validate_filter, validate_loader, validate_test
 from kida.environment.registry import FilterRegistry
 from kida.environment.tests import DEFAULT_TESTS
@@ -950,7 +951,6 @@ class Environment:
         """
 
         from kida.bytecode_cache import BytecodeCache
-        from kida.environment.loaders import FileSystemLoader
 
         # Explicit disable
         if self.bytecode_cache is False:
@@ -1146,13 +1146,32 @@ class Environment:
                 log_cache("memory", "hit", name)
                 return cached
 
+        loader = self.loader
+        previous = None
+        file_info = None
+        if self.auto_reload and type(loader) is FileSystemLoader and name in self._cache:
+            # Probe only the built-in loader's immutable paths. File resolution
+            # and stat can block, so avoid serializing unrelated cache hits.
+            previous = self._cache.get(name)
+            if previous is not None:
+                try:
+                    file_info = loader._resolve_file(name)
+                except OSError:
+                    # Retry via the normal stale check and its source fallback.
+                    file_info = None
+
         with self._cache_lock:
             # Check cache (thread-safe LRU)
             cached = self._cache.get(name)
             if cached is not None:
                 # With auto_reload=True, verify source hasn't changed
                 if self.auto_reload:
-                    if self._is_template_stale(name):
+                    # A concurrent invalidation or eviction may have replaced
+                    # this entry, even with identical name, size and mtime.
+                    if previous is not cached or self.loader is not loader:
+                        previous = None
+                        file_info = None
+                    if self._is_template_stale(name, previous, file_info):
                         # Source changed - invalidate cache and reload
                         self._cache.delete(name)
                         self._template_hashes.pop(name, None)
@@ -1654,7 +1673,12 @@ class Environment:
             log_compile(name, compile_started)
         return tmpl
 
-    def _is_template_stale(self, name: str) -> bool:
+    def _is_template_stale(
+        self,
+        name: str,
+        cached_template: Template | None = None,
+        file_info: tuple[str, int, int] | None = None,
+    ) -> bool:
         """Check if a cached template is stale.
 
         A template is stale when any of these changed since it was compiled:
@@ -1667,6 +1691,8 @@ class Environment:
 
         Args:
             name: Template identifier
+            cached_template: Cache entry revalidated under the environment lock.
+            file_info: Filename, mtime and size from its filesystem probe.
 
         Returns:
             True if the cached template must be recompiled, False if unchanged
@@ -1678,8 +1704,17 @@ class Environment:
             if self.loader is None:
                 return True
 
-            cached_template = self._cache.get(name)
+            if cached_template is None:
+                cached_template = self._cache.get(name)
             cached_filename = cached_template.filename if cached_template is not None else None
+            if file_info is not None:
+                filename, mtime, size = file_info
+                if (
+                    filename == cached_filename
+                    and self._template_mtimes.get(name) == mtime
+                    and self._template_sizes.get(name) == size
+                ):
+                    return self._dependencies_changed(name)
 
             # Which file wins for this name today? Cheap for file loaders: a few stats.
             resolver = getattr(self.loader, "resolve_filename", None)
