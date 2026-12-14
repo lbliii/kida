@@ -31,19 +31,6 @@ def stage() -> None:
     image = site / "assets/images/kida-jungle-components-hero.webp"
     (public / "assets/images").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(image, public / "assets/images" / image.name)
-    # Only remove Furatena's dynamic preview URLs from the static copy.
-    image_meta = f'<meta id="fura-doc-og-image" property="og:image" content="{origin}og/'
-    for page in public.rglob("*.html"):
-        head, end, body = page.read_text().partition("</head>")
-        if not end:
-            continue
-        if not (public / "og").is_dir():
-            head = "".join(
-                line
-                for line in head.splitlines(keepends=True)
-                if not line.lstrip().startswith(image_meta)
-            )
-        page.write_text(head + end + body)
     # Keep previously installed web apps on the old manifest URL.
     branding = "docs-theme/branding/"
     manifest = json.loads((public / branding / "site.webmanifest").read_text())
