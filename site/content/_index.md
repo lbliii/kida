@@ -29,5 +29,7 @@ Correct the argument and run the same command again.
 
 - [Check a component](/docs/get-started/)
 - [Compare Jinja macros](/docs/tutorials/component-comparison/)
+- [Follow a learning track](/tracks/)
+- [Read the release notes](/releases/)
 - [Browse the documentation](/docs/)
 - [How Kida works](https://github.com/lbliii/kida/blob/main/docs/architecture-guide.md)
