@@ -21,4 +21,4 @@ print(report.render(jobs=["Build", "Publish"]))
 
 Try `report.render(jobs=[])`. Decide whether an empty list gives the reader enough information. For a larger report, extract a [component](/product/components/) for the row and test its call separately.
 
-[Explore rendering contexts →](/docs/usage/rendering-contexts/)
+[Explore rendering contexts](/docs/usage/rendering-contexts/)

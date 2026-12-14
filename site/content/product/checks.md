@@ -24,4 +24,4 @@ kida check templates/ --validate-calls
 
 Correct the keyword and run the same command again. This checks what the tool can see in the template. Render a separate test with real data for values that only exist at runtime.
 
-[Read the checking guide →](/docs/advanced/type-checking/)
+[Read the checking guide](/docs/advanced/type-checking/)

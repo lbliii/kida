@@ -19,4 +19,4 @@ kida check templates/ --validate-calls
 
 Update the caller and rerun the check. Render a representative page as well, especially if values come from a database. Put both checks in your team's review workflow. See the [GitHub Action guide](/docs/usage/github-action/).
 
-[Follow a refactor →](/docs/tutorials/refactor-safe-templates/)
+[Follow a refactor](/docs/tutorials/refactor-safe-templates/)

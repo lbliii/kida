@@ -24,4 +24,4 @@ print(page.render().strip())
 
 The output is `<strong>Ready</strong>`. Replace the literal with a value from your application and test the result with representative data. For a component with optional regions, explore [scoped slots](/docs/advanced/scoped-slots/).
 
-[Build a component →](/docs/usage/components/)
+[Build a component](/docs/usage/components/)

@@ -100,6 +100,27 @@ def verify_product_pages() -> None:
     # Use the publisher's actual mount. A loose file outside the pack is insufficient.
     pack = "docs-presentation/assembly/"
     stylesheet = f"{prefix}{pack}styles/product.css"
+    if "↗" in home:
+        raise ValueError("Remove redundant link arrows from the homepage")
+    # A valid marketing page alone does not guarantee a themed reader.
+    for section in ("docs", "api"):
+        reader = (public / section / "index.html").read_text()
+        for marker in (
+            stylesheet,
+            'class="assembly inner site-chrome"',
+            'class="pathways"',
+            f'href="{prefix}docs/"',
+            f'href="{prefix}api/"',
+            'class="lagoon-guide"',
+            "data-reader-focus",
+            'id="reader-formats"',
+            'id="reader-links"',
+            'id="reader-agent"',
+        ):
+            if marker not in reader:
+                raise ValueError(f"Missing {section} reader element {marker}")
+        if "Set up Furatena" in reader or 'href="/platform/"' in reader:
+            raise ValueError(f"Unexpected publisher navigation in {section}")
     for name in ("styles/product.css",):
         asset = public / pack / name
         if f"{prefix}{pack}{name}" not in home or not asset.is_file() or not asset.stat().st_size:

@@ -20,11 +20,13 @@ The manifest declares the homepage and the assets. The separate top-level `overr
 
 The SVG in `templates/partials/art.html` separates the lid, insert and guides. A checkbox moves the parts with CSS. A separate radio group compares two precomputed calls. To reproduce the diagnostic, follow the example in `site/content/product/checks.md`.
 
-Start with the heading and examples in `templates/views/home.html`. Edit the primary links in `templates/layouts/showcase.html`, the site icon in `site/theme/assets/branding/` and the guide copy under `site/content/`. Keep the root class on the layout so the pack's selectors stay off the reader. When adapting the pack to another project, update its site-specific links and route mappings too.
+Set the colors and type once at the top of `styles/product.css`. The homepage, guides, search and API share the same variables, including `--bg`, `--ink`, `--head` and `--accent`. Keep the artwork and demos scoped to their marketing views.
+
+Edit navigation in `templates/partials/site_header.html` and footer links in `templates/partials/site_links.html`. The reader includes them through `docs_shell_nav.html` and `site_footer.html`. Lagoon supplies the article layout, focus mode, formats, related pages and agent tools. Change examples in `templates/views/home.html`, the icon in `site/theme/assets/branding/` and guide copy under `site/content/`. When adapting the pack, update the site links and route mappings together.
 
 ## Preview locally
 
-From the repository root with the publisher in `site/publisher.txt` installed (Furatena 0.4.0), run
+From the repository root with the publisher in `site/publisher.txt` installed, run
 
 ```sh
 fura --app-root site theme inspect views/home.html --json
