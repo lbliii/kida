@@ -27,11 +27,12 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.14t"
+          cache-dependency-glob: site/publisher.txt
 
       - name: Install the isolated Furatena publisher
         run: |
           uv venv --python 3.14t "$RUNNER_TEMP/publisher"
-          uv pip install --python "$RUNNER_TEMP/publisher/bin/python" -r site/publisher.txt
+          uv pip install --refresh-package furatena --python "$RUNNER_TEMP/publisher/bin/python" -r site/publisher.txt
           uv pip check --python "$RUNNER_TEMP/publisher/bin/python"
 
       - name: Check, export and verify the public guide
@@ -44,6 +45,15 @@ jobs:
           "$bin/python" -m furatena.catalog.preview_audit "$FURA_OUTPUT_ROOT/pages" \
             --site-url https://lbliii.github.io/kida
           touch "$FURA_OUTPUT_ROOT/pages/.nojekyll"
+
+      - name: Check theme screenshots and keyboard controls
+        env:
+          PYTHON_GIL: "0"
+        run: |
+          bin="$RUNNER_TEMP/publisher/bin"
+          uv pip install --python "$bin/python" playwright==1.66.0
+          "$bin/playwright" install --with-deps chromium
+          "$bin/python" -m furatena.catalog.theme_audit "$RUNNER_TEMP/guide/pages" --base-path /kida
 
       - name: Save a review copy under the production URL prefix
         if: github.event_name == 'pull_request'
