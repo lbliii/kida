@@ -16,9 +16,8 @@ the public mount. The [Pages workflow](../.github/workflows/pages.yml) builds th
 site in a separate Furatena environment on free-threaded Python 3.14.
 
 Preview the guide from the repository root with the same [publisher versions](../site/publisher.txt)
-as CI. Furatena 0.4.0 installs its own copy of the documented library, so keep the
-publisher separate from your development environment. API pages use the source
-in this checkout.
+as CI. Keep the publisher separate from your development environment. API pages
+use the source in this checkout.
 
 ```sh
 export PYTHON_GIL=0
