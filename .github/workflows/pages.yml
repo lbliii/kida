@@ -53,7 +53,7 @@ jobs:
           bin="$RUNNER_TEMP/publisher/bin"
           uv pip install --python "$bin/python" playwright==1.66.0
           "$bin/playwright" install --with-deps chromium
-          "$bin/python" -m furatena.catalog.theme_audit "$RUNNER_TEMP/guide/pages" --base-path /kida
+          "$bin/python" -m furatena.catalog.theme_audit "$RUNNER_TEMP/guide/pages" --base-path /kida --expect-scene fura-fit
 
       - name: Save a review copy under the production URL prefix
         if: github.event_name == 'pull_request'

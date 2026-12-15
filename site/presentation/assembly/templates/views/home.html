@@ -10,9 +10,9 @@
         <a class="under" href="/use-cases/reviews/">Review a change</a>
       </div>
     </div>
-    <div class="drawing">
+    <div class="drawing" data-plume-timeline="fura-fit">
       <div class="legend">FIG. 01 &nbsp;/&nbsp; COMPONENT</div>
-      {% include "partials/art.html" %}<label class="toggle"><input class="sr" type="checkbox" name="assemble"><span>Assemble</span><span>Explode</span>
+      {% include "partials/art.html" %}<label class="toggle"><input class="sr" type="checkbox" name="assemble" data-fura-cue><span>Assemble</span><span>Explode</span>
       </label>
     </div>
   </section>
@@ -44,4 +44,5 @@
     <h2>Run it locally</h2>
     {{ node | doc_body | boost_doc_links }}
   </section>
+  {% include "runtime/motion.html" %}
 {% end %}
