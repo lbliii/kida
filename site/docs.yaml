@@ -1,9 +1,6 @@
 presentation:
   layout: docs
   overrides: [assembly]
-  skin: lagoon
-  trusted_capabilities:
-  - scripts
 brand: true
 site:
   name: Kida
@@ -70,7 +67,6 @@ overrides:
   use-cases/reviews: views/showcase.html
   use-cases/reports: views/showcase.html
 theme:
-  use: lagoon
   fonts:
     sans: Inter
     display: Outfit

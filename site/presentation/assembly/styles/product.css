@@ -1,4 +1,4 @@
-/* Shared identity for the site, search and the Lagoon reader. */
+/* Shared identity for the site, search and the Docs reader. */
 body.fura-root[data-fura-presentation] {
   --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: "SFMono-Regular", Menlo, Consolas, monospace;
@@ -32,30 +32,30 @@ body.fura-root[data-fura-presentation] {
 #page-root .site-chrome footer {
   padding-block: 24px;
 }
-#page-root .lagoon-bar .site-chrome header {
+#page-root [data-reader-bar] .site-chrome header {
   height: 68px;
   margin-inline: 0;
   padding-inline: max(5vw, (100vw - 1160px) / 2);
   border-bottom: 1px solid var(--hair);
 }
-#page-root .lagoon-bar .site-chrome .logo {
+#page-root [data-reader-bar] .site-chrome .logo {
   color: var(--ink);
 }
-#page-root .lagoon-bar .site-chrome .logo svg {
+#page-root [data-reader-bar] .site-chrome .logo svg {
   background: transparent;
 }
-#page-root:has(.lagoon-bar) {
+#page-root:has([data-reader-bar]) {
   --bar-height: 68px;
   background: var(--bg);
   color: var(--ink);
 }
 @media (max-width: 720px) {
-  #page-root .lagoon-bar .site-chrome header {
+  #page-root [data-reader-bar] .site-chrome header {
     height: auto;
     padding-block: 12px;
     row-gap: 10px;
   }
-  #page-root:has(.lagoon-bar) {
+  #page-root:has([data-reader-bar]) {
     --bar-height: 94px;
   }
 }
