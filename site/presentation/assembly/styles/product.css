@@ -389,24 +389,16 @@ body.fura-root[data-fura-presentation] {
     transform: translate(-1px, -1px);
     box-shadow: 3px 3px var(--ink);
   }
-  & .drawing :is(.lid, .insert, .notes, .guides),
-  & .drawing > svg {
-    transition:
-      transform 0.68s cubic-bezier(0.25, 0.82, 0.22, 1),
-      opacity 0.3s;
+  & .drawing {
+    --fit-lid: 164px;
+    --fit-insert: 78px;
   }
-  & .drawing:has([name="assemble"]:checked) .lid {
-    transform: translateY(145px);
-  }
-  & .drawing:has([name="assemble"]:checked) .insert {
-    transform: translateY(78px);
-  }
-  & .drawing:has([name="assemble"]:checked) .notes,
-  & .drawing:has([name="assemble"]:checked) .guides {
-    opacity: 0;
-  }
-  & .drawing:has([name="assemble"]:checked) > svg {
-    transform: translateY(-12%);
+  /* The same resting geometry works before hydration and without scripts. */
+  & .drawing:has([name="assemble"]:checked) {
+    & .lid { transform: translateY(var(--fit-lid)); }
+    & .insert { transform: translateY(var(--fit-insert)); }
+    & :is(.notes, .guides) { opacity: 0; }
+    & > svg { transform: translateY(-12%); }
   }
   & .inspect {
     grid-template-columns: 3fr 6fr;
@@ -811,12 +803,6 @@ body.fura-root[data-fura-presentation] {
       animation: none !important;
       transition: none !important;
     }
-  }
-  & .drawing:has([name="assemble"]:checked) .lid {
-    transform: translateY(164px);
-  }
-  & .drawing:has([name="assemble"]:checked) .insert {
-    transform: translateY(78px);
   }
   & .hub .body {
     counter-reset: chap;
