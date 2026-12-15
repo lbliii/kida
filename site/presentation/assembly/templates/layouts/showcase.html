@@ -1,7 +1,7 @@
 {% extends "layouts/docs_app.html" %}
 {% block page_root_inner %}
   <a class="skip-link" href="#page-content">Skip to main content</a>
-  <div class="assembly{% if node.url != '/' %} inner{% end %}" hx-boost="false">
+  <div class="assembly{% if node.url != '/' %} inner{% end %}" data-fura-full-bleed hx-boost="false">
     {% include "partials/site_header.html" %}
     <div id="page-content">
       {% block story %}{% end %}
