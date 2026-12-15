@@ -69,7 +69,7 @@ body.fura-root[data-fura-presentation] {
   & *:after {
     box-sizing: border-box;
   }
-  & :is(h1, h2, p, figure, pre, article, section, header, nav, footer) {
+  & :is(h1, h2, p, figure, pre:where(:not(.docs-content *)), article, section, header, nav, footer) {
     margin: 0;
     padding: 0;
     max-width: none;
@@ -130,7 +130,7 @@ body.fura-root[data-fura-presentation] {
   & h1,
   & h2,
   & p,
-  & pre {
+  & pre:where(:not(.docs-content *)) {
     margin: 0;
   }
   & button,
@@ -161,7 +161,7 @@ body.fura-root[data-fura-presentation] {
     text-decoration: underline;
     text-underline-offset: 5px;
   }
-  & svg {
+  & svg:where(:not(.docs-content *)) {
     display: block;
   }
   & {
@@ -490,24 +490,6 @@ body.fura-root[data-fura-presentation] {
     overflow-wrap: anywhere;
     background: #9e927826;
   }
-  & .body pre {
-    font: 15px/1.65 var(--mono);
-    overflow: auto;
-    padding: 24px;
-    margin: 26px 0;
-    background: #16211e;
-    color: #f7edd7;
-    tab-size: 4;
-  }
-  & .body .syntax-string {
-    color: #f2ca7d;
-  }
-  & .body :is(.syntax-control, .syntax-declaration) {
-    color: #f8978c;
-  }
-  & .body .syntax-comment {
-    color: #a3c0bb;
-  }
   & .hub .body {
     max-width: none;
     display: grid;
@@ -547,10 +529,6 @@ body.fura-root[data-fura-presentation] {
       linear-gradient(#19191909 1px, transparent 1px),
       linear-gradient(90deg, #19191909 1px, transparent 1px);
     background-size: 24px 24px;
-  }
-  & .body pre {
-    border-top: 8px solid var(--acid);
-    background: #181916;
   }
   & .crumb a {
     background: var(--acid);
@@ -752,10 +730,6 @@ body.fura-root[data-fura-presentation] {
     & .body p {
       font-size: 16px;
     }
-    & .body pre {
-      font-size: 13px;
-      padding: 16px;
-    }
     & .hub .body {
       display: block;
       padding-bottom: 30px;
@@ -877,24 +851,9 @@ body.fura-root[data-fura-presentation] {
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  & .body pre > code {
-    display: block;
-    padding: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    white-space: pre;
-  }
   & .body .rosettes {
+    border-top: 8px solid var(--acid);
     margin: 22px 0;
-  }
-  & .body .rosettes pre {
-    margin: 0;
-    padding-top: 42px;
-  }
-  & .body .code-header-inline {
-    color: inherit;
-    font-family: var(--mono);
   }
   & footer {
     gap: 20px 28px;
@@ -982,35 +941,6 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .assembly .switch s
     }
   }
 }
-/* The shared reader owns the code surface and syntax roles. */
-#page-root .assembly {
-  & .body .rosettes pre {
-    padding-top: 20px;
-  }
-  & .body .code-block-wrapper {
-    border-radius: 3px;
-    box-shadow: none;
-  }
-  & .body .rosettes .code-header-inline {
-    background: var(--bg);
-    color: var(--ink);
-  }
-  & .body .rosettes .code-header-inline button {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    color: inherit;
-  }
-  & .body .rosettes .code-header-inline svg {
-    width: 15px;
-  }
-  & .body pre code {
-    font-size: inherit;
-  }
-  & .body pre code span {
-    white-space: inherit;
-  }
-}
 #page-root .assembly {
   & .drawing {
     color: #141514;
@@ -1075,3 +1005,15 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .assembly {
   }
 }
 #page-root .assembly.inner .playground { margin-inline: 0; }
+
+/* Match the reader palette on full-bleed product pages. */
+[data-fura-full-bleed] .docs-content {
+  --color-text-primary: var(--ink);
+  --color-bg-code: var(--reader-code-bg);
+  --syntax-bg: var(--reader-code-bg);
+  --syntax-text: var(--ink);
+  --color-text-muted: var(--quiet);
+  --color-text-secondary: var(--quiet);
+  --color-bg-secondary: var(--reader-code-bg);
+  --color-primary: var(--accent);
+}
