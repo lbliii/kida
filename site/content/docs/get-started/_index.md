@@ -23,8 +23,6 @@ cascade:
 icon: arrow-clockwise
 ---
 
-# Get Started
-
 ## Install
 
 ```bash
