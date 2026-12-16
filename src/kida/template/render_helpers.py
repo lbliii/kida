@@ -10,11 +10,16 @@ from __future__ import annotations
 import inspect
 import re
 from dataclasses import dataclass
+from types import BuiltinFunctionType, CodeType, FunctionType
 from typing import TYPE_CHECKING, Any, final
+from weakref import WeakKeyDictionary
 
 from kida.template.cached_blocks import CachedBlocksDict
 from kida.template.error_enhancement import enhance_template_error
 from kida.template.helpers import UNDEFINED
+
+# code object -> whether its parameters include _outer_ctx (see _needs_outer_ctx)
+_OUTER_CTX_BY_CODE: WeakKeyDictionary[CodeType, bool] = WeakKeyDictionary()
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Iterator
@@ -155,6 +160,50 @@ class MacroWrapper:
         )
 
 
+def _needs_outer_ctx(fn: Callable[..., object]) -> bool:
+    """Whether calling ``fn`` should inject ``_outer_ctx``.
+
+    Same answer as ``"_outer_ctx" in inspect.signature(fn).parameters``, with
+    False when the signature cannot be read. Imports re-run the imported
+    template body on every render, so each ``{% def %}`` is a fresh function
+    object each time, but all of them share one code object, and the
+    environment globals (``len``, ``sorted``, ...) are wrapped on every
+    import too. Two cheap paths avoid ``inspect.signature``:
+
+    - A plain Python function with no ``__signature__`` or ``__wrapped__``:
+      the parameter names come straight from the code object (every
+      declared parameter, including ``*args`` and ``**kwargs`` names) and the answer
+      is remembered per code object.
+    - A builtin function: its parameters come only from ``__text_signature__``,
+      so a text without ``_outer_ctx`` (or no text at all) means no injection.
+
+    Everything else falls back to ``inspect.signature``.
+    """
+    fn_type = type(fn)
+    if fn_type is FunctionType and isinstance(fn, FunctionType):
+        attrs = fn.__dict__
+        if "__signature__" not in attrs and "__wrapped__" not in attrs:
+            code = fn.__code__
+            cached = _OUTER_CTX_BY_CODE.get(code)
+            if cached is None:
+                flags = code.co_flags
+                count = code.co_argcount + code.co_kwonlyargcount
+                count += bool(flags & inspect.CO_VARARGS) + bool(flags & inspect.CO_VARKEYWORDS)
+                cached = "_outer_ctx" in code.co_varnames[:count]
+                _OUTER_CTX_BY_CODE[code] = cached
+            return cached
+    elif fn_type is BuiltinFunctionType and isinstance(fn, BuiltinFunctionType):
+        text = getattr(fn, "__text_signature__", None)
+        if text is None or "_outer_ctx" not in text:
+            return False
+    try:
+        return "_outer_ctx" in inspect.signature(fn).parameters
+    except ValueError, TypeError:
+        # Some builtins and extension callables do not expose signatures.
+        # They remain callable; only optional _outer_ctx injection is skipped.
+        return False
+
+
 def _make_macro_wrapper(
     macro_fn: Callable[..., object],
     source_template: str,
@@ -165,14 +214,7 @@ def _make_macro_wrapper(
 ) -> MacroWrapper:
     """Wrap imported macro to push/pop template_stack for error attribution."""
     # Pre-compute whether _outer_ctx injection is needed (avoids inspect.signature per call)
-    needs_outer_ctx = False
-    try:
-        sig = inspect.signature(macro_fn)
-        needs_outer_ctx = "_outer_ctx" in sig.parameters
-    except ValueError, TypeError:
-        # Some builtins and extension callables do not expose signatures.
-        # They remain callable; only optional _outer_ctx injection is skipped.
-        needs_outer_ctx = False
+    needs_outer_ctx = _needs_outer_ctx(macro_fn)
     return MacroWrapper(
         _fn=macro_fn,
         _defining_namespace=defining_namespace or {},

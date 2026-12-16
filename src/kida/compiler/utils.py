@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import ast
-from typing import TYPE_CHECKING, Any, Final, cast
+from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
     from kida.exceptions import ErrorCode, TemplateWarning
@@ -62,6 +62,19 @@ _CMPOPS: dict[str, ast.cmpop] = {
 }
 
 
+# Node types that have no child fields and no location attributes (Load, Store,
+# Add, Eq, ...). They can never need a location or pass one on, so the location
+# pass skips them instead of pushing and popping them.
+_LOCATION_LEAF_TYPES: Final = frozenset(
+    cls
+    for cls in vars(ast).values()
+    if isinstance(cls, type)
+    and issubclass(cls, ast.AST)
+    and not cls._fields
+    and not cls._attributes
+)
+
+
 def fix_missing_locations_fast[T: ast.AST](node: T) -> T:
     """Fill missing Python AST locations while preserving the concrete AST type.
 
@@ -70,42 +83,57 @@ def fix_missing_locations_fast[T: ast.AST](node: T) -> T:
     large generated ASTs during compile, so the iterative traversal avoids
     recursive ``ast.iter_fields()`` overhead on the compile hot path.
     """
-    stack: list[tuple[ast.AST, int, int, int, int]] = [(node, 1, 0, 1, 0)]
+    ast_type = ast.AST
+    leaf_types = _LOCATION_LEAF_TYPES
+    isinst = isinstance
+    stack: list[tuple[ast.AST, tuple[int, int, int, int]]] = [(node, (1, 0, 1, 0))]
+    pop = stack.pop
+    push = stack.append
     while stack:
-        current, lineno, col_offset, end_lineno, end_col_offset = stack.pop()
-        current_any = cast("Any", current)
-        attrs = current._attributes
-        if "lineno" in attrs:
-            if not hasattr(current, "lineno"):
-                current_any.lineno = lineno
+        current, loc = pop()
+        d = current.__dict__
+        if current._attributes:
+            if (
+                "lineno" in d
+                or "col_offset" in d
+                or d.get("end_lineno") is not None
+                or d.get("end_col_offset") is not None
+            ):
+                # Some location is already set: follow ast.fix_missing_locations.
+                lineno, col_offset, end_lineno, end_col_offset = loc
+                if "lineno" not in d:
+                    d["lineno"] = lineno
+                else:
+                    lineno = d["lineno"]
+                value = d.get("end_lineno")
+                if value is None:
+                    d["end_lineno"] = end_lineno
+                else:
+                    end_lineno = value
+                if "col_offset" not in d:
+                    d["col_offset"] = col_offset
+                else:
+                    col_offset = d["col_offset"]
+                value = d.get("end_col_offset")
+                if value is None:
+                    d["end_col_offset"] = end_col_offset
+                else:
+                    end_col_offset = value
+                loc = (lineno, col_offset, end_lineno, end_col_offset)
             else:
-                lineno = cast("int", current_any.lineno)
-        if "end_lineno" in attrs:
-            if getattr(current, "end_lineno", None) is None:
-                current_any.end_lineno = end_lineno
-            else:
-                end_lineno = cast("int", current_any.end_lineno)
-        if "col_offset" in attrs:
-            if not hasattr(current, "col_offset"):
-                current_any.col_offset = col_offset
-            else:
-                col_offset = cast("int", current_any.col_offset)
-        if "end_col_offset" in attrs:
-            if getattr(current, "end_col_offset", None) is None:
-                current_any.end_col_offset = end_col_offset
-            else:
-                end_col_offset = cast("int", current_any.end_col_offset)
-
-        for field_name in reversed(current._fields):
-            field = getattr(current, field_name, None)
-            if isinstance(field, ast.AST):
-                stack.append((field, lineno, col_offset, end_lineno, end_col_offset))
-            elif isinstance(field, list):
-                stack.extend(
-                    (item, lineno, col_offset, end_lineno, end_col_offset)
-                    for item in reversed(field)
-                    if isinstance(item, ast.AST)
-                )
+                # Common case: nothing set yet, inherit all four at once.
+                d["lineno"], d["col_offset"], d["end_lineno"], d["end_col_offset"] = loc
+        for field_name in current._fields:
+            field = d.get(field_name)
+            if field is None:
+                continue
+            field_type = type(field)
+            if field_type is list:
+                for item in field:
+                    if isinst(item, ast_type) and type(item) not in leaf_types:
+                        push((item, loc))
+            elif field_type not in leaf_types and isinst(field, ast_type):
+                push((field, loc))
     return node
 
 
