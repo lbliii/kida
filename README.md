@@ -1,4 +1,4 @@
-# )彡 Kida
+# [![Kida — Python template engine](https://raw.githubusercontent.com/lbliii/kida/main/site/brand/assets/readme.webp)](https://lbliii.github.io/kida/)
 
 [![PyPI version](https://img.shields.io/pypi/v/kida-templates.svg)](https://pypi.org/project/kida-templates/)
 [![Build Status](https://github.com/lbliii/kida/actions/workflows/tests.yml/badge.svg)](https://github.com/lbliii/kida/actions/workflows/tests.yml)
@@ -6,141 +6,93 @@
 [![Python 3.14t no-GIL tested](https://img.shields.io/badge/Python%203.14t-no--GIL%20tested-2ea44f.svg)](https://lbliii.github.io/kida/docs/about/thread-safety/#tested-support-status)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-**Catch a broken component call before you render the page.**
+**One template for the full page and every update.**
 
-Kida checks named arguments and literal values against the component definition. Use named slots for the parts each caller supplies.
+Kida is a Python template engine with typed components, named slots and
+partial rendering. Rename a component argument and Kida can flag outdated
+calls in CI, before a visitor opens the page.
 
-[Check a component](https://lbliii.github.io/kida/docs/get-started/) · [Compare Jinja macros](https://lbliii.github.io/kida/docs/tutorials/component-comparison/) · [Architecture](docs/architecture-guide.md)
+Kida powers [Chirp’s templates](https://github.com/lbliii/chirp/blob/main/src/chirp/templating/kida_adapter.py).
+Take [live search](https://github.com/lbliii/chirp#build-a-live-search).
+Open a link and Chirp returns the page. Type a query and Chirp asks Kida for
+just the results block. The form stays in place and the input keeps focus.
 
-**Beta · Python 3.14+**
+[Try the component checker](https://lbliii.github.io/kida/) · [Compare Jinja macros](https://lbliii.github.io/kida/docs/tutorials/component-comparison/) · [API and syntax](https://lbliii.github.io/kida/docs/)
 
-```bash
-pip install kida-templates
+## Render a page and a fragment
+
+Install on Python 3.14 or later. Kida is pure Python with no runtime dependencies.
+
+```sh
+python -m pip install kida-templates
 ```
 
 ```python
 from kida import Environment
 
-page = Environment().from_string("""
-{% def badge(label: str) %}<strong>{{ label }}</strong>{% end %}
-{{ badge(label="Ready") }}
+page = Environment(validate_calls=True).from_string("""
+{% def result(name: str) %}<li>{{ name }}</li>{% end %}
+<h1>Fruit</h1>
+{% block results %}
+<ul>{% for item in items %}{{ result(name=item) }}{% end %}</ul>
+{% end %}
 """)
-print(page.render().strip())
+
+print(page.render(items=["Apple", "Pear"]).strip())
+print(page.render_block("results", items=["Pear"]).strip())
 ```
 
-The result is `<strong>Ready</strong>`. To see a failure before rendering,
-save the two template lines as `templates/page.html`, change `label=` to
-`lable=` in the call and run `kida check templates/ --validate-calls`.
-Correct the argument and run the same command again.
+The first call renders the heading and both fruits. The second returns just
+`<ul><li>Pear</li></ul>`. Change the markup in `result` and both responses
+pick it up.
 
-![Kida, a cross-eyed snow-lynx Bengal cat, actively assembling jungle components that become web, terminal, Markdown, and CI output](https://raw.githubusercontent.com/lbliii/kida/main/site/assets/images/kida-jungle-components-hero.webp)
+## Catch a broken call in CI
 
-An otherwise compatible Jinja template does not need closer-only edits. Kida
-accepts matching `{% endif %}`, `{% endfor %}` and `{% endblock %}` as well as
-`{% end %}`. [Check other migration differences](site/content/docs/get-started/coming-from-jinja2.md).
+Save the template between the triple quotes as `templates/search.html`.
+Change `result(name=item)` to `result(nmae=item)` and run the checker.
 
-## Catch Broken Calls Before Render
-
-Suppose a call misspells `label` and passes a string where `count` expects an
-integer:
-
-```kida
-{% def badge(count: int, label: str) %}
-<span class="badge">{{ count }} {{ label }}</span>
-{% enddef %}
-
-{{ badge(count="five", lable="Messages") }}
+```sh
+kida check templates/ --validate-calls
 ```
 
-Run the checker:
+`K-CMP-001` reports the unknown `nmae` argument and the missing `name`.
+Fix the spelling and try `result(name=42)`. The checker can see that the
+literal is an integer where the component expects a string (`K-CMP-002`).
+For values like `item` that come from your app, render a test with real data.
+Call validation is opt-in.
 
-```bash
-kida check templates/ --strict --validate-calls
-```
+## Moving from Jinja
 
-```text
-templates/dashboard.html:5: K-CMP-001: Call to 'badge' — unknown params: lable; missing required: label
-templates/dashboard.html:5: K-CMP-002: type: badge() param 'count' expects int, got str ('five')
-```
+A Jinja macro is a good way to reuse markup. Consider Kida when a component
+needs several distinct areas of caller-supplied HTML or when you want to
+check calls across a directory of templates.
 
-The mistake stays in the editor or CI—not in a user's request.
+| When you need to… | Use |
+| --- | --- |
+| Find callers that still use a renamed argument | A typed `{% def %}` and `kida check templates/ --validate-calls` |
+| Let each caller supply a card’s actions and footer independently | [Named slots inside a call](https://lbliii.github.io/kida/docs/usage/components/) |
+| Refresh a table after a form submission | `render_block()` on the original template |
+| Send a long response in chunks | `render_stream()` or `render_stream_async()` |
 
-## A Component Model, Not a Macro Convention
+Start with one macro and compare its output. An otherwise compatible Jinja
+template does not need closer-only edits. Keep `{% endif %}`, `{% endfor %}`
+and `{% endblock %}`, or use `{% end %}`. Port macros to `{% def %}` and check
+scoping. Kida’s `{% set %}` is block-scoped and `{% let %}` is template-wide.
 
-| Capability | Kida |
-|---|---|
-| Typed props | `{% def card(title: str, count: int = 0) %}` |
-| Named slots | `{% slot actions %}` and `{% slot %}` |
-| Scoped slots | `{% slot row let:item=item %}` |
-| Conditional content | `has_slot("footer")` |
-| Context propagation | `{% provide theme = "dark" %}` and `consume("theme")` |
-| Error boundaries | `{% try %}...{% fallback error %}...{% endtry %}` |
-| Co-located assets | `{% push "styles" %}` and `{% stack "styles" %}` |
-| Partial rendering | `render_block()` and parameterized regions |
-| Streaming | `render_stream()` and `render_stream_async()` |
-| Discovery | `kida components templates/` or the introspection API |
+[Migration guide](site/content/docs/get-started/coming-from-jinja2.md) · [Component authoring guide](site/content/docs/usage/components.md#app-owned-authoring-contract)
 
-Use Kida in Flask, Django, FastAPI, Starlette, Chirp, Bengal, scripts, and CI.
-Render full pages or HTMX fragments; reuse the same semantics for Markdown
-reports and ANSI-aware terminal interfaces.
+## Where Kida runs
 
-The [app-owned component authoring contract](site/content/docs/usage/components.md#app-owned-authoring-contract)
-defines extraction heuristics, composition seams, and framework/application
-ownership boundaries.
+- **Web apps.** Use [Chirp](https://github.com/lbliii/chirp) or add Kida to [Flask, Django or Starlette](https://lbliii.github.io/kida/docs/tutorials/).
+- **Pages and docs.** [Plume](https://github.com/lbliii/plume) uses Kida for its layout section. [Furatena](https://github.com/lbliii/furatena) uses Kida templates to turn guides into documentation pages.
+- **Terminals and CI.** [Milo](https://github.com/lbliii/milo-cli) renders terminal views with Kida. The [GitHub Action](https://lbliii.github.io/kida/docs/usage/github-action/) turns test and coverage data into job summaries.
 
-## One System, Many Surfaces
+## Project notes
 
-| Surface | What Kida provides |
-|---|---|
-| Web applications | Components, layouts, streaming, and block rendering |
-| Static sites | Reusable content components and scoped state |
-| Terminal tools | ANSI-aware tables, badges, panels, and dashboards |
-| CI reports | GitHub step summaries and PR comments from test and analysis data |
-| Frameworks | Component metadata, dependency analysis, and multi-root inspection |
+Kida is in beta. Start with the [0.15.0 release notes](https://lbliii.github.io/kida/releases/0.15.0/)
+when upgrading. The [thread-safety guide](https://lbliii.github.io/kida/docs/about/thread-safety/#whats-safe)
+explains what you can share between renders on free-threaded Python.
+Read the [security model](https://lbliii.github.io/kida/docs/advanced/security/)
+before accepting templates from others. The sandbox alone cannot isolate untrusted code.
 
-The GitHub Action includes templates for pytest, coverage, ruff, ty, Jest, Go
-test, SARIF, release notes, and agent reports. See the
-[CI reporting guide](https://lbliii.github.io/kida/docs/usage/github-action/).
-
-## Pure Python, Including Free-Threading
-
-Kida has zero runtime dependencies. Templates compile to immutable Python code,
-render state lives in `ContextVar`, and environment mutation uses copy-on-write
-patterns. The documented sharing contract is tested under `PYTHON_GIL=0` on
-free-threaded Python 3.14t.
-
-That claim is intentionally bounded: it covers Kida's
-[public thread-safety contract](https://lbliii.github.io/kida/docs/about/thread-safety/#whats-safe),
-not unsynchronized application state or custom callables.
-
-## Explore
-
-- [Get started](https://lbliii.github.io/kida/docs/get-started/)
-- [Build components](https://lbliii.github.io/kida/docs/usage/components/)
-- [Integrate a framework](https://lbliii.github.io/kida/docs/tutorials/)
-- [Browse the syntax reference](https://lbliii.github.io/kida/docs/syntax/)
-- [Use the CLI](https://lbliii.github.io/kida/docs/reference/cli/)
-- [Read the security model](https://lbliii.github.io/kida/docs/advanced/security/)
-
-```bash
-kida render template.txt --data context.json
-kida check templates/ --validate-calls --a11y --typed
-kida components templates/ --json
-kida fmt templates/
-kida extract templates/ -o messages.pot
-```
-
-## Status
-
-Kida is pre-1.0 and used standalone, through mainstream Python frameworks, and
-across a broader pure-Python rendering stack. The API can still move, but the
-core commitments are stable: typed composition, static validation, render-
-surface parity, zero runtime dependencies, and free-threaded safety.
-
-For migrations, start with the
-[0.15.0 release notes](https://lbliii.github.io/kida/releases/0.15.0/) and follow
-the linked upgrade guides.
-
-## License
-
-MIT License — see [LICENSE](LICENSE).
+[CLI reference](https://lbliii.github.io/kida/docs/reference/cli/) · [Architecture](docs/architecture-guide.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
