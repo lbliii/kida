@@ -66,7 +66,7 @@ uv sync
 
 ```python
 import kida
-print(kida.__version__)  # 0.15.0
+print(kida.__version__)  # 0.16.0
 ```
 
 Or from the command line:

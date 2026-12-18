@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-18
+
+### Added
+
+- A child template that overrides a `{% block %}` its parent chain does not have now gets a `K-WARN-003` template warning naming the parent file and the blocks it does have, instead of silently rendering nothing for that block. The warning is recomputed when the parent changes.
+- Structured logging for compiles, cache hits and misses, and slow renders; machine-readable error reports via `kida.error_report.error_to_dict()` and `kida render --error-format json`; compile errors now name templates loaded with `from_string()`; error messages are plain text when stderr is not a terminal.
+
+### Changed
+
+- **Breaking (opt out available):** a template that binds the same component name twice, through two `{% def %}` blocks, a `{% def %}` plus an import, or imports of one name from two templates, now fails to compile with `K-CMP-003`. The message names both sites and the files they resolve to. Before, the later binding silently won. Use `{% from "x" import name as other %}` to keep both, or set `Environment(duplicate_definitions="warn")` or `"ignore"` to keep compiling. `FileSystemLoader` and `ChoiceLoader` gain `resolve_filename()`.
+- Concurrent renders using `FileSystemLoader` with automatic reload can now check cached template files in parallel. Kida rechecks the cache entry before reuse so an in-flight lookup respects explicit invalidation and replacement.
+- Named template imports now wrap only the requested callables, avoiding signature inspection of unrelated globals and context values. Namespace imports still expose all entries.
+- The README demonstrates how to render a page and a live search fragment from one template and check component calls before deployment.
+- The new getting started guide shows how to check a component call. Furatena provides searchable HTML and Markdown editions.
+
+### Fixed
+
+- A missing variable that a block reads two or more times now reports the line of its first read; before, the hoisted lookup ran ahead of every line marker and the error had no line. `{% with %}` and `{% provide %}` bindings also report their line. A failed `{% def %}` call now reads "Component 'card' called with invalid props: missing required prop 'title'" (code `K-CMP-001`) at the call site instead of naming a compiled wrapper. Reading an attribute of a `None` value no longer blames `str`.
+- Shared documentation links now include page-specific preview images on LinkedIn and X.
+- Template reloads now follow what the loader resolves today. A file added to (or removed from) a higher-priority search path, such as an earlier `FileSystemLoader` directory or `ChoiceLoader` entry, replaces the cached template on the next `get_template()`. A same-mtime edit that changes the file size is no longer missed. With `validate_calls=True`, a template is recompiled when a template it imports components from changes, so call-site warnings never describe an old signature. Two templates that import each other no longer recurse forever during call validation.
+- `select`, `reject`, `selectattr`, and `rejectattr` now apply comparison tests (`lt`, `le`, `gt`, `ge`, `ne`, `lessthan`, `greaterthan`, `in`) and `sameas`. They used to fall back to a truthiness check, so `rejectattr("age", "lt", 18)` dropped every item with a non-zero age. `sameas` now compares identity, not equality. An unknown test name, or a test that cannot compare its value (such as `lt` on `None`), now raises `TemplateRuntimeError` (`K-RUN-002`) instead of silently checking truthiness.
+- `sum`, `min`, `max`, and `unique` with `attribute=` now read dict keys, as `map(attribute=...)` always did. `{{ rows | sum(attribute="n") }}` over `[{"n": 1}, {"n": 14}]` gave `0` and now gives `15`; `unique(attribute=...)` collapsed every dict row into one. Every filter that takes `attribute=` now shares one resolver that accepts dotted paths (`"author.name"`) and integer segments (`"tags.0"`). `sum`, `min`, and `max` raise `TemplateRuntimeError` (`K-RUN-002`) for an item without the field instead of counting it as `0`; use `selectattr(field, "defined")` first to skip such items.
+
+  The bundled Jest report template sums `perfStats.runtime` this way, so it always printed a run time of `0.0s`; it now prints the real run time.
+
+### Security
+
+- Template arithmetic that would build an absurdly large value now raises `SizeLimitError` (`K-RUN-018`) before the value is built. `Environment(max_int_bits=..., max_sequence_size=...)` caps `**`, integer and repetition `*`, growth by `+` and `~`, `range()` and the `center`, `indent`, `batch` and `slice` filters. The guard is on by default, with tighter defaults on `SandboxedEnvironment`. Previously `{{ 9 ** 9 ** 9 }}` grew to tens of gigabytes.
+
+
 ## [0.15.0] - 2026-12-12
 
 ### Added

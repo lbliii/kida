@@ -8,4 +8,4 @@ runtime. ``tests/test_release_contract.py`` keeps it equal to ``pyproject.toml``
 
 from __future__ import annotations
 
-__version__ = "0.15.0"
+__version__ = "0.16.0"
