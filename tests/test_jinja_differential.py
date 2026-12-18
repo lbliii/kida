@@ -157,6 +157,26 @@ CASES: tuple[Case, ...] = (
         context={"xs": [{"on": True, "n": "a"}, {"on": False, "n": "b"}]},
     ),
     Case("filter_sum", "{{ xs | sum }}", context={"xs": [1, 2, 3]}),
+    Case(
+        "filter_sum_attr_dict",
+        "{{ xs | sum(attribute='n') }}",
+        context={"xs": [{"n": 1}, {"n": 14}]},
+    ),
+    Case(
+        "filter_min_max_attr_dict",
+        "{{ (xs | min(attribute='n')).n }}{{ (xs | max(attribute='n')).n }}",
+        context={"xs": [{"n": 3}, {"n": 1}, {"n": 2}]},
+    ),
+    Case(
+        "filter_unique_attr_dict",
+        "{{ xs | unique(attribute='k') | map(attribute='n') | join }}",
+        context={"xs": [{"k": 1, "n": "a"}, {"k": 2, "n": "b"}, {"k": 1, "n": "c"}]},
+    ),
+    Case(
+        "filter_map_dotted_attr",
+        "{{ xs | map(attribute='a.b') | join(',') }}",
+        context={"xs": [{"a": {"b": 1}}, {"a": {"b": 2}}]},
+    ),
     Case("filter_min_max", "{{ xs | min }}{{ xs | max }}", context={"xs": [3, 1, 2]}),
     Case("filter_abs", "{{ -3 | abs }}"),
     Case("filter_int", "{{ '42' | int + 1 }}"),

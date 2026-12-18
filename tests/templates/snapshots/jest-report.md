@@ -1,6 +1,6 @@
 ## :x: Test Results
 
-**4** tests ran in **0.0s** — 2 passed, 1 failed, 1 pending
+**4** tests ran in **1.5s** — 2 passed, 1 failed, 1 pending
 
 ### Failed Tests
 

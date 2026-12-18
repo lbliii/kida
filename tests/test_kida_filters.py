@@ -897,3 +897,180 @@ class TestCustomFilters:
         env_custom.add_filter("upper", custom_upper)
         tmpl = env_custom.from_string('{{ "hello"|upper }}')
         assert tmpl.render() == "HELLO!"
+
+
+class _Row:
+    """Object row for attribute-resolution tests."""
+
+    def __init__(self, **fields):
+        self.__dict__.update(fields)
+
+
+def _dict_rows(values, key="n"):
+    return [{key: v} for v in values]
+
+
+def _object_rows(values, key="n"):
+    return [_Row(**{key: v}) for v in values]
+
+
+def _dotted_dict_rows(values, key="n"):
+    return [{"stats": {key: v}} for v in values]
+
+
+def _dotted_object_rows(values, key="n"):
+    return [_Row(stats=_Row(**{key: v})) for v in values]
+
+
+_ROW_SHAPES = {
+    "dict": (_dict_rows, "n"),
+    "object": (_object_rows, "n"),
+    "dotted-dict": (_dotted_dict_rows, "stats.n"),
+    "dotted-object": (_dotted_object_rows, "stats.n"),
+}
+
+
+class TestAttributeResolution:
+    """Every attribute= filter resolves fields the way map(attribute=...) does.
+
+    Rows may be mappings (read by key), objects (read by attribute) or either
+    behind a dotted path. Reducing filters (sum, min, max) raise on a missing
+    field; selection, ordering and grouping filters treat it as None.
+    """
+
+    @pytest.mark.parametrize("shape", _ROW_SHAPES)
+    def test_sum_reads_field(self, env, shape):
+        make, path = _ROW_SHAPES[shape]
+        tmpl = env.from_string(f"{{{{ rows | sum(attribute='{path}') }}}}")
+        assert tmpl.render(rows=make([1, 14])) == "15"
+
+    def test_sum_matches_map_then_sum(self, env):
+        """The Orrery reproduction: both spellings give 15."""
+        rows = [{"n": 1}, {"n": 14}]
+        direct = env.from_string('{{ rows | sum(attribute="n") }}').render(rows=rows)
+        mapped = env.from_string('{{ rows | map(attribute="n") | sum }}').render(rows=rows)
+        assert direct == mapped == "15"
+
+    def test_sum_keeps_start(self, env):
+        tmpl = env.from_string("{{ rows | sum(attribute='n', start=10) }}")
+        assert tmpl.render(rows=_dict_rows([1, 2])) == "13"
+
+    def test_sum_prefers_mapping_key_over_dict_method(self, env):
+        tmpl = env.from_string("{{ rows | sum(attribute='items') }}")
+        assert tmpl.render(rows=[{"items": 2}, {"items": 3}]) == "5"
+
+    def test_integer_path_segment_indexes_sequences(self, env):
+        tmpl = env.from_string("{{ rows | sum(attribute='scores.1') }}")
+        assert tmpl.render(rows=[{"scores": [9, 1]}, {"scores": [9, 2]}]) == "3"
+
+    @pytest.mark.parametrize("shape", _ROW_SHAPES)
+    def test_min_max_read_field(self, env, shape):
+        make, path = _ROW_SHAPES[shape]
+        rows = make([3, 1, 2])
+        tmpl = env.from_string(
+            f"{{{{ (rows | min(attribute='{path}')) == rows[1] }}}} "
+            f"{{{{ (rows | max(attribute='{path}')) == rows[0] }}}}"
+        )
+        assert tmpl.render(rows=rows) == "True True"
+
+    @pytest.mark.parametrize("name", ["sum", "min", "max"])
+    @pytest.mark.parametrize("shape", _ROW_SHAPES)
+    def test_reducers_raise_on_missing_field(self, env, name, shape):
+        from kida.exceptions import ErrorCode, TemplateRuntimeError
+
+        make, path = _ROW_SHAPES[shape]
+        rows = [*make([1]), *make([2], key="other")]
+        tmpl = env.from_string(f"{{{{ rows | {name}(attribute='{path}') }}}}")
+        with pytest.raises(TemplateRuntimeError) as exc:
+            tmpl.render(rows=rows)
+        assert exc.value.code is ErrorCode.FILTER_ERROR
+        assert f"Filter '{name}' found no field '{path}' on item 1" in str(exc.value)
+        assert "selectattr" in (exc.value.suggestion or "")
+
+    def test_reducers_raise_when_dotted_parent_is_none(self, env):
+        from kida.exceptions import TemplateRuntimeError
+
+        tmpl = env.from_string("{{ rows | sum(attribute='stats.n') }}")
+        with pytest.raises(TemplateRuntimeError, match=r"no field 'stats\.n' on item 0"):
+            tmpl.render(rows=[{"stats": None}])
+
+    def test_selectattr_drops_missing_before_sum(self, env):
+        rows = [{"n": 1}, {"m": 5}, {"n": 14}]
+        tmpl = env.from_string("{{ rows | selectattr('n', 'defined') | sum(attribute='n') }}")
+        assert tmpl.render(rows=rows) == "15"
+
+    def test_min_max_keep_none_warning(self, env):
+        """A present None value is not a missing field: it still warns and counts as 0."""
+        from kida.exceptions import CoercionWarning
+
+        tmpl = env.from_string("{{ (rows | min(attribute='n')).k }}")
+        with pytest.warns(CoercionWarning, match="None for attribute 'n'"):
+            assert tmpl.render(rows=[{"n": 5, "k": "a"}, {"n": None, "k": "b"}]) == "b"
+
+    @pytest.mark.parametrize("shape", _ROW_SHAPES)
+    def test_map_reads_field(self, env, shape):
+        make, path = _ROW_SHAPES[shape]
+        tmpl = env.from_string(f"{{{{ rows | map(attribute='{path}') | join(',') }}}}")
+        assert tmpl.render(rows=make([1, 2])) == "1,2"
+
+    def test_map_renders_missing_as_empty(self, env):
+        tmpl = env.from_string("{{ rows | map(attribute='stats.n') | join(',') }}")
+        assert tmpl.render(rows=[{"stats": {"n": 1}}, {"stats": None}, {}]) == "1,,"
+
+    @pytest.mark.parametrize("shape", _ROW_SHAPES)
+    def test_sort_reads_field(self, env, shape):
+        make, path = _ROW_SHAPES[shape]
+        tmpl = env.from_string(
+            f"{{{{ rows | sort(attribute='{path}') | map(attribute='{path}') | join }}}}"
+        )
+        assert tmpl.render(rows=make([3, 1, 2])) == "123"
+
+    def test_sort_puts_missing_last(self, env):
+        rows = [{"n": 2}, {}, {"n": 1}]
+        tmpl = env.from_string("{{ rows | sort(attribute='n') | map(attribute='n') | join(',') }}")
+        assert tmpl.render(rows=rows) == "1,2,"
+
+    @pytest.mark.parametrize("shape", _ROW_SHAPES)
+    def test_groupby_reads_field(self, env, shape):
+        make, path = _ROW_SHAPES[shape]
+        tmpl = env.from_string(
+            f"{{% for g in rows | groupby('{path}') %}}{{{{ g.grouper }}}}:{{{{ g.list | length }}}};{{% end %}}"
+        )
+        assert tmpl.render(rows=make([2, 1, 2])) == "1:1;2:2;"
+
+    def test_groupby_groups_missing_last(self, env):
+        tmpl = env.from_string(
+            "{% for g in rows | groupby('n') %}{{ g.grouper }}:{{ g.list | length }};{% end %}"
+        )
+        assert tmpl.render(rows=[{}, {"n": 1}]) == "1:1;:1;"
+
+    @pytest.mark.parametrize("shape", _ROW_SHAPES)
+    def test_unique_reads_field(self, env, shape):
+        """Dict rows used to collapse to one item: every row resolved to None."""
+        make, path = _ROW_SHAPES[shape]
+        tmpl = env.from_string(
+            f"{{{{ rows | unique(attribute='{path}') | map(attribute='{path}') | join(',') }}}}"
+        )
+        assert tmpl.render(rows=make([1, 2, 1, 3])) == "1,2,3"
+
+    def test_unique_keeps_one_missing(self, env):
+        tmpl = env.from_string("{{ rows | unique(attribute='n') | length }}")
+        assert tmpl.render(rows=[{}, {"n": 1}, {}]) == "2"
+
+    @pytest.mark.parametrize("shape", _ROW_SHAPES)
+    def test_selectattr_rejectattr_read_field(self, env, shape):
+        make, path = _ROW_SHAPES[shape]
+        rows = make([0, 1, 2])
+        sel = env.from_string(
+            f"{{{{ rows | selectattr('{path}') | map(attribute='{path}') | join }}}}"
+        )
+        rej = env.from_string(
+            f"{{{{ rows | rejectattr('{path}', 'eq', 2) | map(attribute='{path}') | join }}}}"
+        )
+        assert sel.render(rows=rows) == "12"
+        assert rej.render(rows=rows) == "01"
+
+    def test_selectattr_treats_missing_dotted_as_undefined(self, env):
+        rows = [{"stats": {"n": 1}}, {"stats": None}, {}]
+        tmpl = env.from_string("{{ rows | selectattr('stats.n', 'defined') | length }}")
+        assert tmpl.render(rows=rows) == "1"

@@ -6,6 +6,11 @@ import math
 import warnings
 from typing import Any
 
+from kida.environment.filters._collections import (
+    MISSING,
+    _missing_attribute_error,
+    _resolve_attribute,
+)
 from kida.exceptions import CoercionWarning, TemplateRuntimeError
 
 
@@ -155,8 +160,10 @@ def _filter_min(value: Any, attribute: str | None = None) -> Any:
     if attribute:
         keyed: list[tuple[Any, Any]] = []
         none_count = 0
-        for x in value:
-            val = getattr(x, attribute, None)
+        for index, x in enumerate(value):
+            val = _resolve_attribute(x, attribute)
+            if val is MISSING:
+                raise _missing_attribute_error("min", attribute, index, x)
             if val is None:
                 none_count += 1
             keyed.append((val or 0, x))
@@ -176,8 +183,10 @@ def _filter_max(value: Any, attribute: str | None = None) -> Any:
     if attribute:
         keyed: list[tuple[Any, Any]] = []
         none_count = 0
-        for x in value:
-            val = getattr(x, attribute, None)
+        for index, x in enumerate(value):
+            val = _resolve_attribute(x, attribute)
+            if val is MISSING:
+                raise _missing_attribute_error("max", attribute, index, x)
             if val is None:
                 none_count += 1
             keyed.append((val or 0, x))
@@ -193,7 +202,18 @@ def _filter_max(value: Any, attribute: str | None = None) -> Any:
 
 
 def _filter_sum(value: Any, attribute: str | None = None, start: int = 0) -> Any:
-    """Return sum of values."""
+    """Return sum of values.
+
+    With ``attribute``, each item's field is resolved like ``map(attribute=...)``
+    (dotted paths, mapping keys, then object attributes). An item without the
+    field raises instead of counting as 0.
+    """
     if attribute:
-        return sum((getattr(x, attribute, 0) for x in value), start)
+        total = start
+        for index, x in enumerate(value):
+            val = _resolve_attribute(x, attribute)
+            if val is MISSING:
+                raise _missing_attribute_error("sum", attribute, index, x)
+            total = total + val
+        return total
     return sum(value, start)

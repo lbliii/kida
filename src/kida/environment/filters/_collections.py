@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import warnings
 from collections import deque
+from collections.abc import Mapping
 from itertools import groupby, islice
 from typing import Any
 
-from kida.exceptions import CoercionWarning
+from kida.exceptions import CoercionWarning, ErrorCode, TemplateRuntimeError
 
 # Sort key tuple constants for clarity
 SORT_KEY_NONE = (1, 0, 0)  # None/empty values sort last
@@ -21,6 +22,65 @@ def _make_sort_key_numeric(value: int | float) -> tuple[int, int, int | float]:
 def _make_sort_key_string(value: str) -> tuple[int, int, str]:
     """Create sort key for string value."""
     return (0, 1, value)
+
+
+MISSING: Any = object()
+"""Sentinel returned by `_resolve_attribute` when a field is absent."""
+
+
+def _resolve_segment(obj: Any, segment: str) -> Any:
+    """Read one path segment: mapping key, then attribute, then integer index."""
+    if obj is None:
+        return MISSING
+    if isinstance(obj, Mapping):
+        if segment in obj:
+            return obj[segment]
+        if segment.isdigit() and int(segment) in obj:
+            return obj[int(segment)]
+        return MISSING
+    try:
+        return getattr(obj, segment)
+    except AttributeError:
+        pass
+    if segment.isdigit():
+        try:
+            return obj[int(segment)]
+        except IndexError, KeyError, TypeError:
+            pass
+    return MISSING
+
+
+def _resolve_attribute(item: Any, path: str) -> Any:
+    """Resolve the ``attribute=`` argument of a filter against one item.
+
+    ``path`` may be dotted (``"author.name"``) and may contain integer
+    segments (``"tags.0"``). Each segment reads a mapping key from a mapping
+    (never a dict method such as ``items``), an attribute from any other
+    object, and finally an integer index. Returns ``MISSING`` when a segment is
+    absent or an intermediate value is None, so callers decide what a missing
+    field means instead of receiving a silent default.
+    """
+    current = item
+    for segment in path.split("."):
+        current = _resolve_segment(current, segment)
+        if current is MISSING:
+            return MISSING
+    return current
+
+
+def _missing_attribute_error(filter_name: str, attribute: str, index: int, item: Any) -> Exception:
+    """Build the error raised when a reducing filter meets an item without the field."""
+    return TemplateRuntimeError(
+        f"Filter '{filter_name}' found no field '{attribute}' on item {index} "
+        f"({type(item).__name__})",
+        expression=f"| {filter_name}(attribute='{attribute}')",
+        values={f"item[{index}]": item},
+        suggestion=(
+            f"Give every item a '{attribute}' field, or drop items without it first: "
+            f"| selectattr('{attribute}', 'defined') | {filter_name}(attribute='{attribute}')"
+        ),
+        code=ErrorCode.FILTER_ERROR,
+    )
 
 
 def _filter_attr(value: Any, name: str) -> Any:
@@ -280,7 +340,7 @@ def _filter_map(
         return []
     try:
         if attribute:
-            return [_filter_attr(item, attribute) for item in value]
+            return [_map_value(_resolve_attribute(item, attribute)) for item in value]
         if args:
             method_name = args[0]
             return [getattr(item, method_name)() for item in value]
@@ -295,11 +355,15 @@ def _filter_map(
         return []
 
 
+def _map_value(val: Any) -> Any:
+    """`map(attribute=...)` renders a missing or None field as "" (None-resilient)."""
+    return "" if val is MISSING or val is None else val
+
+
 def _item_attr(item: Any, attr: str) -> Any:
-    """Read `attr` from a mapping key or an object attribute; None when missing."""
-    if isinstance(item, dict):
-        return item.get(attr)
-    return getattr(item, attr, None)
+    """Resolve `attr` (dotted, mapping key or attribute) on `item`; None when missing."""
+    val = _resolve_attribute(item, attr)
+    return None if val is MISSING else val
 
 
 def _filter_selectattr(value: Any, attr: str, *args: Any) -> list[Any]:
@@ -368,12 +432,6 @@ def _filter_groupby(value: Any, attribute: str) -> list[dict[str, Any]]:
 
     """
 
-    def get_key(item: Any) -> Any:
-        # Support dict-style access for dict items
-        if isinstance(item, dict):
-            return item.get(attribute)
-        return getattr(item, attribute, None)
-
     def _sort_tuple(val: Any) -> tuple[Any, ...]:
         """None-safe sort tuple from a pre-extracted key value."""
         if val is None or val == "":
@@ -383,7 +441,7 @@ def _filter_groupby(value: Any, attribute: str) -> list[dict[str, Any]]:
         return (0, str(val).lower())
 
     # Extract key once per item, sort, then group
-    keyed = [(get_key(item), item) for item in value]
+    keyed = [(_item_attr(item, attribute), item) for item in value]
     keyed.sort(key=lambda x: _sort_tuple(x[0]))
     return [
         {"grouper": key, "list": [pair[1] for pair in group]}
@@ -438,7 +496,7 @@ def _filter_sort(
         values: list[tuple[int, int, int | float | str]] = []
         for attr in attributes:
             attr = attr.strip()
-            val = _filter_attr(item, attr)
+            val = _map_value(_resolve_attribute(item, attr))
 
             # Defensive: Handle None and "" (None-resilient) first
             if val is None or val == "":
@@ -478,7 +536,7 @@ def _filter_sort(
                 if attributes:
                     for attr in attributes:
                         attr = attr.strip()
-                        val = _filter_attr(item, attr)
+                        val = _map_value(_resolve_attribute(item, attr))
                         if val is None or val == "":
                             # Get a representative label for the item
                             item_label = (
@@ -516,7 +574,7 @@ def _filter_unique(
     seen: set[Any] = set()
     result = []
     for item in value:
-        val = getattr(item, attribute, None) if attribute else item
+        val = _item_attr(item, attribute) if attribute else item
         if not case_sensitive and isinstance(val, str):
             val = val.lower()
         if val not in seen:
