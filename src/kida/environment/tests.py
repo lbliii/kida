@@ -68,6 +68,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from kida.exceptions import ErrorCode, TemplateRuntimeError
 from kida.template.helpers import Undefined
 
 if TYPE_CHECKING:
@@ -75,14 +76,20 @@ if TYPE_CHECKING:
 
 
 def _apply_test(value: Any, test_name: str, *args: Any) -> bool:
-    """Apply a test to a value."""
+    """Apply a built-in test by name for select, reject, selectattr, and rejectattr.
+
+    Type and number tests keep their filter-friendly forms (``odd`` on a
+    non-integer is False rather than an error). Every other name dispatches to
+    ``DEFAULT_TESTS``, so comparison tests such as ``lt`` and ``gt`` compare.
+    An unknown name raises instead of falling back to a truthiness check.
+    """
     if test_name == "defined":
         return value is not None and not isinstance(value, Undefined)
     if test_name == "undefined":
         return value is None or isinstance(value, Undefined)
     if test_name == "none":
         return value is None
-    if test_name == "equalto" or test_name == "eq" or test_name == "sameas":
+    if test_name == "equalto" or test_name == "eq":
         return bool(args) and value == args[0]
     if test_name == "odd":
         return isinstance(value, int) and value % 2 == 1
@@ -110,8 +117,30 @@ def _apply_test(value: Any, test_name: str, *args: Any) -> bool:
         return value is False
     if test_name == "match":
         return bool(args) and _test_match(value, args[0])
-    # Fallback: truthy check
-    return bool(value)
+    test = DEFAULT_TESTS.get(test_name)
+    if test is None:
+        raise TemplateRuntimeError(
+            f"Unknown test '{test_name}' in select, reject, selectattr, or rejectattr",
+            suggestion=(
+                f"Use a built-in test ({', '.join(sorted(DEFAULT_TESTS))}). Tests added "
+                "with Environment.add_test() work with 'is' but not yet in these filters; "
+                "use a {% for %} loop with {% if item is <test> %} instead."
+            ),
+            code=ErrorCode.FILTER_ERROR,
+        )
+    try:
+        return bool(test(value, *args))
+    except TypeError as e:
+        raise TemplateRuntimeError(
+            f"Test '{test_name}' failed on {type(value).__name__} {value!r} "
+            f"with arguments {args!r}: {e}",
+            suggestion=(
+                "Check the test's argument count, and drop items whose field is "
+                "missing or of another type first, for example with "
+                "selectattr(field, 'defined')."
+            ),
+            code=ErrorCode.FILTER_ERROR,
+        ) from e
 
 
 def _test_callable(value: Any) -> bool:

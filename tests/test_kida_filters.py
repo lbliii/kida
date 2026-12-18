@@ -565,6 +565,84 @@ class TestAttributeFilters:
         assert "fruit:" in result and "apple" in result
 
 
+_AGE_ROWS = ({"n": "a", "age": 10}, {"n": "b", "age": 20}, {"n": "c", "age": 18})
+
+
+class TestSelectionTests:
+    """select, reject, selectattr, and rejectattr apply the named test.
+
+    Comparison tests used to fall back to a truthiness check, so
+    rejectattr("age", "lt", 18) kept or dropped items by whether age was
+    non-zero.
+    """
+
+    @pytest.mark.parametrize(
+        ("expr", "expected"),
+        [
+            ("selectattr('age', 'lt', 18)", "a"),
+            ("selectattr('age', 'lessthan', 18)", "a"),
+            ("selectattr('age', 'le', 18)", "ac"),
+            ("selectattr('age', 'gt', 10)", "bc"),
+            ("selectattr('age', 'greaterthan', 18)", "b"),
+            ("selectattr('age', 'ge', 18)", "bc"),
+            ("selectattr('age', 'ne', 20)", "ac"),
+            ("selectattr('n', 'in', ['a', 'c'])", "ac"),
+            ("rejectattr('age', 'lt', 18)", "bc"),
+            ("rejectattr('age', 'ge', 18)", "a"),
+        ],
+    )
+    def test_attr_filters_compare(self, env, expr, expected):
+        tmpl = env.from_string(f"{{{{ rows | {expr} | map(attribute='n') | join }}}}")
+        assert tmpl.render(rows=_AGE_ROWS) == expected
+
+    @pytest.mark.parametrize(
+        ("expr", "expected"),
+        [
+            ("select('lt', 3)", "[1, 2]"),
+            ("select('gt', 3)", "[4, 5]"),
+            ("reject('le', 3)", "[4, 5]"),
+            ("select('ne', 3)", "[1, 2, 4, 5]"),
+        ],
+    )
+    def test_select_reject_compare(self, env, expr, expected):
+        tmpl = env.from_string(f"{{{{ items | {expr} | list }}}}")
+        assert tmpl.render(items=[1, 2, 3, 4, 5]) == expected
+
+    def test_sameas_is_identity(self, env):
+        a, b = [1], [1]
+        tmpl = env.from_string("{{ items | select('sameas', target) | list | length }}")
+        assert tmpl.render(items=[a, b], target=a) == "1"
+
+    def test_existing_filter_friendly_tests_unchanged(self, env):
+        """odd on a non-integer stays False instead of raising."""
+        tmpl = env.from_string("{{ items | select('odd') | list }}")
+        assert tmpl.render(items=[1, "x", 3, None]) == "[1, 3]"
+
+    def test_unknown_test_raises(self, env):
+        from kida.exceptions import ErrorCode, TemplateRuntimeError
+
+        tmpl = env.from_string("{{ rows | selectattr('age', 'prime') | list }}")
+        with pytest.raises(TemplateRuntimeError, match="Unknown test 'prime'") as exc:
+            tmpl.render(rows=_AGE_ROWS)
+        assert exc.value.code is ErrorCode.FILTER_ERROR
+        assert "add_test" in (exc.value.suggestion or "")
+
+    def test_comparison_on_none_raises(self, env):
+        from kida.exceptions import ErrorCode, TemplateRuntimeError
+
+        tmpl = env.from_string("{{ rows | selectattr('age', 'lt', 18) | list }}")
+        with pytest.raises(TemplateRuntimeError, match="Test 'lt' failed on NoneType") as exc:
+            tmpl.render(rows=[{"age": None}])
+        assert exc.value.code is ErrorCode.FILTER_ERROR
+
+    def test_missing_comparison_argument_raises(self, env):
+        from kida.exceptions import TemplateRuntimeError
+
+        tmpl = env.from_string("{{ items | select('gt') | list }}")
+        with pytest.raises(TemplateRuntimeError, match="Test 'gt' failed"):
+            tmpl.render(items=[1])
+
+
 class TestDefaultFilter:
     """Test default filter variations."""
 
