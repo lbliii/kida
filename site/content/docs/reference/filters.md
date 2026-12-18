@@ -361,6 +361,12 @@ Reject items where attribute matches.
 {{ users | rejectattr("age", "lt", 18) | list }}
 ```
 
+`select`, `reject`, `selectattr`, and `rejectattr` take the name of a built-in
+test plus its arguments, such as `"lt", 18` or `"in", ["a", "b"]`. An unknown
+test name raises `TemplateRuntimeError` (`K-RUN-002`). So does a test that cannot
+compare its value, such as `lt` on `None`. Tests added with
+`Environment.add_test()` work with `is` but not yet in these filters.
+
 ### reverse
 
 Reverse an iterable or sequence.

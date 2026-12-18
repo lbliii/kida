@@ -156,6 +156,17 @@ CASES: tuple[Case, ...] = (
         "{{ xs | selectattr('on') | map(attribute='n') | join }}",
         context={"xs": [{"on": True, "n": "a"}, {"on": False, "n": "b"}]},
     ),
+    Case(
+        "filter_rejectattr_lt",
+        "{{ xs | rejectattr('age', 'lt', 18) | map(attribute='n') | join }}",
+        context={"xs": [{"n": "a", "age": 10}, {"n": "b", "age": 20}, {"n": "c", "age": 18}]},
+    ),
+    Case(
+        "filter_selectattr_gt",
+        "{{ xs | selectattr('age', 'gt', 10) | map(attribute='n') | join }}",
+        context={"xs": [{"n": "a", "age": 10}, {"n": "b", "age": 20}, {"n": "c", "age": 18}]},
+    ),
+    Case("filter_select_lt", "{{ xs | select('lt', 3) | join }}", context={"xs": [1, 2, 3, 4]}),
     Case("filter_sum", "{{ xs | sum }}", context={"xs": [1, 2, 3]}),
     Case(
         "filter_sum_attr_dict",
