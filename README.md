@@ -89,7 +89,7 @@ scoping. Kida’s `{% set %}` is block-scoped and `{% let %}` is template-wide.
 
 ## Project notes
 
-Kida is in beta. Start with the [0.15.0 release notes](https://lbliii.github.io/kida/releases/0.15.0/)
+Kida is in beta. Start with the [0.16.0 release notes](https://lbliii.github.io/kida/releases/0.16.0/)
 when upgrading. The [thread-safety guide](https://lbliii.github.io/kida/docs/about/thread-safety/#whats-safe)
 explains what you can share between renders on free-threaded Python.
 Read the [security model](https://lbliii.github.io/kida/docs/advanced/security/)

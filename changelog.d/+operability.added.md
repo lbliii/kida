@@ -1,1 +1,0 @@
-Structured logging for compiles, cache hits and misses, and slow renders; machine-readable error reports via `kida.error_report.error_to_dict()` and `kida render --error-format json`; compile errors now name templates loaded with `from_string()`; error messages are plain text when stderr is not a terminal.

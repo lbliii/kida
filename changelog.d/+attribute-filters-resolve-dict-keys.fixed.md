@@ -1,3 +1,0 @@
-`sum`, `min`, `max`, and `unique` with `attribute=` now read dict keys, as `map(attribute=...)` always did. `{{ rows | sum(attribute="n") }}` over `[{"n": 1}, {"n": 14}]` gave `0` and now gives `15`; `unique(attribute=...)` collapsed every dict row into one. Every filter that takes `attribute=` now shares one resolver that accepts dotted paths (`"author.name"`) and integer segments (`"tags.0"`). `sum`, `min`, and `max` raise `TemplateRuntimeError` (`K-RUN-002`) for an item without the field instead of counting it as `0`; use `selectattr(field, "defined")` first to skip such items.
-
-The bundled Jest report template sums `perfStats.runtime` this way, so it always printed a run time of `0.0s`; it now prints the real run time.
