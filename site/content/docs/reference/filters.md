@@ -211,6 +211,43 @@ Wrap text at width.
 
 ## Collection Filters
 
+### Reading fields with `attribute=`
+
+`map`, `sum`, `min`, `max`, `sort`, `unique`, `groupby`, `selectattr`, and
+`rejectattr` all read an item's field the same way:
+
+- A mapping (such as a `dict`) is read by key, never by method, so
+  `attribute="items"` reads the `items` key.
+- Any other object is read by attribute.
+- A dotted path such as `"author.name"` reads one field at a time, and an
+  integer segment such as `"tags.0"` indexes a sequence.
+
+```kida
+{{ rows | sum(attribute="n") }}               {# rows = [{"n": 1}, {"n": 14}] → 15 #}
+{{ posts | sort(attribute="author.name") }}
+```
+
+A field is missing when a key or attribute is absent, or when a value along a
+dotted path is `None`. What happens next depends on the filter:
+
+| Filters | Missing field |
+| --- | --- |
+| `sum`, `min`, `max` | Raise `TemplateRuntimeError` (`K-RUN-002`) naming the item and field. |
+| `map` | Gives `""`. |
+| `sort`, `groupby` | Treated as `None`: sorted last, grouped together. |
+| `unique` | Treated as `None`, so items without the field count as one value. |
+| `selectattr`, `rejectattr` | Treated as `None`, so the `defined` test is false. |
+
+A reduction never counts a missing field as `0`. To total only the items that
+have the field, select them first:
+
+```kida
+{{ rows | selectattr("n", "defined") | sum(attribute="n") }}
+```
+
+A field that is present but `None` is not missing. `min` and `max` still treat
+it as `0` with a `CoercionWarning`.
+
 ### batch
 
 Group items into batches.
