@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "kida-verify",
+  "version": "0.1.0",
+  "description": "Verify Kida template syntax and known component calls before a coding agent stops.",
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json",
+      "interface": {
+        "displayName": "Kida Verify",
+        "shortDescription": "Verify Kida template syntax and component calls",
+        "developerName": "Kida",
+        "category": "Developer Tools"
+      }
+    }
+  }
+}

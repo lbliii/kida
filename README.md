@@ -95,4 +95,4 @@ explains what you can share between renders on free-threaded Python.
 Read the [security model](https://lbliii.github.io/kida/docs/advanced/security/)
 before accepting templates from others. The sandbox alone cannot isolate untrusted code.
 
-[CLI reference](https://lbliii.github.io/kida/docs/reference/cli/) · [Architecture](docs/architecture-guide.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[Kida Verify agent plugin](plugins/kida-verify/) · [CLI reference](https://lbliii.github.io/kida/docs/reference/cli/) · [Architecture](docs/architecture-guide.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

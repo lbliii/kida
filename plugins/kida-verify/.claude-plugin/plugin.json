@@ -1,0 +1,10 @@
+{
+  "name": "kida-verify",
+  "version": "0.1.0",
+  "description": "Verify Kida template syntax and known component calls before a coding agent stops.",
+  "repository": "https://github.com/lbliii/kida",
+  "license": "MIT",
+  "author": {
+    "name": "Kida"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "kida",
+  "description": "Coding-agent workflows for Kida projects.",
+  "owner": {
+    "name": "Kida"
+  },
+  "plugins": [
+    {
+      "name": "kida-verify",
+      "source": "./plugins/kida-verify"
+    }
+  ]
+}
