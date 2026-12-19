@@ -1,0 +1,16 @@
+{
+  "name": "kida",
+  "plugins": [
+    {
+      "name": "kida-verify",
+      "source": {
+        "source": "local",
+        "path": "./plugins/kida-verify"
+      },
+      "policy": {
+        "installation": "AVAILABLE"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
