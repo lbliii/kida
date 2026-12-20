@@ -24,6 +24,28 @@ Guide for rewriting Jinja2 templates in Kida syntax.
 Kida is **not** compatible with Jinja2. Templates must be rewritten using Kida syntax. This guide helps you translate common patterns.
 :::
 
+## Port one macro
+
+Suppose a cart badge reads **2**. Before moving the whole checkout, make sure
+the badge still renders the same HTML. Run this with Jinja2 and Kida installed.
+
+```python
+from jinja2 import Template
+from kida import Environment
+
+old = Template("{% macro badge(n) %}<b>{{ n }}</b>{% endmacro %}{{ badge(2) }}")
+new = Environment().from_string(
+    "{% def badge(n) %}<b>{{ n }}</b>{% end %}{{ badge(2) }}"
+)
+assert old.render() == new.render() == "<b>2</b>"
+```
+
+The caller still passes `2`. Only the definition changed. Now try the
+real cart. If the count drops to zero, [check where the loop assigns the total](https://lbliii.github.io/kida/docs/syntax/control-flow/#why-a-jinja2-loop-counter-resets).
+If the badge vanishes after you move it to a file, [check the loader’s search path](https://lbliii.github.io/kida/docs/tutorials/refactor-safe-templates/#why-jinja2-cannot-find-a-template-in-the-same-folder).
+When the HTML is right but the browser shows something else,
+[follow the response to the browser](https://lbliii.github.io/lbliii/python-web-troubleshooting/).
+
 ## Prerequisites
 
 - Python 3.14+
