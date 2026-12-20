@@ -186,11 +186,14 @@ def _make_macro_wrapper(
 
 def make_render_helpers(
     env_ref: Callable[[], Environment | None],
+    defining_name: str | None = None,
 ) -> dict[str, Any]:
     """Create all render helpers for a Template namespace.
 
     Args:
         env_ref: WeakRef to Environment (callable returning Environment or None)
+        defining_name: Template containing the statement. Inherited blocks and
+            fragment setup can run in a different template's render context.
 
     Returns:
         Dict with _include, _extends, _include_stream, _extends_stream,
@@ -239,7 +242,7 @@ def make_render_helpers(
             reset_render_context(token) in a finally block.
         """
         render_ctx = get_render_context_required()
-        caller = render_ctx.template_name
+        caller = defining_name or render_ctx.template_name
         tag = "extends" if for_extends else "include"
         try:
             resolved = resolve_template_name(template_name, caller=caller)
@@ -442,7 +445,7 @@ def make_render_helpers(
         names: list[str] | None = None,
     ) -> dict[str, Any]:
         render_ctx = get_render_context_required()
-        caller = render_ctx.template_name
+        caller = defining_name or render_ctx.template_name
         try:
             template_name = resolve_template_name(template_name, caller=caller)
         except TemplateNotFoundError as e:

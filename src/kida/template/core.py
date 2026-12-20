@@ -242,7 +242,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
 
         # Build render helpers from factory (extracted to render_helpers.py)
         env_ref = self._env_ref
-        helpers = make_render_helpers(env_ref)
+        helpers = make_render_helpers(env_ref, name)
 
         # Execute the code to get the render function
         # Start with shared static namespace (copied once, not constructed)
