@@ -93,6 +93,20 @@ def measure(name, fn, repetitions=1):
     print(f"{name:26} {median(samples):9.5f} ms")
 
 
+def tiny_control():
+    """Repeat the two-template control with default render logging enabled."""
+    env = Environment(
+        loader=DictLoader({"p": '{% extends "base" %}', "base": "{% block one %}old{% end %}"}),
+        auto_reload=False,
+    )
+    page = env.get_template("p")
+    manifest = env.get_template_structure("p")
+    assert manifest and manifest.block_names == ("one",)
+    assert page.render_block("one") == "old"
+    measure("tiny structure", lambda: env.get_template_structure("p"), 10000)
+    measure("tiny fragment", lambda: page.render_block("one"), 5000)
+
+
 def check_inheritance(roots, ctx):
     """Apply isolated author edits to the real Vanilla content block."""
     from kida.exceptions import UndefinedError
@@ -223,6 +237,30 @@ def run_mode(roots, nav, ctx, reload):
     measure("warm full page", lambda: page.render(ctx))
     measure("warm page_root", lambda: page.render_block("page_root", ctx))
     measure("warm content", lambda: page.render_block("content", ctx), 20)
+    manifest = env.get_template_structure(PAGE)
+    assert manifest and set(manifest.block_names) == set(page.list_blocks())
+    assert page.render_block("lang", html_lang="en") == "en"
+    repetitions = 30 if reload else 2000
+    measure("warm structure", lambda: env.get_template_structure(PAGE), repetitions)
+    measure("warm lang", lambda: page.render_block("lang", html_lang="en"), repetitions)
+    # Keep the page alive while its fourth-level language override changes.
+    shell = roots[0] / "shell.html"
+    original = shell.read_text()
+    try:
+        shell.write_text(original.replace("{% block lang %}", "{% block lang %}new-", 1))
+        if not reload:
+            env.clear_template_cache(["shell.html"])
+        escaped = page.render_block("lang", html_lang="a&b")
+        assert escaped == "new-a&amp;b" and f'lang="{escaped}"' in page.render(ctx, html_lang="a&b")
+        updated = env.get_template_structure(PAGE)
+        assert updated and updated.block_hashes["lang"] != manifest.block_hashes["lang"]
+    finally:
+        shell.write_text(original)
+        env.clear_template_cache(["shell.html"])
+    assert env.get_template_structure(PAGE) == manifest
+    assert page.render_block("lang", html_lang="en") == "en"
+    assert page.render(ctx) == full
+    print("lang edit and restore match full page and manifest")
     consistent = True
     for target, block, text in (
         ("partials/nav.html", "page_root", "<li>"),
@@ -273,6 +311,7 @@ def main():
         git(repo, "rev-parse", "HEAD") if (repo / ".git").exists() else "source export",
     )
     print("Furatena", revision)
+    tiny_control()
     logging.disable(logging.WARNING)
     with TemporaryDirectory() as tmp:
         pilot(*sample(args.furatena, args.content, revision, Path(tmp)))
