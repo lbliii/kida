@@ -70,6 +70,11 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Audit search discovery
+        run: |
+          python3 -I .github/discovery/test_audit.py
+          python3 -I .github/discovery/audit.py "$RUNNER_TEMP/guide/pages" https://lbliii.github.io/kida/ \
+            --baseline .github/discovery/baseline.json
       - name: Include Search Console verification in the Pages artifact
         run: |
           printf '%s\n' 'google-site-verification: google5f2426d7aeb66519.html' > "$RUNNER_TEMP/guide/pages/google5f2426d7aeb66519.html"
