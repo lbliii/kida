@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-20
+
+### Fixed
+
+- Inherited fragments and template structure refresh after a parent edit or targeted cache clear. Relative references and errors inside inherited blocks use the file that defines the block.
+- Automatic reload detects higher-priority in-memory overrides and file replacements that preserve size and modification time.
+- Streaming preserves nested component output across synchronous and asynchronous renders.
+
+### Changed
+
+- Kida skips discarded diagnostics for guarded lookups and avoids repeated filesystem checks during reload. Rebuild sealed precompiled template bundles with 0.16.1 before deployment. Writable caches refresh automatically.
+- The documentation now follows one menu from escaped HTML through components and fragments. The repository includes an optional Kida Verify plugin for Claude Code and Codex.
+
 ## [0.16.0] - 2026-12-18
 
 ### Added
