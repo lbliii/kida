@@ -53,6 +53,13 @@ site:
         label: Catalog and exports
         blurb: Find Markdown, search and agent resources.
         icon: code
+# Open the docs overview on the install and quickstart links, even when
+# another section has a lower content weight.
+catalog:
+  sections:
+  - id: get-started
+  append_unlisted: true
+
 mounts:
 - id: kida
   label: Kida

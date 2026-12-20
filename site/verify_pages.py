@@ -105,6 +105,11 @@ def verify_product_pages() -> None:
     # A valid marketing page alone does not guarantee a themed reader.
     for section in ("docs", "api"):
         reader = (public / section / "index.html").read_text()
+        if section == "docs":
+            start = (public / "docs/get-started/index.html").read_text()
+            sidebar = start.partition('data-fura-nav-src="')[2].partition('"')[0]
+            if not sidebar or f'data-fura-nav-src="{sidebar}"' not in reader:
+                raise ValueError("The documentation overview must open the Get Started sidebar")
         if any(
             marker in reader
             for marker in (
