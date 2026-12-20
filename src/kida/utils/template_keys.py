@@ -84,4 +84,8 @@ def resolve_template_name(name: str, caller: str | None = None) -> str:
                 f"Relative path '{name}' from '{caller}' does not name a template."
             )
         return resolved
+    # The common root-relative name is already stripped and slash-normalized.
+    # Only a possible parent component needs the segment-by-segment check.
+    if ".." not in stripped:
+        return stripped
     return normalize_template_name(stripped)

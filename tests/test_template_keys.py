@@ -127,3 +127,36 @@ def test_package_loader_rejects_path_traversal() -> None:
         loader.get_source("../../etc/passwd")
     with pytest.raises(TemplateNotFoundError):
         loader.get_source("layouts/../secret.html")
+
+
+def test_reload_off_canonical_lookup_resolves_once_without_skipping_validation(monkeypatch):
+    from kida import DictLoader, Environment
+    from kida.utils import template_keys
+
+    env = Environment(
+        loader=DictLoader({"views/page.html": "page", "views/a..b": "dots"}),
+        template_aliases={"theme": "views"},
+        auto_reload=False,
+    )
+    page = env.get_template("views/page.html")
+    normalized_again = []
+    normalize = template_keys.normalize_template_name
+
+    def record(name):
+        normalized_again.append(name)
+        return normalize(name)
+
+    monkeypatch.setattr(template_keys, "normalize_template_name", record)
+    before = env.cache_info()["template"]
+    assert env.get_template("views/page.html") is page
+    assert env.get_template("  views\\page.html ") is page
+    assert env.get_template("@theme/page.html") is page
+    assert env.get_template("./page.html", caller="views/index.html") is page
+    assert normalized_again == []
+    after = env.cache_info()["template"]
+    assert after["hits"] == before["hits"] + 4
+    assert after["misses"] == before["misses"]
+    assert env.get_template("views/a..b").render() == "dots"
+    for path in ("views/../page.html", "views\\..\\page.html", "../views/page.html"):
+        with pytest.raises(TemplateNotFoundError):
+            env.get_template(path)
