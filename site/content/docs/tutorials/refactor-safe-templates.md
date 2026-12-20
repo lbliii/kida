@@ -261,3 +261,11 @@ Render a page. It should just work.
 - [[docs/syntax/includes|Includes]] — Full include syntax including `Relative Paths` and `Namespace Aliases` sections.
 - [[docs/syntax/inheritance|Inheritance]] — `{% extends %}` accepts the same relative and alias forms.
 - `docs/design/rfc-relative-template-resolution.md` — Design document for the resolution system.
+
+## Why Jinja2 cannot find a template in the same folder
+
+Suppose your loader root contains `skills/page.html` and `skills/_card.html`. The default Jinja2 loader resolves an include from the loader root. In `skills/page.html`, use `{% include "skills/_card.html" %}`. If you maintain your own Jinja environment, [join_path](https://jinja.palletsprojects.com/en/stable/api/#jinja2.Environment.join_path) lets you define how to resolve names.
+
+If the card moves with its caller, [Kida supports sibling paths](./). Put `{% include "./_card.html" %}` in the page. In a dictionary-loader test, moving both files from `skills/` to `library/skills/` left this include working unchanged. Jinja’s default loader worked with the corresponding root-relative path for each location.
+
+Use a stable shared path for a card that many unrelated folders need.

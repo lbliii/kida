@@ -1,6 +1,7 @@
 ---
-title: "Kida Components vs Jinja2 Macros"
-description: Compare typed props, named slots, scoped state, and static validation with Jinja2 macro composition
+title: "Jinja2 macros vs typed Python template components in Kida"
+nav_title: "Kida Components vs Jinja2 Macros"
+description: "Build the same card with a Jinja macro and a Kida component. Compare named slots, typed props and what each approach can check before rendering."
 draft: false
 weight: 15
 lang: en
@@ -321,7 +322,16 @@ templates/pages/dashboard.html:8: Call to 'card' — unknown params: titl
 templates/pages/settings.html:14: type: badge() param 'count' expects int, got str ("five")
 ```
 
-Jinja2 has no equivalent — parameter errors surface at runtime.
+Try `{{ card(titl="Status") }}` with the typed card above. The checker
+reports the unknown argument `titl` and missing required argument `title`
+under `K-CMP-001`. Correct it to `{{ card(title="Status") }}` and run
+the check again. A literal such as `title=42` raises `K-CMP-002` for
+the type mismatch. Render a test with real data for dynamic values.
+
+Keep the Jinja macro when the call sites are few and your render tests
+already cover them. Jinja’s [meta API](https://jinja.palletsprojects.com/en/stable/api/#the-meta-api)
+can find undeclared context names. The typed component check addresses
+a different question about the arguments passed at each call site.
 
 ---
 
