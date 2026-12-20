@@ -92,8 +92,8 @@ _PY_VERSION_TAG = f"py{sys.version_info.major}{sys.version_info.minor}{_FREE_THR
 # cache precompiled at build time matches at runtime even when a frozen app
 # ships without Kida's ``.dist-info`` directory.
 _KIDA_VERSION_TAG = re.sub(r"[^A-Za-z0-9]+", "_", _kida_version).strip("_")
-# Recompile older entries that yielded nested generators instead of their output.
-_CACHE_ABI_TAG = f"{_PY_VERSION_TAG}_kida{_KIDA_VERSION_TAG}_ast2_warn1_coalesce_nested"
+# Guarded names and local attribute fallbacks use the updated runtime namespace.
+_CACHE_ABI_TAG = f"{_PY_VERSION_TAG}_kida{_KIDA_VERSION_TAG}_ast2_warn1_guarded_names"
 
 # Manifest written by Environment.precompile. Sorted template rows, no timestamps.
 PRECOMPILE_SCHEMA = "kida.precompile/1"

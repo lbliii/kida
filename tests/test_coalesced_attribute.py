@@ -56,3 +56,91 @@ def test_coalesced_lookup_keeps_sandbox_policy():
     env = SandboxedEnvironment()
     with pytest.raises(SecurityError):
         env.from_string("{{ item.__class__ ?? 'fallback' }}").render(item={})
+
+
+def test_optional_names_do_not_build_discarded_diagnostics(monkeypatch):
+    seen = []
+    original = UndefinedError._closest_available_name
+
+    def record(error):
+        seen.append(error.name)
+        return original(error)
+
+    monkeypatch.setattr(UndefinedError, "_closest_available_name", record)
+    env = Environment()
+    page = env.from_string(
+        "{% block body %}{{ error_title is defined }}:{{ landing | default('no') }}:"
+        "{{ show_search ?? false }}{% end %}"
+    )
+    assert page.render() == page.render_block("body") == "False:no:False"
+    assert seen == []
+    with pytest.raises(UndefinedError) as exc:
+        env.from_string("{{ landng }}").render(landing=True)
+    assert seen == ["landng"]
+    assert exc.value.suggestion == "landing"
+
+
+def test_optional_names_preserve_scope_and_default_argument_order():
+    env = Environment()
+    page = env.from_string(
+        "{% if true %}{% set value = false %}{{ value ?? 'no' }}:"
+        "{{ value | default('yes', true) }}:{{ value is defined }}{% end %}"
+        ":{{ value | d('outer') }}:{{ missing is undefined }}"
+    )
+    assert page.render() == "False:yes:True:outer:True"
+
+    class Flag:
+        def __bool__(self):
+            pytest.fail("A missing value returns before testing the boolean flag")
+
+    assert env.from_string("{{ missing | default('ok', flag) }}").render(flag=Flag()) == "ok"
+    with pytest.raises(UndefinedError, match="fallback"):
+        env.from_string("{{ present | default(fallback) }}").render(present=True)
+    with pytest.raises(UndefinedError, match="other"):
+        env.from_string("{{ missing ?? other }}").render()
+
+
+def test_local_attribute_literal_fallback_avoids_deferred_calls(monkeypatch):
+    import kida.template.core as core
+
+    def unexpected_call(*args):
+        pytest.fail("A local attribute and a constant fallback need no deferred calls")
+
+    monkeypatch.setattr(core, "null_coalesce", unexpected_call)
+    env = Environment()
+    page = env.from_string(
+        "{% def node(item) %}{{ item.title ?? '<none>' }}{% end %}"
+        "{% for item in items %}{{ node(item) }}:{{ item.active ?? false }};{% end %}"
+    )
+    items = [{"title": None}, {"active": 0}, {"title": Markup("<b>ok</b>"), "active": True}]
+    expected = ":False;&lt;none&gt;:0;<b>ok</b>:True;"
+    assert page.render(items=items) == expected
+    assert "".join(page.render_stream(items=items)) == expected
+
+
+def test_literal_fallback_honors_active_getter_and_errors():
+    env = SandboxedEnvironment()
+    with pytest.raises(SecurityError):
+        env.from_string("{% for x in xs %}{{ x.__class__ ?? 'ok' }}{% end %}").render(xs=[{}])
+
+    class Entry:
+        @property
+        def title(self):
+            raise UndefinedError("title")
+
+    env = Environment()
+    page = env.from_string("{% for item in items %}{{ item.title ?? 'ok' }}{% end %}")
+    assert page.render(items=[Entry()]) == "ok"
+
+
+def test_compound_guard_short_circuits_and_dynamic_fallback_stays_lazy():
+    env = Environment()
+
+    def unexpected():
+        pytest.fail("unreachable expression ran")
+
+    page = env.from_string(
+        "{{ absent.field(unexpected()) | default('ok') }}"
+        "{% for x in xs %}{{ x.value ?? unexpected() }}{% end %}"
+    )
+    assert page.render(xs=[{"value": 0}], unexpected=unexpected) == "ok0"

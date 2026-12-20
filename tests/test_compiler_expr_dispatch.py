@@ -187,19 +187,19 @@ _EXPECTED_AST_HASHES: dict[str, str] = {
     "const_and_name": "fcbe869b0bc9b79f",
     "containers": "4cc4818f80564e4e",
     "def_and_call": "0c7f8bd41d74d81a",
-    "default_filter": "24396f574facd156",
+    "default_filter": "ffa62bf4f5fefc63",
     "filters": "f032ac515a4ca301",
     "for_loop": "62fb937187a114fd",
     "funccall": "2893731dd74f67e9",
     "listcomp": "a4e0b1ec5febb68d",
     "nested": "1c2d50bf06bc53c1",
-    "null_coalesce": "7c595473ee6e6efa",
+    "null_coalesce": "377f7e042d5cbe7b",
     "operators": "75a2e7207415ce14",
     "optional_access": "9a3669fa54224ac1",
     "optional_filter": "2cd7710940fb25b6",
     "range_literal": "9e1252f82c695e77",
     "safe_pipeline": "e488e7f6739b692d",
-    "tests": "a32034534ad48641",
+    "tests": "107385962c99834e",
 }
 
 

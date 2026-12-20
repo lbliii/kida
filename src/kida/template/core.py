@@ -68,6 +68,7 @@ from kida.template.error_enhancement import enhance_template_error
 from kida.template.helpers import (
     STATIC_NAMESPACE,
     add_polymorphic,
+    coalesce_attr,
     coerce_numeric,
     default_safe,
     getattr_preserve_none,
@@ -291,6 +292,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
                 "_default_safe": default_safe,
                 "_is_defined": is_defined,
                 "_null_coalesce": null_coalesce,
+                "_coalesce_attr": coalesce_attr,
                 "_optional_call": optional_call,
                 "_add_polymorphic": guards.add(add_polymorphic),
                 "_markup_concat": guards.add(markup_concat),
