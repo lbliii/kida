@@ -137,6 +137,7 @@ class Compiler(
         "_async_mode",
         "_block_counter",
         "_block_has_append_rebind",
+        "_block_has_nested_dispatch",
         "_blocks",
         "_cached_pure_filters",
         "_ctx_override",
@@ -277,6 +278,7 @@ class Compiler(
         # Tracks whether current block compilation has _append rebinding
         # (set by _compile_capture, _compile_cache, etc.)
         self._block_has_append_rebind: bool = False
+        self._block_has_nested_dispatch = False
         # Node dispatch table — shared class-level unbound functions, resolved once
         self._node_dispatch: dict[str, Callable] = type(self)._ensure_dispatch()
 
@@ -664,10 +666,12 @@ class Compiler(
         )
 
         self._block_has_append_rebind = False
+        self._block_has_nested_dispatch = False
         sync_block = self._make_block_function(name, block_node)
         mode_plan = plan_block_render_modes(
             is_region=isinstance(block_node, Region),
             rebinds_append=self._block_has_append_rebind,
+            nested_dispatch=self._block_has_nested_dispatch,
             template_has_regions=template_has_regions,
             template_has_async=self._has_async,
         )

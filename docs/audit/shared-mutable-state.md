@@ -83,7 +83,7 @@ The following are **intentionally shared** between parent and child contexts (do
 - **Read:** `env_for_cache._analysis_cache.get(self._name)` — no lock.
 - **Write:** `env_for_cache._analysis_cache[self._name] = self._metadata_cache` — no lock.
 
-**Risk:** Under concurrent access, two threads could both miss the cache and perform duplicate analysis. The worst case is redundant work, not data corruption. Individual dict operations are memory-safe on the supported free-threaded CPython runtime, but the compound miss/compute/store sequence is intentionally not atomic; each stored `TemplateMetadata` is complete before publication. **Recommendation:** Consider holding `_cache_lock` when accessing `_analysis_cache` from introspection if single-computation behavior becomes a requirement. Current behavior is acceptable for correctness.
+**Risk:** Under concurrent access, two threads could both miss the cache and perform duplicate analysis. Each entry pairs a weak reference to the defining template with its metadata. Readers reject a different revision with the same name, including after eviction or delayed analysis of a retained template. The worst case is redundant work. Individual dict operations are memory-safe on the supported free-threaded CPython runtime, but the compound miss/compute/store sequence is intentionally not atomic; each stored `TemplateMetadata` is complete before publication. **Recommendation:** Consider holding `_cache_lock` when accessing `_analysis_cache` from introspection if single-computation behavior becomes a requirement. Current behavior is acceptable for correctness.
 
 ### 3.3 CachedBlocksDict
 

@@ -32,6 +32,7 @@ class TemplateStructureMixin:
         _env: Environment
         _async_mode: bool
         _streaming: bool
+        _block_has_nested_dispatch: bool
         _loop_vars: set[str]
 
         # From ExpressionCompilationMixin
@@ -111,6 +112,10 @@ class TemplateStructureMixin:
 
         block_name = node.name
 
+        # An enclosing block must delegate to its selected stream variant.
+        # Transforming append(block(...)) to yield block(...) would yield
+        # the nested generator itself, skipping its output and diagnostics.
+        self._block_has_nested_dispatch = True
         if self._streaming:
             # Determine the default block function suffix based on mode
             async_mode = getattr(self, "_async_mode", False)

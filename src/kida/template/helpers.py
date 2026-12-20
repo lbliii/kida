@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from time import perf_counter as _perf_counter
 from typing import TYPE_CHECKING, Any, Never, cast
 
+from kida.exceptions import UndefinedError
 from kida.render_accumulator import RenderAccumulator
 from kida.render_accumulator import get_accumulator as _get_accumulator
 from kida.render_capture import get_capture as _get_capture
@@ -242,7 +243,7 @@ def getitem_preserve_none(obj: object, key: object) -> object:
 
 def _raise_undefined_attr(obj: object, name: str, *, preserve_none: bool = False) -> Never:
     """Raise UndefinedError for missing attribute/key access."""
-    from kida.exceptions import UndefinedError, build_source_snippet
+    from kida.exceptions import build_source_snippet
     from kida.render_context import get_render_context
 
     render_ctx = get_render_context()
@@ -496,7 +497,7 @@ def lookup(ctx: dict[str, Any], var_name: str) -> Any:
     except KeyError:
         # Defer imports to error path — avoids ~4 dict lookups per call
         # on the hot path (sys.modules + getattr per import).
-        from kida.exceptions import UndefinedError, build_source_snippet
+        from kida.exceptions import build_source_snippet
         from kida.render_context import get_render_context
 
         # Get template context from RenderContext for better error messages
@@ -520,11 +521,13 @@ def lookup(ctx: dict[str, Any], var_name: str) -> Any:
         ) from None
 
 
-def lookup_scope(ctx: dict[str, Any], scope_stack: list[dict[str, Any]], var_name: str) -> Any:
+def lookup_scope(
+    ctx: dict[str, Any], scope_stack: list[dict[str, Any]], var_name: str, optional: bool = False
+) -> Any:
     """Lookup variable in scope stack (top to bottom), then ctx.
 
     Checks scopes from innermost to outermost, then falls back to ctx.
-    Raises UndefinedError if not found (strict mode).
+    Direct optional reads return UNDEFINED on a miss. Ordinary reads stay strict.
     """
     # Fast path: when scope_stack is empty (the common case at top level
     # and in templates without {% set %} inside control flow), skip the
@@ -538,8 +541,11 @@ def lookup_scope(ctx: dict[str, Any], scope_stack: list[dict[str, Any]], var_nam
     if var_name in ctx:
         return ctx[var_name]
 
+    if optional:
+        return UNDEFINED
+
     # Not found - raise UndefinedError with available names for suggestions
-    from kida.exceptions import UndefinedError, build_source_snippet
+    from kida.exceptions import build_source_snippet
     from kida.render_context import get_render_context
 
     render_ctx = get_render_context()
@@ -585,8 +591,6 @@ def default_safe(
     Returns:
         The value if defined and valid, otherwise the default
     """
-    from kida.exceptions import UndefinedError
-
     try:
         value = value_fn()
     except UndefinedError:
@@ -622,13 +626,22 @@ def is_defined(value_fn: Callable[[], object]) -> bool:
     Returns:
         True if the value is defined, False otherwise
     """
-    from kida.exceptions import UndefinedError
-
     try:
         value = value_fn()
         return value is not None and not isinstance(value, _Undefined)
     except UndefinedError:
         return False
+
+
+def coalesce_attr(
+    getter: Callable[[object, str], object], obj: object, name: str, fallback: object
+) -> object:
+    """Evaluate a local's attribute with a literal fallback and the active getter."""
+    try:
+        value = getter(obj, name)
+    except UndefinedError:
+        return fallback
+    return fallback if value is None or isinstance(value, _Undefined) else value
 
 
 def null_coalesce(left_fn: Callable[[], object], right_fn: Callable[[], object]) -> object:
@@ -648,8 +661,6 @@ def null_coalesce(left_fn: Callable[[], object], right_fn: Callable[[], object])
     Returns:
         The left value if defined and not None, otherwise the right value
     """
-    from kida.exceptions import UndefinedError
-
     try:
         value = left_fn()
     except UndefinedError:

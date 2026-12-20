@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import inspect
 import re
-from dataclasses import dataclass
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, final
 
+from kida.render_context import get_render_context, reset_render_context, set_render_context
 from kida.template.cached_blocks import CachedBlocksDict
 from kida.template.error_enhancement import enhance_template_error
 from kida.template.helpers import UNDEFINED
@@ -86,6 +88,101 @@ def _wrap_blocks_if_cached(
         render_ctx.cached_block_names,
         stats=render_ctx.cache_stats,
     )
+
+
+def _sync_chunks_in_context(chunks: Iterator[str], rc: RenderContext) -> Iterator[str]:
+    """Adapt a sync stream for a nested async render."""
+    while True:
+        token = set_render_context(rc)
+        try:
+            chunk = next(chunks)
+        except StopIteration:
+            return
+        finally:
+            reset_render_context(token)
+        yield chunk
+
+
+async def _stream_in_context(chunks: AsyncIterator[str], rc: RenderContext) -> AsyncIterator[str]:
+    """Keep the context token local to each advance of a nested generator.
+
+    On early close, asyncio may finalize suspended generators in another task.
+    A token created in the caller's context cannot be reset by that task.
+    """
+    while True:
+        token = set_render_context(rc)
+        try:
+            chunk = await anext(chunks)
+        except StopAsyncIteration:
+            return
+        finally:
+            reset_render_context(token)
+        yield chunk
+
+
+@dataclass(frozen=True, slots=True)
+class BlockSource:
+    """Source of a compiled block or setup function, independent of its caller."""
+
+    name: str | None
+    filename: str | None
+    source: str | None
+    definitions: frozenset[str]
+
+    def context(self, rc: RenderContext) -> RenderContext:
+        # Use a distinct source position without incrementing include depth
+        # or copying the document's provider, import and component stacks.
+        return replace(
+            rc,
+            template_name=self.name,
+            filename=self.filename,
+            source=self.source,
+            line=0,
+            declared_definitions=self.definitions,
+        )
+
+    @contextmanager
+    def activate(self, rc: RenderContext) -> Iterator[None]:
+        token = set_render_context(self.context(rc))
+        try:
+            yield
+        finally:
+            reset_render_context(token)
+
+    def bind(self, fn: Callable[..., Any]) -> Callable[..., Any]:
+        """Keep the defining source active through iteration, including awaits."""
+        if inspect.isasyncgenfunction(fn):
+
+            async def async_stream(*args: Any) -> AsyncIterator[str]:
+                rc = get_render_context()
+                chunks = fn(*args)
+                if rc is not None and rc.template_name != self.name:
+                    chunks = _stream_in_context(chunks, self.context(rc))
+                async for chunk in chunks:
+                    yield chunk
+
+            return async_stream
+
+        if inspect.isgeneratorfunction(fn):
+
+            def stream(*args: Any) -> Iterator[str]:
+                rc = get_render_context()
+                if rc is None or rc.template_name == self.name:
+                    yield from fn(*args)
+                else:
+                    with self.activate(rc):
+                        yield from fn(*args)
+
+            return stream
+
+        def sync(*args: Any) -> Any:
+            rc = get_render_context()
+            if rc is None or rc.template_name == self.name:
+                return fn(*args)
+            with self.activate(rc):
+                return fn(*args)
+
+        return sync
 
 
 @final
@@ -186,11 +283,14 @@ def _make_macro_wrapper(
 
 def make_render_helpers(
     env_ref: Callable[[], Environment | None],
+    defining_name: str | None = None,
 ) -> dict[str, Any]:
     """Create all render helpers for a Template namespace.
 
     Args:
         env_ref: WeakRef to Environment (callable returning Environment or None)
+        defining_name: Template containing the statement. Inherited blocks and
+            fragment setup can run in a different template's render context.
 
     Returns:
         Dict with _include, _extends, _include_stream, _extends_stream,
@@ -205,11 +305,7 @@ def make_render_helpers(
         TemplateSyntaxError,
     )
     from kida.render_accumulator import get_accumulator
-    from kida.render_context import (
-        get_render_context_required,
-        reset_render_context,
-        set_render_context,
-    )
+    from kida.render_context import get_render_context_required
     from kida.utils.template_keys import resolve_template_name
 
     def _resolve_env(template_name: str) -> Environment:
@@ -223,7 +319,7 @@ def make_render_helpers(
             )
         return _env
 
-    def _enter_child_context(
+    def _prepare_child_context(
         template_name: str,
         *,
         for_extends: bool,
@@ -235,11 +331,11 @@ def make_render_helpers(
         environment resolution, and child context creation.
 
         Returns:
-            tuple of (child_ctx, template, token) — caller MUST call
-            reset_render_context(token) in a finally block.
+            A child context and template. The caller activates the context
+            for the duration of each render or async generator advance.
         """
         render_ctx = get_render_context_required()
-        caller = render_ctx.template_name
+        caller = defining_name or render_ctx.template_name
         tag = "extends" if for_extends else "include"
         try:
             resolved = resolve_template_name(template_name, caller=caller)
@@ -275,8 +371,7 @@ def make_render_helpers(
         # declared_definitions is per-template; override the inherited blank
         # set so UndefinedError raised inside the child uses the right names.
         child_ctx.declared_definitions = tmpl._declared_definitions
-        token = set_render_context(child_ctx)
-        return child_ctx, tmpl, token
+        return child_ctx, tmpl
 
     def _include(
         template_name: str,
@@ -287,7 +382,8 @@ def make_render_helpers(
     ) -> str:
         caller_name = get_render_context_required().template_name
         try:
-            child_ctx, included, token = _enter_child_context(template_name, for_extends=False)
+            child_ctx, included = _prepare_child_context(template_name, for_extends=False)
+            token = set_render_context(child_ctx)
             try:
                 if included.is_async:
                     raise TemplateRuntimeError(
@@ -316,7 +412,8 @@ def make_render_helpers(
             raise
 
     def _extends(template_name: str, context: dict[str, Any], blocks: BlocksDict) -> str:
-        child_ctx, parent, token = _enter_child_context(template_name, for_extends=True)
+        child_ctx, parent = _prepare_child_context(template_name, for_extends=True)
+        token = set_render_context(child_ctx)
         try:
             if parent._render_func is None:
                 raise TemplateRuntimeError(
@@ -340,7 +437,8 @@ def make_render_helpers(
         blocks: dict[str, Any] | None = None,
     ) -> Iterator[str]:
         try:
-            _child_ctx, included, token = _enter_child_context(template_name, for_extends=False)
+            child_ctx, included = _prepare_child_context(template_name, for_extends=False)
+            token = set_render_context(child_ctx)
             try:
                 stream_func = included._namespace.get("render_stream")
                 if stream_func is not None:
@@ -360,7 +458,8 @@ def make_render_helpers(
     def _extends_stream(
         template_name: str, context: dict[str, Any], blocks: dict[str, Any]
     ) -> Iterator[str]:
-        child_ctx, parent, token = _enter_child_context(template_name, for_extends=True)
+        child_ctx, parent = _prepare_child_context(template_name, for_extends=True)
+        token = set_render_context(child_ctx)
         try:
             stream_func = parent._namespace.get("render_stream")
             if stream_func is None:
@@ -383,29 +482,18 @@ def make_render_helpers(
         blocks: dict[str, Any] | None = None,
     ) -> AsyncIterator[str]:
         try:
-            _child_ctx, included, token = _enter_child_context(template_name, for_extends=False)
-            try:
-                async_func = included._namespace.get("render_stream_async")
-                if async_func is not None:
-                    if blocks is not None:
-                        async for chunk in async_func(context, blocks):
-                            yield chunk
-                    else:
-                        async for chunk in async_func(context, None):
-                            yield chunk
+            child_ctx, included = _prepare_child_context(template_name, for_extends=False)
+            async_func = included._namespace.get("render_stream_async")
+            if async_func is not None:
+                async for chunk in _stream_in_context(async_func(context, blocks), child_ctx):
+                    yield chunk
+            else:
+                sync_func = included._namespace.get("render_stream")
+                if sync_func is not None:
+                    for chunk in _sync_chunks_in_context(sync_func(context, blocks), child_ctx):
+                        yield chunk
                 else:
-                    sync_func = included._namespace.get("render_stream")
-                    if sync_func is not None:
-                        if blocks is not None:
-                            for chunk in sync_func(context, blocks):
-                                yield chunk
-                        else:
-                            for chunk in sync_func(context, None):
-                                yield chunk
-                    else:
-                        yield included.render(**context)
-            finally:
-                reset_render_context(token)
+                    yield included.render(**context)
         except TemplateNotFoundError, TemplateSyntaxError, TemplateRuntimeError:
             if ignore_missing:
                 return
@@ -414,26 +502,23 @@ def make_render_helpers(
     async def _extends_stream_async(
         template_name: str, context: dict[str, Any], blocks: dict[str, Any]
     ) -> AsyncIterator[str]:
-        child_ctx, parent, token = _enter_child_context(template_name, for_extends=True)
-        try:
-            blocks_to_use = _wrap_blocks_if_cached(blocks, child_ctx)
-            async_func = parent._namespace.get("render_stream_async")
-            if async_func is not None:
-                async for chunk in async_func(context, blocks_to_use):
-                    yield chunk
-            else:
-                sync_func = parent._namespace.get("render_stream")
-                if sync_func is None:
-                    raise TemplateRuntimeError(
-                        f"Template '{template_name}' not properly compiled: render_stream is None.",
-                        template_name=template_name,
-                        code=ErrorCode.NOT_COMPILED,
-                        suggestion="Ensure the template was compiled with streaming support.",
-                    )
-                for chunk in sync_func(context, blocks_to_use):
-                    yield chunk
-        finally:
-            reset_render_context(token)
+        child_ctx, parent = _prepare_child_context(template_name, for_extends=True)
+        blocks_to_use = _wrap_blocks_if_cached(blocks, child_ctx)
+        async_func = parent._namespace.get("render_stream_async")
+        if async_func is not None:
+            async for chunk in _stream_in_context(async_func(context, blocks_to_use), child_ctx):
+                yield chunk
+        else:
+            sync_func = parent._namespace.get("render_stream")
+            if sync_func is None:
+                raise TemplateRuntimeError(
+                    f"Template '{template_name}' not properly compiled: render_stream is None.",
+                    template_name=template_name,
+                    code=ErrorCode.NOT_COMPILED,
+                    suggestion="Ensure the template was compiled with streaming support.",
+                )
+            for chunk in _sync_chunks_in_context(sync_func(context, blocks_to_use), child_ctx):
+                yield chunk
 
     def _import_macros(
         template_name: str,
@@ -442,7 +527,7 @@ def make_render_helpers(
         names: list[str] | None = None,
     ) -> dict[str, Any]:
         render_ctx = get_render_context_required()
-        caller = render_ctx.template_name
+        caller = defining_name or render_ctx.template_name
         try:
             template_name = resolve_template_name(template_name, caller=caller)
         except TemplateNotFoundError as e:

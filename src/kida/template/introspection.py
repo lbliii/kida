@@ -7,10 +7,12 @@ via mixin inheritance.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
+from weakref import ref
 
 if TYPE_CHECKING:
     import weakref
+    from collections.abc import Callable
 
     from kida.analysis import BlockMetadata, DefMetadata, TemplateMetadata
     from kida.environment import Environment
@@ -226,7 +228,7 @@ class TemplateIntrospectionMixin:
         meta = self._metadata_cache
         if meta is None or not follow_extends:
             return meta
-        return self._metadata_following_extends(meta, seen=set())
+        return overlay_metadata(metadata_chain(cast("Template", self), meta))
 
     def depends_on(self) -> frozenset[str]:
         """Get context paths this template reads from the outside.
@@ -395,16 +397,13 @@ class TemplateIntrospectionMixin:
         # Avoid circular import at module level
         from kida.analysis import BlockAnalyzer, TemplateMetadata
 
-        # Check environment's shared analysis cache first (for included templates)
+        # A retained template and its replacement can both be analyzed.
+        # Check the defining object, even when the cached name still matches.
         env_for_cache = self._env_ref()
-        if (
-            env_for_cache is not None
-            and hasattr(env_for_cache, "_analysis_cache")
-            and self._name is not None
-        ):
+        if env_for_cache is not None and self._name is not None:
             cached = env_for_cache._analysis_cache.get(self._name)
-            if cached is not None:
-                self._metadata_cache = cached
+            if cached is not None and cached[0]() is self:
+                self._metadata_cache = cached[1]
                 return
 
         # Included templates are loaded so purity can see them. The
@@ -422,15 +421,15 @@ class TemplateIntrospectionMixin:
             top_level_depends_on=result.top_level_depends_on,
         )
 
-        # Store in environment's shared cache for reuse by other templates
-        if (
-            env_for_cache is not None
-            and hasattr(env_for_cache, "_analysis_cache")
-            and self._name is not None
-        ):
-            env_for_cache._analysis_cache[self._name] = self._metadata_cache
+        if env_for_cache is not None and self._name is not None:
+            env_for_cache._analysis_cache[self._name] = (
+                ref(cast("Template", self)),
+                self._metadata_cache,
+            )
 
-    def _resolve_analysis_template(self, name: str) -> Template | None:
+    def _resolve_analysis_template(
+        self, name: str, lookup: Callable[..., Template] | None = None
+    ) -> Template | None:
         """Load a related template for analysis, or None if it cannot be loaded."""
         from kida.exceptions import (
             TemplateNotFoundError,
@@ -442,7 +441,7 @@ class TemplateIntrospectionMixin:
         if env is None:
             return None
         try:
-            included = env.get_template(name, caller=self._name)
+            included = (lookup or env.get_template)(name, caller=self._name)
         except TemplateNotFoundError, TemplateSyntaxError, TemplateRuntimeError, RuntimeError:
             return None
         if (
@@ -453,34 +452,48 @@ class TemplateIntrospectionMixin:
             included._analyze()
         return included
 
-    def _metadata_following_extends(
-        self,
-        meta: TemplateMetadata,
-        seen: set[str],
-    ) -> TemplateMetadata:
-        """Overlay parent blocks onto ``meta`` without caching the overlay."""
-        identity = self._name if self._name is not None else f"id:{id(self)}"
-        if identity in seen or not meta.extends:
-            return meta
-        seen.add(identity)
-        parent = self._resolve_analysis_template(meta.extends)
-        if parent is None:
-            return meta
-        parent_own = parent._metadata_cache
-        if parent_own is None:
-            return meta
-        parent_meta = parent._metadata_following_extends(parent_own, seen)
-        if not parent_meta.blocks:
-            return meta
-        return type(meta)(
-            name=meta.name,
-            extends=meta.extends,
-            blocks={**parent_meta.blocks, **meta.blocks},
-            top_level_depends_on=meta.top_level_depends_on,
-        )
-
     def _analyze_defs(self) -> None:
         """Walk the AST to extract DefMetadata for all {% def %} nodes."""
         if self._optimized_ast is None:
             return
         self._def_metadata_cache = collect_def_metadata(self._optimized_ast, self._name)
+
+
+def metadata_chain(
+    template: Template, meta: TemplateMetadata, lookup: Callable[..., Template] | None = None
+) -> list[tuple[Template, TemplateMetadata]]:
+    """Resolve one leaf-to-root snapshot, stopping at a missing parent or cycle."""
+    chain = [(template, meta)]
+    seen: set[str] = set()
+    while meta.extends:
+        identity = template.name if template.name is not None else f"id:{id(template)}"
+        if identity in seen:
+            break
+        seen.add(identity)
+        if lookup is None:
+            env = template._env_ref()
+            if env is None:
+                break
+            lookup = env._chain_lookup()
+        parent = template._resolve_analysis_template(meta.extends, lookup)
+        if parent is None or parent._metadata_cache is None:
+            break
+        template, meta = parent, parent._metadata_cache
+        chain.append((template, meta))
+    return chain
+
+
+def overlay_metadata(chain: list[tuple[Template, TemplateMetadata]]) -> TemplateMetadata:
+    """Merge once in declaration order, with the nearest definition winning."""
+    leaf = chain[0][1]
+    if len(chain) == 1:
+        return leaf
+    blocks: dict[str, BlockMetadata] = {}
+    for _, meta in reversed(chain):
+        blocks.update(meta.blocks)
+    return type(leaf)(
+        name=leaf.name,
+        extends=leaf.extends,
+        blocks=blocks,
+        top_level_depends_on=leaf.top_level_depends_on,
+    )

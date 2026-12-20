@@ -1,20 +1,13 @@
 """Template inheritance mixin — block resolution across extends chain.
 
-Requires host class to define slots: _inheritance_chain_cache,
-_effective_blocks_cache, _extends_target,
-_local_blocks_sync, _local_blocks_stream, _local_blocks_async_stream,
-_env_ref, _name. Requires _get_env_limits() method.
-
-Thread-Safety (free-threaded Python 3.14+):
-    Attribute assignment and dict.setdefault are atomic in CPython.
-    The worst case without locking is benign redundant computation —
-    two threads may compute the same immutable chain and both store it.
-    Since results are idempotent, no lock is needed for correctness.
+The existing per-kind cache holds each immutable chain together with its
+block map. A render uses one pair throughout. Concurrent cache misses may
+compute redundant results, but never combine a map with another chain.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 if TYPE_CHECKING:
     from kida.environment import Environment
@@ -29,8 +22,7 @@ class TemplateInheritanceMixin:
 
     if TYPE_CHECKING:
         # Host attributes (from Template.__slots__ / __init__)
-        _inheritance_chain_cache: tuple[Template, ...] | None
-        _effective_blocks_cache: dict[str, dict[str, Any]]
+        _effective_blocks_cache: dict[str, tuple[tuple[Template, ...], dict[str, Any]]]
         _extends_target: str | None
         _local_blocks_sync: dict[str, Any]
         _local_blocks_stream: dict[str, Any]
@@ -52,6 +44,11 @@ class TemplateInheritanceMixin:
         for key, value in namespace.items():
             if not key.startswith("_block_") or not callable(value):
                 continue
+            # Full renders resolve functions in their module globals. Fragment
+            # renders use these maps. Bind both to the same callable, including
+            # freshly recompiled blocks, without wrapping unchanged ones again.
+            if value.__globals__ is namespace:
+                value = namespace[key] = namespace["_bind_source"](value)
             if key.endswith("_stream_async"):
                 async_stream_map[key[7:-13]] = value
             elif key.endswith("_stream"):
@@ -61,22 +58,21 @@ class TemplateInheritanceMixin:
 
         return sync_map, stream_map, async_stream_map
 
-    def _inheritance_chain(self) -> tuple[Template, ...] | list[Any]:
-        """Return [self, parent, grandparent, ...] for inherited block resolution."""
+    def _inheritance_chain(self) -> tuple[Template, ...]:
+        """Resolve ancestors once per fragment, even with automatic reload off.
+
+        Only the environment knows about explicit invalidation or eviction.
+        An inherited chain held by a child can outlive any of its parents.
+        """
         from kida.exceptions import TemplateRuntimeError
 
-        # Skip cache when auto_reload: parent templates can be reloaded independently
-        if not self._env.auto_reload:
-            cached_chain = self._inheritance_chain_cache
-            if cached_chain is not None:
-                return cached_chain  # Return cached tuple directly; callers only iterate
-
-        chain: list[Any] = [self]
-        current: Any = self
+        current = cast("Template", self)
+        chain = [current]
+        lookup = current._env._chain_lookup()
         max_depth, _ = self._get_env_limits()
         depth = 0
         while current._extends_target is not None and depth < max_depth:
-            parent = current._env.get_template(current._extends_target, caller=current._name)
+            parent = lookup(current._extends_target, caller=current._name)
             chain.append(parent)
             current = parent
             depth += 1
@@ -87,23 +83,23 @@ class TemplateInheritanceMixin:
                 template_name=self._name,
                 suggestion="Check for circular inheritance: A extends B extends A",
             )
-        # Atomic pointer swap — benign race if two threads compute simultaneously
-        if not self._env.auto_reload and self._inheritance_chain_cache is None:
-            self._inheritance_chain_cache = tuple(chain)
-        return chain
+        return tuple(chain)
 
-    def _effective_block_map(self, kind: str) -> dict[str, Any]:
-        """Build nearest-child-wins block map for render_block inheritance.
+    def _effective_block_map(self, kind: str) -> tuple[tuple[Template, ...], dict[str, Any]]:
+        """Return the resolved chain and nearest-child-wins block map together."""
+        env = self._env
+        if not env.auto_reload:
+            cached = self._effective_blocks_cache.get(kind)
+            if cached is not None:
+                # Check the parent's identity, not just its name. A targeted
+                # clear can replace any ancestor while leaving this child live.
+                for parent in cached[0][1:]:
+                    if parent.name is None or env._cache.get(parent.name) is not parent:
+                        break
+                else:
+                    return cached
 
-        kind: "sync" | "stream" | "async_stream"
-        Returns dict of block_name -> callable for that kind.
-        """
-        if not self._env.auto_reload:
-            cached_map = self._effective_blocks_cache.get(kind)
-            if cached_map is not None:
-                return cached_map
-
-        # Single-pass: collect all three kinds at once to avoid repeated chain traversal
+        chain = self._inheritance_chain()
         if kind == "sync":
             block_attrs = ("_local_blocks_sync",)
         elif kind == "stream":
@@ -115,11 +111,13 @@ class TemplateInheritanceMixin:
                 "_local_blocks_sync",
             )
         effective: dict[str, Any] = {}
-        for t in self._inheritance_chain():
+        for t in chain:
             for attr in block_attrs:
                 for name, fn in getattr(t, attr).items():
                     effective.setdefault(name, fn)
-        if not self._env.auto_reload:
-            # dict.setdefault is atomic — benign race if two threads compute simultaneously
-            self._effective_blocks_cache.setdefault(kind, effective)
-        return effective
+        result = (chain, effective)
+        if not env.auto_reload:
+            # Publish one complete pair per kind. A later invalidation is
+            # detected on read even if this render started before the edit.
+            self._effective_blocks_cache[kind] = result
+        return result

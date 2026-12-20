@@ -267,7 +267,19 @@ class ExpressionCompilationMixin:
             return ast.Constant(value=node.value)
         return self._precomputed_ref(node.value)
 
-    def _compile_name(self, node: Name, *, store: bool = False) -> ast.expr:
+    def _compile_guarded_value(self, node: Node) -> ast.expr:
+        """A direct optional name need not build a diagnostic on a miss.
+
+        Keep compound expressions strict so an undefined intermediate value
+        still short-circuits evaluation inside the deferred lambda.
+        """
+        from kida.nodes.expressions import Name
+
+        if isinstance(node, Name):
+            return self._compile_name(node, optional=True)
+        return self._compile_expr(node)
+
+    def _compile_name(self, node: Name, *, store: bool = False, optional: bool = False) -> ast.expr:
         """Compile variable reference."""
         ctx = ast.Store() if store else ast.Load()
         if store:
@@ -295,6 +307,7 @@ class ExpressionCompilationMixin:
                 ast.Name(id=ctx_name, ctx=ast.Load()),
                 ast.Name(id=scope_name, ctx=ast.Load()),
                 ast.Constant(value=node.name),
+                *([ast.Constant(value=True)] if optional else []),
             ],
             keywords=[],
         )
@@ -349,11 +362,13 @@ class ExpressionCompilationMixin:
             values=[self._compile_expr(v) for v in node.values],
         )
 
-    def _compile_getattr(self, node: Getattr) -> ast.expr:
+    def _compile_getattr(self, node: Getattr, *, coalescing: bool = False) -> ast.expr:
         """Compile attribute access (obj.attr)."""
         # Use _ga (cached _getattr) for LOAD_FAST instead of LOAD_GLOBAL.
         # Thunk mode uses _getattr directly (no preamble in thunk functions).
         ga_name = "_getattr" if getattr(self, "_ctx_override", None) else "_ga"
+        if coalescing:
+            ga_name = "_coalesce_getattr"
         return ast.Call(
             func=ast.Name(id=ga_name, ctx=ast.Load()),
             args=[
@@ -385,7 +400,7 @@ class ExpressionCompilationMixin:
         # These need to work even when the value is undefined
         if node.name in ("defined", "undefined"):
             # Generate: _is_defined(lambda: <value>) or not _is_defined(lambda: <value>)
-            value_lambda = self._make_deferred_lambda(self._compile_expr(node.value))
+            value_lambda = self._make_deferred_lambda(self._compile_guarded_value(node.value))
             test_call = ast.Call(
                 func=ast.Name(id="_is_defined", ctx=ast.Load()),
                 args=[value_lambda],
@@ -541,7 +556,14 @@ class ExpressionCompilationMixin:
         if node.name in ("default", "d"):
             # Generate: _default_safe(lambda: <value>, <default>, <boolean>)
             # This catches UndefinedError and returns the default value
-            value_lambda = self._make_deferred_lambda(self._compile_expr(node.value))
+            # A missing value returns before testing an explicit boolean flag.
+            # Its truth conversion can execute user code, so preserve that path.
+            value = (
+                self._compile_expr(node.value)
+                if len(node.args) > 1 or "boolean" in node.kwargs
+                else self._compile_guarded_value(node.value)
+            )
+            value_lambda = self._make_deferred_lambda(value)
             # Build args: default_value and boolean flag
             filter_args = [self._compile_expr(a) for a in node.args]
             filter_kwargs = {k: self._compile_expr(v) for k, v in node.kwargs.items()}
@@ -718,7 +740,7 @@ class ExpressionCompilationMixin:
         """
         # Warn when right side is a Filter — likely precedence mistake
         # e.g. {{ x ?? [] | length }} parses as {{ x ?? ([] | length) }}
-        from kida.nodes.expressions import Filter
+        from kida.nodes.expressions import Filter, Getattr
 
         if isinstance(node.right, Filter) and not node.right.parenthesized:
             self._emit_warning(
@@ -730,8 +752,30 @@ class ExpressionCompilationMixin:
                 f"the filter to the result, or add parentheses to clarify intent.",
             )
 
-        left = self._compile_expr(node.left)
+        # Only the final lookup feeds ?? directly. Keep intermediate lookups
+        # strict so a miss still short-circuits the rest of the expression.
+        left = (
+            self._compile_getattr(node.left, coalescing=True)
+            if isinstance(node.left, Getattr)
+            else self._compile_guarded_value(node.left)
+        )
         right = self._compile_expr(node.right)
+
+        # Local receivers and literal fallbacks have no evaluation side effects.
+        # Keep the getter (including sandbox policy) inside the exception guard.
+        if (
+            isinstance(node.left, Getattr)
+            and isinstance(left, ast.Call)
+            and isinstance(left.args[0], ast.Name)
+            and (
+                isinstance(right, ast.Constant) or (isinstance(right, ast.Tuple) and not right.elts)
+            )
+        ):
+            return ast.Call(
+                func=ast.Name(id="_coalesce_attr", ctx=ast.Load()),
+                args=[left.func, *left.args, right],
+                keywords=[],
+            )
 
         # _null_coalesce(lambda: left, lambda: right)
         return ast.Call(

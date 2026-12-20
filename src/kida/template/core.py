@@ -60,7 +60,6 @@ from kida.render_context import (
     async_render_context,
     get_render_context,
     make_render_context,
-    render_context,
     reset_render_context,
     set_render_context,
 )
@@ -69,6 +68,7 @@ from kida.template.error_enhancement import enhance_template_error
 from kida.template.helpers import (
     STATIC_NAMESPACE,
     add_polymorphic,
+    coalesce_attr,
     coerce_numeric,
     default_safe,
     getattr_preserve_none,
@@ -89,7 +89,7 @@ from kida.template.helpers import (
 from kida.template.inheritance import TemplateInheritanceMixin
 from kida.template.introspection import TemplateIntrospectionMixin
 from kida.template.loop_context import AsyncLoopContext, LoopContext
-from kida.template.render_helpers import make_render_helpers
+from kida.template.render_helpers import BlockSource, make_render_helpers
 from kida.utils.html import html_escape
 from kida.utils.safe_ops import make_arithmetic_guards
 
@@ -176,11 +176,10 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         "_code",
         "_declared_definitions",  # Top-level {% def %} / {% region %} names
         "_def_metadata_cache",  # Cached def introspection results
-        "_effective_blocks_cache",  # kind -> effective inherited block map
+        "_effective_blocks_cache",  # kind -> chain and inherited block map
         "_env_ref",
         "_extends_target",  # Literal parent name for inherited block lookup (or None)
         "_filename",
-        "_inheritance_chain_cache",  # Cached [self, parent, ...] resolution
         "_local_blocks_async_stream",  # Local async stream block funcs
         "_local_blocks_stream",  # Local stream block funcs
         "_local_blocks_sync",  # Local sync block funcs
@@ -231,8 +230,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         self._compile_warnings: list = []  # TemplateWarning instances
         self._def_metadata_cache: dict[str, DefMetadata] | None = None
         self._metadata_cache: TemplateMetadata | None = None
-        self._inheritance_chain_cache: tuple[Template, ...] | None = None
-        self._effective_blocks_cache: dict[str, dict[str, Any]] = {}
+        self._effective_blocks_cache: dict[str, tuple[tuple[Template, ...], dict[str, Any]]] = {}
         # Top-level {% def %} / {% region %} names — used by UndefinedError to
         # swap the generic ".get()/default()" hint for a more directed
         # "did you declare {% region <name> %} at the top level?" when a
@@ -244,7 +242,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
 
         # Build render helpers from factory (extracted to render_helpers.py)
         env_ref = self._env_ref
-        helpers = make_render_helpers(env_ref)
+        helpers = make_render_helpers(env_ref, name)
 
         # Execute the code to get the render function
         # Start with shared static namespace (copied once, not constructed)
@@ -294,6 +292,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
                 "_default_safe": default_safe,
                 "_is_defined": is_defined,
                 "_null_coalesce": null_coalesce,
+                "_coalesce_attr": coalesce_attr,
                 "_optional_call": optional_call,
                 "_add_polymorphic": guards.add(add_polymorphic),
                 "_markup_concat": guards.add(markup_concat),
@@ -359,7 +358,17 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         else:
             self._max_output_size = None
 
+        # A final dot lookup before ?? can signal absence with UNDEFINED
+        # instead of building a diagnostic that null_coalesce discards.
+        # Bind after policy installation so sandbox lookups stay authoritative.
+        getter = namespace["_getattr"]
+        namespace["_coalesce_getattr"] = safe_getattr if getter is strict_getattr else getter
+
         exec(code, namespace)
+        source_info = BlockSource(name, filename, source, self._declared_definitions)
+        namespace["_bind_source"] = source_info.bind
+        if "_globals_setup" in namespace:
+            namespace["_globals_setup"] = source_info.bind(namespace["_globals_setup"])
         self._render_func = namespace.get("render")
         self._render_stream_func = namespace.get("render_stream")
         self._render_stream_async_func = namespace.get("render_stream_async")
@@ -481,7 +490,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         env_globals = self._env.globals
         return dict(env_globals) if env_globals else {}
 
-    def _run_globals_setup_chain(self, ctx: dict[str, Any]) -> None:
+    def _run_globals_setup_chain(self, ctx: dict[str, Any], chain: tuple[Template, ...]) -> None:
         """Apply ``_globals_setup`` along the ``{% extends %}`` chain.
 
         ``_inheritance_chain()`` is ``[leaf, parent, …, root]``. Full ``render()``
@@ -492,16 +501,6 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         ``render_block`` / ``render_with_blocks`` must mirror that order so fragment
         scope matches a full page render for HTMX partials.
         """
-        # Reuse ``_inheritance_chain_cache`` when populated (e.g. after
-        # ``_effective_block_map`` in ``render_block``) so we do not call
-        # ``_inheritance_chain()`` again per render — same cost model as before
-        # globals-setup chaining.
-        if not self._env.auto_reload:
-            chain = self._inheritance_chain_cache
-            if chain is None:
-                chain = self._inheritance_chain()
-        else:
-            chain = self._inheritance_chain()
         for tmpl in chain:
             gs = tmpl._namespace.get("_globals_setup")
             if gs is not None:
@@ -556,7 +555,8 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         *,
         use_cached_blocks: bool = False,
         enhance_errors: bool = True,
-        run_globals_setup: bool = False,
+        fragment_chain: tuple[Template, ...] | None = None,
+        fragment_block: str | None = None,
     ) -> Iterator[tuple[dict[str, Any], Any, Any]]:
         """Common setup for sync render methods.
 
@@ -578,17 +578,29 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         parent_meta = parent_ctx._meta if parent_ctx else None
         max_extends, max_include = self._get_env_limits()
 
-        with render_context(
-            template_name=self._name,
-            filename=self._filename,
-            source=self._source,
+        # A standalone fragment has no enclosing leaf body to return to.
+        # Start in the nearest definition, so the bound block can use this
+        # context directly. Setup and nested blocks retain their own sources.
+        owner = self
+        if fragment_block is not None and fragment_chain is not None:
+            for template in fragment_chain:
+                if fragment_block in template._local_blocks_sync:
+                    owner = template
+                    break
+
+        render_ctx = make_render_context(
+            template_name=owner._name,
+            filename=owner._filename,
+            source=owner._source,
             cached_blocks=cached_blocks,
             cache_stats=cache_stats,
             parent_meta=parent_meta,
             max_extends_depth=max_extends,
             max_include_depth=max_include,
-        ) as render_ctx:
-            render_ctx.declared_definitions = self._declared_definitions
+        )
+        token = set_render_context(render_ctx)
+        try:
+            render_ctx.declared_definitions = owner._declared_definitions
             # Populate active RenderCapture with template name and context snapshot
             self._populate_render_capture(ctx)
 
@@ -604,14 +616,14 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
                     )
 
             if not enhance_errors:
-                if run_globals_setup:
-                    self._run_globals_setup_chain(ctx)
+                if fragment_chain is not None:
+                    self._run_globals_setup_chain(ctx, fragment_chain)
                 yield ctx, render_ctx, blocks_arg
                 return
 
             try:
-                if run_globals_setup:
-                    self._run_globals_setup_chain(ctx)
+                if fragment_chain is not None:
+                    self._run_globals_setup_chain(ctx, fragment_chain)
                 yield ctx, render_ctx, blocks_arg
             except TemplateRuntimeError:
                 raise
@@ -622,7 +634,9 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
                     e, (UndefinedError, TemplateNotFoundError, TemplateSyntaxError, SecurityError)
                 ):
                     raise
-                raise enhance_template_error(e, render_ctx, self._source) from e
+                raise enhance_template_error(e, render_ctx, owner._source) from e
+        finally:
+            reset_render_context(token)
 
     # ------------------------------------------------------------------
     # Fragment scaffold — shared setup for render_block / render_with_blocks
@@ -637,11 +651,13 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         args: tuple[Any, ...],
         kwargs: dict[str, Any],
         method_name: str,
+        fragment_chain: tuple[Template, ...],
+        block_name: str | None = None,
     ) -> Any:
         """Sync fragment-render scaffold.
 
-        Thin forwarder over ``_render_scaffold`` that sets
-        ``run_globals_setup=True`` so every sync fragment path binds
+        Pass the same chain used for block selection to ``_render_scaffold``
+        so every sync fragment path binds
         top-level ``{% let %} / {% def %} / {% region %} /
         {% from … import %}`` onto ``ctx`` in leaf → root order.
 
@@ -649,7 +665,9 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         ``render_block`` stays in the hot path for Bengal-style repeated
         fragment rendering.
         """
-        return self._render_scaffold(args, kwargs, method_name, run_globals_setup=True)
+        return self._render_scaffold(
+            args, kwargs, method_name, fragment_chain=fragment_chain, fragment_block=block_name
+        )
 
     @_asynccontextmanager
     async def _fragment_scaffold_async(
@@ -657,6 +675,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         args: tuple[Any, ...],
         kwargs: dict[str, Any],
         method_name: str,
+        fragment_chain: tuple[Template, ...],
     ) -> AsyncIterator[tuple[dict[str, Any], Any]]:
         """Async fragment-render scaffold.
 
@@ -680,7 +699,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
             max_include_depth=max_include,
         ) as render_ctx:
             render_ctx.declared_definitions = self._declared_definitions
-            self._run_globals_setup_chain(ctx)
+            self._run_globals_setup_chain(ctx, fragment_chain)
             yield ctx, render_ctx
 
     @property
@@ -842,13 +861,13 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
             TemplateRuntimeError: If block doesn't exist in template
             RuntimeError: If template not properly compiled
         """
-        effective = self._effective_block_map("sync")
+        chain, effective = self._effective_block_map("sync")
         block_func = effective.get(block_name)
 
         if block_func is None:
             raise self._missing_block_error(block_name, set(effective))
 
-        with self._fragment_scaffold(args, kwargs, "render_block") as (
+        with self._fragment_scaffold(args, kwargs, "render_block", chain, block_name) as (
             ctx,
             _render_ctx,
             _blocks_arg,
@@ -899,7 +918,8 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
             )
 
         # Validate block names exist in this template
-        available = set(self._effective_block_map("sync").keys())
+        chain, effective = self._effective_block_map("sync")
+        available = set(effective)
         unknown = set(block_overrides.keys()) - available
         if unknown:
             from difflib import get_close_matches
@@ -926,7 +946,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
             # Use default arg to capture html by value (avoid closure over loop var)
             _blocks[bname] = lambda ctx, _blocks, _html=html: _html
 
-        with self._fragment_scaffold(args, kwargs, "render_with_blocks") as (
+        with self._fragment_scaffold(args, kwargs, "render_with_blocks", chain) as (
             ctx,
             _render_ctx,
             _blocks_arg,
@@ -988,7 +1008,8 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         Returns:
             List of block names available for render_block()
         """
-        return list(self._effective_block_map("sync").keys())
+        _, effective = self._effective_block_map("sync")
+        return list(effective)
 
     async def render_async(self, *args: Any, **kwargs: Any) -> str:
         """Async wrapper for synchronous templates.
@@ -1130,13 +1151,15 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         """
         import inspect
 
-        effective = self._effective_block_map("async_stream")
+        chain, effective = self._effective_block_map("async_stream")
         block_func = effective.get(block_name)
 
         if block_func is None:
             raise self._missing_block_error(block_name, set(effective))
 
-        async with self._fragment_scaffold_async(args, kwargs, "render_block_stream_async") as (
+        async with self._fragment_scaffold_async(
+            args, kwargs, "render_block_stream_async", chain
+        ) as (
             ctx,
             render_ctx,
         ):
