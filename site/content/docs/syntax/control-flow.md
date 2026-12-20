@@ -308,6 +308,51 @@ Trim whitespace with `-`:
 - `{{-` trims whitespace before the expression
 - `-}}` trims whitespace after the expression
 
+### Why does Jinja2 leave extra blank lines?
+
+A receipt needs three lines. When you add a condition around “Paid”,
+two blank lines appear in the email. Make the spaces visible before
+changing the template. In a Python environment with `jinja2` and
+`kida-templates` installed, run this comparison.
+
+```python
+import jinja2
+import kida
+
+source = "Order\n  {% if paid %}\n  Paid\n  {% endif %}\nEnd"
+plain = jinja2.Environment()
+trimmed = jinja2.Environment(trim_blocks=True, lstrip_blocks=True)
+for env in (plain, trimmed):
+    print(repr(env.from_string(source).render(paid=True)))
+
+receipt = kida.Environment().from_string(
+    "Order\n{% if paid %}  Paid\n{% endif %}End"
+)
+assert receipt.render(paid=True) == "Order\n  Paid\nEnd"
+assert receipt.render(paid=False) == "Order\nEnd"
+```
+
+```text
+Default Jinja2     Both settings       Key
+Order              Order               ·  one space
+··                 ··Paid
+··Paid             End
+··
+End
+```
+
+The default rendering keeps indentation before each tag and the
+newline after it. [Jinja's whitespace controls](https://jinja.palletsprojects.com/en/stable/templates/#whitespace-control)
+handle them separately. `lstrip_blocks` clears the leading indentation
+on the tag line. `trim_blocks` removes the first newline after the tag.
+
+In the Kida version the line break after “Paid” belongs to the
+condition. Remove that line break and the paid receipt says “PaidEnd”.
+Check both branches before using a minus sign to trim a whole region.
+
+[Toggle each setting on the receipt](https://lbliii.github.io/lbliii/jinja-whitespace-visualizer/)
+to see exactly which spaces survive.
+
 ### Whitespace Trim vs Negative Numbers
 
 The `-` modifier must appear **immediately** after the delimiter with no space.

@@ -37,6 +37,8 @@ uv add fastapi uvicorn kida-templates
 
 ### 2. Configure Kida and add two endpoints
 
+Save this as `app.py`.
+
 ```python
 from urllib.parse import parse_qs
 
@@ -123,6 +125,28 @@ uv run uvicorn app:app --reload
 
 The repository includes a runnable, smoke-tested version at
 [`examples/fastapi_components`](https://github.com/lbliii/kida/tree/main/examples/fastapi_components).
+
+### 5. Check what FastAPI sends back
+
+In a
+second terminal, submit a title with an ampersand.
+
+```bash
+curl -sS http://127.0.0.1:8000/
+curl -sS --data-urlencode 'title=Salt & pepper' --data-urlencode 'summary=Ready' http://127.0.0.1:8000/preview
+```
+
+```text
+GET  /         → components.html             → form + article
+POST /preview  → render_block("preview")     →        article
+```
+
+The second response contains `Salt &amp; pepper` and one article with
+`id="preview"`. If the form appears twice after an update, inspect the
+POST response first. A form in that body points to a full render. A
+second nested article points to the swap. Replace the old article as a
+whole when the response includes its wrapper. A normal browser form
+submission navigates to the fragment unless a client handles the swap.
 
 ## Use the adapter with Starlette
 
