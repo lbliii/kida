@@ -10,7 +10,7 @@ Security Hardening (RFC: Markup Security Hardening):
 - Event handler attribute warnings
 - Context-specific escaping (JS, CSS, URL)
 
-All operations are O(n) single-pass with no ReDoS risk.
+Escaping is O(n) and does not use regular expressions.
 """
 
 from __future__ import annotations
@@ -179,6 +179,8 @@ class Markup(str):
         Returns:
             Markup instance containing the safe content.
         """
+        if cls is Markup and type(value) is str:
+            return str.__new__(cls, value)
         if hasattr(value, "__html__"):
             value = value.__html__()
         return super().__new__(cls, value)
@@ -400,11 +402,12 @@ def _escape_arg(value: Any) -> Any:
 
 
 def html_escape(value: Any) -> str:
-    """O(n) single-pass HTML escaping with type optimization.
+    """O(n) HTML escaping with type optimization.
 
     Returns plain str (for template._escape use).
 
-    Complexity: O(n) single-pass using str.translate().
+    Plain text uses bounded character searches. Strings needing escaping
+    use the same translation table for substitution and NUL removal.
 
     Security:
         - Escapes &, <, >, ", '
@@ -428,6 +431,17 @@ def html_escape(value: Any) -> str:
     # type() is str is False for Markup (str subclass), so this correctly
     # skips already-safe content. Avoids getattr/__html__ probe entirely.
     if type(value) is str:
+        # Native character searches avoid allocating a translated copy for
+        # ordinary labels and URLs. Keep this restricted to exact strings.
+        if (
+            "&" not in value
+            and "<" not in value
+            and ">" not in value
+            and '"' not in value
+            and "'" not in value
+            and "\x00" not in value
+        ):
+            return value
         return value.translate(_ESCAPE_TABLE)
 
     # Markup objects are already safe — return as plain str

@@ -902,3 +902,23 @@ class TestStripTagsFunction:
         result = strip_tags("<p>test</p>")
         assert isinstance(result, str)
         assert not isinstance(result, Markup)
+
+
+@pytest.mark.parametrize("text", ["", "A", "guide/first-steps", "開発" * 256, "🔎" * 512])
+def test_plain_text_escape_checks_every_translation_character(text):
+    from kida.utils.html import _ESCAPE_TABLE
+
+    assert html_escape(text) == text
+    for codepoint in _ESCAPE_TABLE:
+        for sample in (text + chr(codepoint), chr(codepoint) + text):
+            assert html_escape(sample) == sample.translate(_ESCAPE_TABLE)
+
+
+def test_string_subclass_cannot_hide_characters_from_plain_text_check():
+    class Label(str):
+        __slots__ = ()
+
+        def __contains__(self, item):
+            return False
+
+    assert html_escape(Label("<a&b>\x00")) == "&lt;a&amp;b&gt;"
