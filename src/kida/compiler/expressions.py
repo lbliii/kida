@@ -349,11 +349,13 @@ class ExpressionCompilationMixin:
             values=[self._compile_expr(v) for v in node.values],
         )
 
-    def _compile_getattr(self, node: Getattr) -> ast.expr:
+    def _compile_getattr(self, node: Getattr, *, coalescing: bool = False) -> ast.expr:
         """Compile attribute access (obj.attr)."""
         # Use _ga (cached _getattr) for LOAD_FAST instead of LOAD_GLOBAL.
         # Thunk mode uses _getattr directly (no preamble in thunk functions).
         ga_name = "_getattr" if getattr(self, "_ctx_override", None) else "_ga"
+        if coalescing:
+            ga_name = "_coalesce_getattr"
         return ast.Call(
             func=ast.Name(id=ga_name, ctx=ast.Load()),
             args=[
@@ -718,7 +720,7 @@ class ExpressionCompilationMixin:
         """
         # Warn when right side is a Filter — likely precedence mistake
         # e.g. {{ x ?? [] | length }} parses as {{ x ?? ([] | length) }}
-        from kida.nodes.expressions import Filter
+        from kida.nodes.expressions import Filter, Getattr
 
         if isinstance(node.right, Filter) and not node.right.parenthesized:
             self._emit_warning(
@@ -730,7 +732,13 @@ class ExpressionCompilationMixin:
                 f"the filter to the result, or add parentheses to clarify intent.",
             )
 
-        left = self._compile_expr(node.left)
+        # Only the final lookup feeds ?? directly. Keep intermediate lookups
+        # strict so a miss still short-circuits the rest of the expression.
+        left = (
+            self._compile_getattr(node.left, coalescing=True)
+            if isinstance(node.left, Getattr)
+            else self._compile_expr(node.left)
+        )
         right = self._compile_expr(node.right)
 
         # _null_coalesce(lambda: left, lambda: right)

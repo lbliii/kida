@@ -359,6 +359,12 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         else:
             self._max_output_size = None
 
+        # A final dot lookup before ?? can signal absence with UNDEFINED
+        # instead of building a diagnostic that null_coalesce discards.
+        # Bind after policy installation so sandbox lookups stay authoritative.
+        getter = namespace["_getattr"]
+        namespace["_coalesce_getattr"] = safe_getattr if getter is strict_getattr else getter
+
         exec(code, namespace)
         self._render_func = namespace.get("render")
         self._render_stream_func = namespace.get("render_stream")
