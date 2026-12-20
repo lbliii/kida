@@ -126,3 +126,40 @@ def test_early_async_close_of_inherited_stream():
     # asyncio.run finalizes any suspended nested generators in separate tasks.
     asyncio.run(read_one())
     assert not errors
+
+
+def test_standalone_inherited_block_needs_only_one_render_context(monkeypatch):
+    from kida.render_capture import captured_render
+    from kida.render_context import get_render_context, render_context
+    from kida.template.render_helpers import BlockSource
+
+    files = {
+        "page": '{% extends "layout" %}',
+        "layout": '{% extends "base" %}{% block title %}{{ owner() }} {{ title }}{% end %}',
+        "base": "{% block title %}default{% end %}",
+    }
+    env = Environment(loader=DictLoader(files), enable_capture=True, auto_reload=False)
+    page = env.get_template("page")
+
+    def unexpected_copy(self, rc):
+        pytest.fail("A standalone block can start directly in its defining source")
+
+    monkeypatch.setattr(BlockSource, "context", unexpected_copy)
+    with render_context(template_name="outer") as outer, captured_render() as capture:
+        result = page.render_block(
+            "title", title="<Docs>", owner=lambda: get_render_context().template_name
+        )
+        assert result == "layout &lt;Docs&gt;"
+        assert capture.template_name == "page"
+        assert get_render_context() is outer
+
+
+def test_leaf_setup_failure_keeps_leaf_location_for_parent_fragment():
+    files = {
+        "page": '{% extends "base" %}\n{% let title = node.titl %}',
+        "base": "{% block title %}{{ title }}{% end %}",
+    }
+    env = Environment(loader=DictLoader(files))
+    with pytest.raises(UndefinedError) as caught:
+        env.get_template("page").render_block("title", node={"title": "Docs"})
+    assert (caught.value.template, caught.value.lineno) == ("page", 2)

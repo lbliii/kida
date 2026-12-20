@@ -60,7 +60,6 @@ from kida.render_context import (
     async_render_context,
     get_render_context,
     make_render_context,
-    render_context,
     reset_render_context,
     set_render_context,
 )
@@ -555,6 +554,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         use_cached_blocks: bool = False,
         enhance_errors: bool = True,
         fragment_chain: tuple[Template, ...] | None = None,
+        fragment_block: str | None = None,
     ) -> Iterator[tuple[dict[str, Any], Any, Any]]:
         """Common setup for sync render methods.
 
@@ -576,17 +576,29 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         parent_meta = parent_ctx._meta if parent_ctx else None
         max_extends, max_include = self._get_env_limits()
 
-        with render_context(
-            template_name=self._name,
-            filename=self._filename,
-            source=self._source,
+        # A standalone fragment has no enclosing leaf body to return to.
+        # Start in the nearest definition, so the bound block can use this
+        # context directly. Setup and nested blocks retain their own sources.
+        owner = self
+        if fragment_block is not None and fragment_chain is not None:
+            for template in fragment_chain:
+                if fragment_block in template._local_blocks_sync:
+                    owner = template
+                    break
+
+        render_ctx = make_render_context(
+            template_name=owner._name,
+            filename=owner._filename,
+            source=owner._source,
             cached_blocks=cached_blocks,
             cache_stats=cache_stats,
             parent_meta=parent_meta,
             max_extends_depth=max_extends,
             max_include_depth=max_include,
-        ) as render_ctx:
-            render_ctx.declared_definitions = self._declared_definitions
+        )
+        token = set_render_context(render_ctx)
+        try:
+            render_ctx.declared_definitions = owner._declared_definitions
             # Populate active RenderCapture with template name and context snapshot
             self._populate_render_capture(ctx)
 
@@ -620,7 +632,9 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
                     e, (UndefinedError, TemplateNotFoundError, TemplateSyntaxError, SecurityError)
                 ):
                     raise
-                raise enhance_template_error(e, render_ctx, self._source) from e
+                raise enhance_template_error(e, render_ctx, owner._source) from e
+        finally:
+            reset_render_context(token)
 
     # ------------------------------------------------------------------
     # Fragment scaffold — shared setup for render_block / render_with_blocks
@@ -636,6 +650,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         kwargs: dict[str, Any],
         method_name: str,
         fragment_chain: tuple[Template, ...],
+        block_name: str | None = None,
     ) -> Any:
         """Sync fragment-render scaffold.
 
@@ -648,7 +663,9 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         ``render_block`` stays in the hot path for Bengal-style repeated
         fragment rendering.
         """
-        return self._render_scaffold(args, kwargs, method_name, fragment_chain=fragment_chain)
+        return self._render_scaffold(
+            args, kwargs, method_name, fragment_chain=fragment_chain, fragment_block=block_name
+        )
 
     @_asynccontextmanager
     async def _fragment_scaffold_async(
@@ -848,7 +865,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         if block_func is None:
             raise self._missing_block_error(block_name, set(effective))
 
-        with self._fragment_scaffold(args, kwargs, "render_block", chain) as (
+        with self._fragment_scaffold(args, kwargs, "render_block", chain, block_name) as (
             ctx,
             _render_ctx,
             _blocks_arg,
