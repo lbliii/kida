@@ -40,6 +40,8 @@ templates/                  ← loader root
 
 In `skills/page.html`, use `{% include "skills/_status.html" %}`. Leave `templates/` out of the name because the loader already supplies it. If a different badge appears, look for a second `_status.html` directly under the loader root.
 
+Once the loader finds the file, the partial still needs the right values. [Inspect the names a simple Jinja loop reads](https://lbliii.github.io/lbliii/jinja-template-variables/), then run the Kida example to check the required context. [Compare missing-name behavior and warm renders](https://lbliii.github.io/lbliii/jinja-kida-rendering/) before carrying over assumptions about undefined values.
+
 ### Watch the lookup change after a move
 
 You can reproduce the lookup without creating files. Install `jinja2` and run this example. The two dictionary keys represent the files under the loader root.
