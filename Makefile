@@ -142,11 +142,11 @@ DOCS_FURA = PYTHON_GIL=0 uv run --no-project --isolated --python 3.14t --with-re
 
 docs:
 	$(DOCS_FURA) check --content-only --warnings-as-errors
-	$(DOCS_FURA) export --fresh --base-path /kida --base-url https://lbliii.github.io/kida
+	$(DOCS_FURA) build --full --base-path /kida --base-url https://lbliii.github.io/kida
 
 docs-serve:
 	@echo "Starting documentation dev server..."
-	$(DOCS_FURA) serve --author
+	$(DOCS_FURA) serve
 
 # =============================================================================
 # Build & Release
