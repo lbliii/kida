@@ -103,6 +103,8 @@ scoping. Kida’s `{% set %}` is block-scoped and `{% let %}` is template-wide.
 If [a loop counter resets](https://lbliii.github.io/kida/docs/syntax/control-flow/#why-a-jinja2-loop-counter-resets) or [an include raises `TemplateNotFound`](https://lbliii.github.io/kida/docs/tutorials/refactor-safe-templates/#why-jinja2-cannot-find-a-template-in-the-same-folder),
 check scope and file lookup first. [Trace a browser or server problem](https://lbliii.github.io/lbliii/python-web-troubleshooting/).
 
+[Inspect Jinja template variables](https://lbliii.github.io/lbliii/jinja-template-variables/) · [Download the Python example](https://lbliii.github.io/lbliii/assets/labs/kida.zip) · [Jinja2 vs Kida template rendering](https://lbliii.github.io/lbliii/jinja-kida-rendering/)
+
 ## Where Kida runs
 
 - **Web apps.** Use [Chirp](https://github.com/lbliii/chirp) or add Kida to [Flask, Django or Starlette](https://lbliii.github.io/kida/docs/tutorials/).
