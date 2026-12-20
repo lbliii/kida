@@ -160,3 +160,23 @@ class TestAutoReload:
         # Template should still work
         result = env.get_template("test.html").render()
         assert result == "Hello"
+
+
+def test_choice_reload_switches_between_file_and_memory(tmp_path) -> None:
+    from kida import ChoiceLoader
+
+    layout = tmp_path / "layout"
+    layout.write_text("{% block nav %}file{% end %}")
+    entries = {"page": '{% extends "layout" %}'}
+    env = Environment(loader=ChoiceLoader([DictLoader(entries), FileSystemLoader(tmp_path)]))
+    page = env.get_template("page")
+    assert page.render_block("nav") == page.render() == "file"
+
+    # A source switch matters even if the bytes are initially identical.
+    entries["layout"] = layout.read_text()
+    assert env.get_template("layout").filename is None
+    entries["layout"] = "{% block nav %}override{% end %}"
+    assert page.render_block("nav") == page.render() == "override"
+    del entries["layout"]
+    assert page.render_block("nav") == page.render() == "file"
+    assert env.get_template("layout").filename == str(layout)

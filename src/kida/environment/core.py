@@ -1719,11 +1719,9 @@ class Environment:
             # Which file wins for this name today? Cheap for file loaders: a few stats.
             resolver = getattr(self.loader, "resolve_filename", None)
             resolved_filename = resolver(name) if resolver is not None else None
-            resolution_changed = (
-                resolved_filename is not None
-                and cached_filename is not None
-                and resolved_filename != cached_filename
-            )
+            # None from a resolver can mean a higher-priority in-memory
+            # source won. The old file's mtime says nothing about that source.
+            resolution_changed = resolver is not None and resolved_filename != cached_filename
 
             source_unchanged = False
             cached_mtime = self._template_mtimes.get(name)
@@ -1749,10 +1747,8 @@ class Environment:
                 source, filename = self.loader.get_source(name)
                 from kida.bytecode_cache import hash_source
 
-                if (
-                    filename is not None
-                    and cached_filename is not None
-                    and filename != cached_filename
+                if filename != cached_filename and (
+                    resolver is not None or (filename is not None and cached_filename is not None)
                 ):
                     return True
                 if hash_source(source) != self._template_hashes[name]:

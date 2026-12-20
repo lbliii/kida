@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
 import kida
-from kida import ChoiceLoader, Environment, FileSystemLoader, Markup
+from kida import ChoiceLoader, DictLoader, Environment, FileSystemLoader, Markup
 
 PAGE = "views/page.html"
 FILES = {
@@ -68,9 +68,12 @@ def sample(root, content, revision, scratch):
     return roots, paths_nav
 
 
-def make_env(roots, reload):
+def make_env(roots, reload, overrides=None):
+    loaders = [FileSystemLoader(root) for root in roots]
+    if overrides is not None:
+        loaders.insert(0, DictLoader(overrides))
     env = Environment(
-        loader=ChoiceLoader([FileSystemLoader(root) for root in roots]),
+        loader=ChoiceLoader(loaders),
         auto_reload=reload,
         bytecode_cache=False,
     )
@@ -105,8 +108,21 @@ def pilot(roots, nav):
         "node": {"title": "<Title>", "description": "Desc"},
         "nav_items": nav,
     }
-    for reload in (False, True):
-        run_mode(roots, nav, ctx, reload)
+    results = [run_mode(roots, nav, ctx, reload) for reload in (False, True)]
+
+    # Higher-priority virtual overrides must win even when the cached file
+    # has not changed. Check the actual navigation include in both modes.
+    overrides = {}
+    env = make_env(roots, True, overrides)
+    page = env.get_template(PAGE)
+    assert "&lt;Link&gt;" in page.render(ctx)
+    overrides["partials/nav.html"] = "<li>override</li>"
+    override = "<li>override</li>" in page.render_block(
+        "page_root", ctx
+    ) and "<li>override</li>" in page.render(ctx)
+    print("memory override visible", override)
+    if not all(results) or not override:
+        raise SystemExit("Stale output detected")
 
 
 def run_mode(roots, nav, ctx, reload):
@@ -143,6 +159,7 @@ def run_mode(roots, nav, ctx, reload):
     measure("warm full page", lambda: page.render(ctx))
     measure("warm page_root", lambda: page.render_block("page_root", ctx))
     measure("warm content", lambda: page.render_block("content", ctx), 20)
+    consistent = True
     for target, block, text in (
         ("partials/nav.html", "page_root", "<li>"),
         ("views/home.html", "content", "<article>"),
@@ -171,8 +188,10 @@ def run_mode(roots, nav, ctx, reload):
             sum(matches),
             "/ 7",
         )
+        consistent = consistent and all(matches)
         file.write_text(original)
         env.clear_template_cache([target])
+    return consistent
 
 
 def main():
@@ -183,7 +202,12 @@ def main():
     args = parser.parse_args()
     revision = git(args.furatena, "rev-parse", "--verify", f"{args.revision}^{{commit}}")
     print(platform.platform(), sys.version, "GIL", sys._is_gil_enabled())
-    print("Kida", kida.__file__, git(Path(kida.__file__).parent, "rev-parse", "HEAD"))
+    repo = Path(kida.__file__).resolve().parents[2]
+    print(
+        "Kida",
+        kida.__file__,
+        git(repo, "rev-parse", "HEAD") if (repo / ".git").exists() else "source export",
+    )
     print("Furatena", revision)
     logging.disable(logging.WARNING)
     with TemporaryDirectory() as tmp:
