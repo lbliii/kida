@@ -271,6 +271,7 @@ body.fura-root[data-fura-presentation] {
   & .sample {
     min-width: 0;
     padding: clamp(36px, 5vw, 84px) var(--g);
+    padding-left: min(var(--g), 80px);
     border-left: 1px solid;
     background: var(--reader-code-bg);
     align-content: center;
@@ -350,7 +351,7 @@ body.fura-root[data-fura-presentation] {
   }
   & .architect {
     display: grid;
-    grid-template-columns: 1fr 1.04fr;
+    grid-template-columns: 1fr 1fr;
     border-bottom: 1.5px solid;
   }
   & .plan {
