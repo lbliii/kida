@@ -44,6 +44,11 @@ class TemplateInheritanceMixin:
         for key, value in namespace.items():
             if not key.startswith("_block_") or not callable(value):
                 continue
+            # Full renders resolve functions in their module globals. Fragment
+            # renders use these maps. Bind both to the same callable, including
+            # freshly recompiled blocks, without wrapping unchanged ones again.
+            if value.__globals__ is namespace:
+                value = namespace[key] = namespace["_bind_source"](value)
             if key.endswith("_stream_async"):
                 async_stream_map[key[7:-13]] = value
             elif key.endswith("_stream"):

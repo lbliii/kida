@@ -7,6 +7,7 @@ Only Git blobs are read from the consumer. All template writes go to scratch.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import hashlib
 import logging
 import platform
@@ -92,6 +93,68 @@ def measure(name, fn, repetitions=1):
     print(f"{name:26} {median(samples):9.5f} ms")
 
 
+def check_inheritance(roots, ctx):
+    """Apply isolated author edits to the real Vanilla content block."""
+    from kida.exceptions import UndefinedError
+
+    home = "views/home.html"
+    source = (roots[0] / home).read_text()
+    files = {
+        home: source.replace("<article>", '<article>{% include "./badge.html" %}'),
+        "views/badge.html": "<b>{{ node.title }}</b>",
+        "layouts/badge.html": "wrong layout",
+    }
+    env = make_env(roots, True, files)
+    page = env.get_template(PAGE)
+    content = page.render_block("content", ctx)
+    rendered = page.render(ctx)
+    relative = "<b>&lt;Title&gt;</b>" in content and content in rendered
+    print("relative include matches", relative)
+
+    async def collect_async():
+        return [chunk async for chunk in page.render_stream_async(ctx)]
+
+    def matches(chunks):
+        return all(isinstance(chunk, str) for chunk in chunks) and "".join(chunks) == rendered
+
+    sync_ok = matches(list(page.render_stream(ctx)))
+    async_ok = matches(asyncio.run(collect_async()))
+    print("stream matches", sync_ok, "async stream matches", async_ok)
+
+    old = env.get_template_structure(PAGE)
+    assert old and "content" in old.block_names
+    files[home] = source.replace("block content", "block preview")
+    current = env.get_template_structure(PAGE)
+    assert current
+    refreshed = (
+        "preview" in current.block_names
+        and "content" in current.block_names
+        and current.block_hashes["content"] != old.block_hashes["content"]
+    )
+    print("manifest exposes preview and restored base content", refreshed)
+
+    typo = source.replace("<article>", "<article>\n{{ node.titl }}")
+    files[home] = typo
+    line = typo.splitlines().index("{{ node.titl }}") + 1
+    page = env.get_template(PAGE)
+    locations = []
+    for render in (lambda: page.render(ctx), lambda: page.render_block("content", ctx)):
+        try:
+            render()
+        except UndefinedError as error:
+            snippet = error.source_snippet
+            matches_line = snippet is not None and (line, "{{ node.titl }}") in snippet.lines
+            locations.append((error.template, error.lineno, error.suggestion, matches_line))
+    print("typo locations", locations)
+    return (
+        relative
+        and sync_ok
+        and async_ok
+        and refreshed
+        and locations == [(home, line, "dict.title", True)] * 2
+    )
+
+
 def pilot(roots, nav):
     ctx = {
         "site_name": "Audit",
@@ -108,6 +171,7 @@ def pilot(roots, nav):
         "node": {"title": "<Title>", "description": "Desc"},
         "nav_items": nav,
     }
+    inheritance_ok = check_inheritance(roots, ctx)
     results = [run_mode(roots, nav, ctx, reload) for reload in (False, True)]
 
     # Higher-priority virtual overrides must win even when the cached file
@@ -121,8 +185,8 @@ def pilot(roots, nav):
         "page_root", ctx
     ) and "<li>override</li>" in page.render(ctx)
     print("memory override visible", override)
-    if not all(results) or not override:
-        raise SystemExit("Stale output detected")
+    if not inheritance_ok or not all(results) or not override:
+        raise SystemExit("Output, manifest or diagnostic mismatch")
 
 
 def run_mode(roots, nav, ctx, reload):

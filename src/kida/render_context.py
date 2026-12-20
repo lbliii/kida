@@ -334,7 +334,7 @@ class RenderContext:
             # declared_definitions is per-template; the include/extends path
             # overrides this on the child context once the child template
             # has been resolved (see Template._render_scaffold and
-            # render_helpers._enter_child_context).
+            # render_helpers._prepare_child_context).
         )
 
     def child_context_for_extends(

@@ -89,7 +89,7 @@ from kida.template.helpers import (
 from kida.template.inheritance import TemplateInheritanceMixin
 from kida.template.introspection import TemplateIntrospectionMixin
 from kida.template.loop_context import AsyncLoopContext, LoopContext
-from kida.template.render_helpers import make_render_helpers
+from kida.template.render_helpers import BlockSource, make_render_helpers
 from kida.utils.html import html_escape
 from kida.utils.safe_ops import make_arithmetic_guards
 
@@ -364,6 +364,10 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         namespace["_coalesce_getattr"] = safe_getattr if getter is strict_getattr else getter
 
         exec(code, namespace)
+        source_info = BlockSource(name, filename, source, self._declared_definitions)
+        namespace["_bind_source"] = source_info.bind
+        if "_globals_setup" in namespace:
+            namespace["_globals_setup"] = source_info.bind(namespace["_globals_setup"])
         self._render_func = namespace.get("render")
         self._render_stream_func = namespace.get("render_stream")
         self._render_stream_async_func = namespace.get("render_stream_async")

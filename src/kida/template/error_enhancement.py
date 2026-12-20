@@ -82,6 +82,20 @@ def enhance_template_error(
         TemplateRuntimeError,
         build_source_snippet,
     )
+    from kida.render_context import RenderContext, get_render_context
+
+    # Native exceptions must reach {% fallback %} unchanged. By the time an
+    # uncaught one reaches the render boundary, the active context has already
+    # unwound. Generated functions keep their own _rc for line tracking.
+    tb = error.__traceback__
+    while tb is not None:
+        frame = tb.tb_frame
+        if frame.f_globals.get("_get_render_ctx") is get_render_context:
+            origin = frame.f_locals.get("_rc")
+            if isinstance(origin, RenderContext):
+                render_ctx = origin
+                source = origin.source
+        tb = tb.tb_next
 
     template_name = render_ctx.template_name
     lineno = render_ctx.line
