@@ -32,7 +32,16 @@ FILES = {
         "shell.html",
         "partials/nav.html",
     ),
-    "catalog/_templates": ("layouts/fura_shell.html", "partials/head_meta.html"),
+    "catalog/_templates": (
+        "layouts/fura_shell.html",
+        "partials/head_meta.html",
+        # Precompilation follows static includes even in inactive branches.
+        "partials/agent_discovery.html",
+        "partials/edition_lifecycle_banner.html",
+        "partials/landing.html",
+        "partials/locale_switcher.html",
+        "partials/version_fallback_notice.html",
+    ),
 }
 
 
@@ -70,14 +79,14 @@ def sample(root, content, revision, scratch):
     return roots, paths_nav
 
 
-def make_env(roots, reload, overrides=None):
+def make_env(roots, reload, overrides=None, *, bytecode_cache=False):
     loaders = [FileSystemLoader(root) for root in roots]
     if overrides is not None:
         loaders.insert(0, DictLoader(overrides))
     env = Environment(
         loader=ChoiceLoader(loaders),
         auto_reload=reload,
-        bytecode_cache=False,
+        bytecode_cache=bytecode_cache,
     )
     env.filters["doc_body"] = lambda node: Markup("<p>trusted</p>")
     env.filters["boost_doc_links"] = lambda body: body
@@ -231,6 +240,23 @@ def check_reload(roots, ctx):
         shell.write_text(source)
 
 
+def check_precompiled(roots, ctx):
+    """Compare the complete precompiled inheritance tree with fresh compilation."""
+    from kida.bytecode_cache import BytecodeCache
+
+    env = make_env(roots, False)
+    page = env.get_template(PAGE)
+    with TemporaryDirectory() as tmp:
+        cache = Path(tmp)
+        report = env.precompile(names=[PAGE], cache=cache)
+        assert report.ok, report
+        runtime = make_env(roots, False, bytecode_cache=BytecodeCache(cache, readonly=True))
+        sealed = runtime.get_template(PAGE)
+        assert sealed.render(ctx) == page.render(ctx)
+        assert sealed.render_block("page_root", ctx) == page.render_block("page_root", ctx)
+        print("precompiled page and navigation match")
+
+
 def pilot(roots, nav):
     ctx = {
         "site_name": "Audit",
@@ -247,6 +273,7 @@ def pilot(roots, nav):
         "node": {"title": "<Title>", "description": "Desc"},
         "nav_items": nav,
     }
+    check_precompiled(roots, ctx)
     inheritance_ok = check_inheritance(roots, ctx)
     results = [run_mode(roots, nav, ctx, reload) for reload in (False, True)]
 
@@ -296,8 +323,15 @@ def run_mode(roots, nav, ctx, reload):
         measure("two concurrent page pairs", lambda: list(pool.map(pair, range(2))))
     measure("cold env + leaf load", lambda: make_env(roots, reload).get_template(PAGE))
     measure("cold env + full page", lambda: make_env(roots, reload).get_template(PAGE).render(ctx))
-    measure("warm leaf load", lambda: env.get_template(PAGE), 100)
-    measure("warm full page", lambda: page.render(ctx))
+    assert env.get_template(PAGE) is page
+    measure("warm leaf load", lambda: env.get_template(PAGE), 1000 if reload else 30000)
+    measure("warm full page", lambda: page.render(ctx), 20)
+    # Isolate page and layout costs from the recursive navigation component.
+    empty_ctx = dict(ctx, nav_items=[])
+    empty = page.render(empty_ctx)
+    assert "<li>" not in empty and page.render_block("content", empty_ctx) in empty
+    print("empty nav html", hashlib.sha256(empty.encode()).hexdigest())
+    measure("warm empty nav page", lambda: page.render(empty_ctx), 30)
     measure("warm page_root", lambda: page.render_block("page_root", ctx))
     measure("warm content", lambda: page.render_block("content", ctx), 20)
     manifest = env.get_template_structure(PAGE)
