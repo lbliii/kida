@@ -53,6 +53,16 @@ logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from os import stat_result
+
+
+type FileStamp = tuple[int, int, int, int]
+type FileProbe = tuple[str, FileStamp, int]
+
+
+def file_stamp(st: stat_result) -> FileStamp:
+    """Catch same-size replacements even when a writer preserves the mtime."""
+    return st.st_mtime_ns, st.st_ctime_ns, st.st_dev, st.st_ino
 
 
 class FileSystemLoader:
@@ -108,17 +118,14 @@ class FileSystemLoader:
 
     def get_source(self, name: str) -> tuple[str, str]:
         """Load template source from filesystem."""
-        for base, base_resolved in zip(self._paths, self._resolved_bases, strict=True):
-            path = base / name
-            try:
-                resolved = path.resolve()
-                resolved.relative_to(base_resolved)
-            except ValueError:
-                raise TemplateNotFoundError(
-                    f"Template '{name}' attempts path traversal outside search path"
-                ) from None
-            if path.is_file():
-                return path.read_text(self._encoding), str(path)
+        source, filename, _ = self._get_source_with_probe(name)
+        return source, filename
+
+    def _get_source_with_probe(self, name: str) -> tuple[str, str, FileProbe]:
+        """Keep the stat from before the read, even if compilation takes time."""
+        info = self._resolve_file(name, required=True)
+        if info is not None:
+            return Path(info[0]).read_text(self._encoding), info[0], info
 
         raise TemplateNotFoundError(
             f"Template '{name}' not found in: {', '.join(str(p) for p in self._paths)}"
@@ -134,13 +141,17 @@ class FileSystemLoader:
         winner = self._resolve_file(name)
         return winner[0] if winner is not None else None
 
-    def _resolve_file(self, name: str) -> tuple[str, int, int] | None:
-        """Return the winning filename, mtime and size from one file check."""
+    def _resolve_file(self, name: str, *, required: bool = False) -> FileProbe | None:
+        """Return the winning filename, file stamp and size from one file check."""
         for base, base_resolved in zip(self._paths, self._resolved_bases, strict=True):
             path = base / name
             try:
                 path.resolve().relative_to(base_resolved)
             except ValueError:
+                if required:
+                    raise TemplateNotFoundError(
+                        f"Template '{name}' attempts path traversal outside search path"
+                    ) from None
                 return None
             try:
                 st = path.stat()
@@ -148,7 +159,7 @@ class FileSystemLoader:
                 # Like Path.is_file(), continue searching on unreadable entries.
                 continue
             if stat.S_ISREG(st.st_mode):
-                return str(path), st.st_mtime_ns, st.st_size
+                return str(path), file_stamp(st), st.st_size
         return None
 
     def list_templates(self) -> list[str]:
@@ -280,9 +291,16 @@ class ChoiceLoader:
 
     def get_source(self, name: str) -> tuple[str, str | None]:
         """Try each loader in order, return first match."""
+        source, filename, _ = self._get_source_with_probe(name)
+        return source, filename
+
+    def _get_source_with_probe(self, name: str) -> tuple[str, str | None, FileProbe | None]:
         for loader in self._loaders:
             try:
-                return loader.get_source(name)
+                if type(loader) is FileSystemLoader:
+                    return loader._get_source_with_probe(name)
+                source, filename = loader.get_source(name)
+                return source, filename, None
             except TemplateNotFoundError:
                 continue
         raise TemplateNotFoundError(
@@ -295,18 +313,33 @@ class ChoiceLoader:
         Returns None when the winning child is not file-backed or cannot say,
         so callers fall back to comparing source text.
         """
+        return self._resolve_for_reload(name)[0]
+
+    def _resolve_for_reload(self, name: str) -> tuple[str | None, FileProbe | None]:
+        """Keep the winning stat only when all candidates so far are built-in files.
+
+        A custom or virtual loader can change its answer between calls, even
+        when the fallback file has not changed.
+        """
+        files_only = True
         for loader in self._loaders:
+            if files_only and type(loader) is FileSystemLoader:
+                info = loader._resolve_file(name)
+                if info is not None:
+                    return info[0], info
+                continue
+            files_only = False
             resolver = getattr(loader, "resolve_filename", None)
             if resolver is not None:
                 found = resolver(name)
                 if found is not None:
-                    return str(found)
+                    return str(found), None
                 continue
             try:
-                return loader.get_source(name)[1]
+                return loader.get_source(name)[1], None
             except TemplateNotFoundError:
                 continue
-        return None
+        return None, None
 
     def list_templates(self) -> list[str]:
         """Merge template lists from all loaders (deduplicated, sorted)."""

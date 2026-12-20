@@ -34,7 +34,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal
 
 from kida.environment.filters import DEFAULT_FILTERS
-from kida.environment.loaders import FileSystemLoader
+from kida.environment.loaders import ChoiceLoader, FileSystemLoader, file_stamp
 from kida.environment.protocols import validate_filter, validate_loader, validate_test
 from kida.environment.registry import FilterRegistry
 from kida.environment.tests import DEFAULT_TESTS
@@ -193,6 +193,7 @@ if TYPE_CHECKING:
 
     from kida.analysis.metadata import TemplateMetadata, TemplateStructureManifest
     from kida.bytecode_cache import BytecodeCache, PrecompileReport
+    from kida.environment.loaders import FileProbe, FileStamp
     from kida.environment.protocols import Loader
     from kida.environment.terminal import TerminalCaps
     from kida.extensions import Extension
@@ -214,6 +215,10 @@ DEFAULT_TEMPLATE_CACHE_SIZE = 400
 DEFAULT_FRAGMENT_CACHE_SIZE = 1000
 DEFAULT_FRAGMENT_TTL = 300.0  # seconds
 logger = logging.getLogger(__name__)
+
+
+# One inheritance walk only. Never publish probes on an environment or template.
+type _FileProbes = dict[str, tuple[object, Template, FileProbe]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -491,11 +496,8 @@ class Environment:
     _fragment_cache: LRUCache[str, str] = field(init=False)
     # Source hashes for cache invalidation (template_name -> source_hash)
     _template_hashes: dict[str, str] = field(init=False, default_factory=dict)
-    # File mtimes for fast stale check (filename -> mtime_ns); skip hash when mtime unchanged
-    # Source size recorded next to the mtime. An edit that keeps the same mtime
-    # (git checkout, rsync -t, cp -p, coarse filesystem clocks) still changes the size
-    # unless it is byte-for-byte the same length, which the hash check covers when
-    # the mtime differs.
+    # Compare the entire file stamp and size before skipping a source hash.
+    _template_mtimes: dict[str, FileStamp] = field(init=False, default_factory=dict)
     _template_sizes: dict[str, int] = field(init=False, default_factory=dict)
     # name -> {imported template name: the Template object this one was checked against}
     _template_deps: dict[str, dict[str, Any]] = field(init=False, default_factory=dict)
@@ -503,7 +505,6 @@ class Environment:
     # Templates whose imported signatures are being collected right now. Two templates
     # that import each other would otherwise compile each other forever.
     _collecting_imports: set[str] = field(init=False, default_factory=set, repr=False)
-    _template_mtimes: dict[str, int] = field(init=False, default_factory=dict)
     # A name can outlive its loaded template. Do not retain evicted templates.
     _analysis_cache: dict[str, tuple[weakref.ref[Template], TemplateMetadata]] = field(
         init=False, default_factory=dict
@@ -1139,6 +1140,25 @@ class Environment:
             using hash comparison. If source changed, cache is invalidated and template
             is reloaded. This ensures templates reflect filesystem changes.
         """
+        return self._get_template(name, caller=caller)
+
+    def _chain_lookup(self) -> Callable[..., Template]:
+        """Share successful filesystem probes within a single inheritance walk."""
+        lookup = self.get_template
+        if (
+            not self.auto_reload
+            or type(self.loader) not in (FileSystemLoader, ChoiceLoader)
+            or getattr(lookup, "__func__", None) is not Environment.get_template
+        ):
+            return lookup
+
+        from functools import partial
+
+        return partial(self._get_template, probes={})
+
+    def _get_template(
+        self, name: str, *, caller: str | None = None, probes: _FileProbes | None = None
+    ) -> Template:
         if self.loader is None:
             from kida.exceptions import ErrorCode, TemplateRuntimeError
 
@@ -1169,11 +1189,15 @@ class Environment:
             # and stat can block, so avoid serializing unrelated cache hits.
             previous = self._cache.get(name)
             if previous is not None:
-                try:
-                    file_info = loader._resolve_file(name)
-                except OSError:
-                    # Retry via the normal stale check and its source fallback.
-                    file_info = None
+                saved = probes.get(name) if probes is not None else None
+                if saved and saved[0] is loader and saved[1] is previous:
+                    file_info = saved[2]
+                else:
+                    try:
+                        file_info = loader._resolve_file(name)
+                    except OSError:
+                        # Retry via the normal stale check and its source fallback.
+                        file_info = None
 
         with self._cache_lock:
             # Check cache (thread-safe LRU)
@@ -1186,7 +1210,7 @@ class Environment:
                     if previous is not cached or self.loader is not loader:
                         previous = None
                         file_info = None
-                    if self._is_template_stale(name, previous, file_info):
+                    if self._is_template_stale(name, previous, file_info, probes):
                         # Source changed - invalidate cache and reload
                         self._cache.delete(name)
                         self._template_hashes.pop(name, None)
@@ -1207,7 +1231,12 @@ class Environment:
 
             # Load and compile
             log_cache("memory", "miss", name)
-            source, filename = self.loader.get_source(name)
+            loader = self.loader
+            if type(loader) is FileSystemLoader or type(loader) is ChoiceLoader:
+                source, filename, load_info = loader._get_source_with_probe(name)
+            else:
+                source, filename = loader.get_source(name)
+                load_info = None
 
             # A sealed precompiled cache is addressed by name and ABI tag.
             # Hashing the source would defeat that load and is skipped.
@@ -1232,11 +1261,15 @@ class Environment:
             self._cache.set(name, template)
             if source_hash is not None:
                 self._template_hashes[name] = source_hash
-                # Record mtime for fast stale checks (skip hash when mtime unchanged)
-                if filename is not None:
+                # A post-compile stat can describe a newer edit than the source
+                # just compiled. Use the built-in loader's pre-read observation.
+                if load_info is not None:
+                    self._template_mtimes[name] = load_info[1]
+                    self._template_sizes[name] = load_info[2]
+                elif filename is not None:
                     try:
                         st = Path(filename).stat()
-                        self._template_mtimes[name] = st.st_mtime_ns
+                        self._template_mtimes[name] = file_stamp(st)
                         self._template_sizes[name] = st.st_size
                     except OSError:
                         self._template_mtimes.pop(name, None)
@@ -1692,13 +1725,14 @@ class Environment:
         self,
         name: str,
         cached_template: Template | None = None,
-        file_info: tuple[str, int, int] | None = None,
+        file_info: FileProbe | None = None,
+        probes: _FileProbes | None = None,
     ) -> bool:
         """Check if a cached template is stale.
 
         A template is stale when any of these changed since it was compiled:
 
-        1. its source (mtime and size first, then a source hash),
+        1. its source (file stamp and size first, then a source hash),
         2. which file the loader resolves the name to (a higher-priority search
            path gained or lost a file with the same name), or
         3. when validate_calls is on, a template it imports components from
@@ -1707,7 +1741,8 @@ class Environment:
         Args:
             name: Template identifier
             cached_template: Cache entry revalidated under the environment lock.
-            file_info: Filename, mtime and size from its filesystem probe.
+            file_info: Filename, file stamp and size from its filesystem probe.
+            probes: File observations local to this inheritance walk.
 
         Returns:
             True if the cached template must be recompiled, False if unchanged
@@ -1722,29 +1757,40 @@ class Environment:
             if cached_template is None:
                 cached_template = self._cache.get(name)
             cached_filename = cached_template.filename if cached_template is not None else None
-            if file_info is not None:
-                filename, mtime, size = file_info
-                if (
-                    filename == cached_filename
-                    and self._template_mtimes.get(name) == mtime
-                    and self._template_sizes.get(name) == size
-                ):
-                    return self._dependencies_changed(name)
+            loader = self.loader
+            resolver = getattr(loader, "resolve_filename", None)
+            if type(loader) is ChoiceLoader:
+                saved = probes.get(name) if probes is not None else None
+                if saved and saved[0] is loader and saved[1] is cached_template:
+                    file_info = saved[2]
+                    resolved_filename = file_info[0]
+                else:
+                    resolved_filename, file_info = loader._resolve_for_reload(name)
+            elif file_info is not None:
+                resolved_filename = file_info[0]
+            else:
+                resolved_filename = resolver(name) if resolver is not None else None
 
-            # Which file wins for this name today? Cheap for file loaders: a few stats.
-            resolver = getattr(self.loader, "resolve_filename", None)
-            resolved_filename = resolver(name) if resolver is not None else None
             # None from a resolver can mean a higher-priority in-memory
             # source won. The old file's mtime says nothing about that source.
             resolution_changed = resolver is not None and resolved_filename != cached_filename
 
             source_unchanged = False
             cached_mtime = self._template_mtimes.get(name)
-            if cached_mtime is not None and not resolution_changed and cached_filename is not None:
+            if file_info is not None:
+                _, mtime, size = file_info
+                source_unchanged = (
+                    not resolution_changed
+                    and cached_mtime == mtime
+                    and self._template_sizes.get(name) == size
+                )
+            elif (
+                cached_mtime is not None and not resolution_changed and cached_filename is not None
+            ):
                 try:
                     st = Path(cached_filename).stat()
                     cached_size = self._template_sizes.get(name)
-                    if st.st_mtime_ns == cached_mtime and (
+                    if file_stamp(st) == cached_mtime and (
                         cached_size is None or st.st_size == cached_size
                     ):
                         source_unchanged = True
@@ -1769,6 +1815,24 @@ class Environment:
                 if hash_source(source) != self._template_hashes[name]:
                     return True
 
+                if (
+                    file_info is not None
+                    and filename is not None
+                    and filename == cached_filename
+                    and not resolution_changed
+                ):
+                    # An identical save only needs one hash check. Require the
+                    # same file on both sides of the read before recording it.
+                    st = Path(filename).stat()
+                    if (filename, file_stamp(st), st.st_size) != file_info:
+                        return True
+                    self._template_mtimes[name] = file_info[1]
+                    self._template_sizes[name] = file_info[2]
+
+            if probes is not None:
+                if file_info is not None and cached_template is not None:
+                    probes[name] = (loader, cached_template, file_info)
+                return self._dependencies_changed(name, probes)
             return self._dependencies_changed(name)
         except TemplateNotFoundError, OSError, UnicodeDecodeError:
             return True
@@ -1794,7 +1858,7 @@ class Environment:
         if deps:
             self._template_deps[name] = deps
 
-    def _dependencies_changed(self, name: str) -> bool:
+    def _dependencies_changed(self, name: str, probes: _FileProbes | None = None) -> bool:
         deps = self._template_deps.get(name)
         if not deps:
             return False
@@ -1804,7 +1868,10 @@ class Environment:
         try:
             for dep_name, recorded in deps.items():
                 try:
-                    current = self.get_template(dep_name)
+                    if probes is None:
+                        current = self.get_template(dep_name)
+                    else:
+                        current = self._get_template(dep_name, probes=probes)
                 except TemplateError:
                     return True
                 if current is not recorded:
@@ -1879,11 +1946,12 @@ class Environment:
                     return cached.manifest
 
             try:
-                template = self.get_template(name)
+                lookup = self._chain_lookup()
+                template = lookup(name)
                 local = template.template_metadata()
                 if local is None:
                     return None
-                chain = metadata_chain(template, local)
+                chain = metadata_chain(template, local, lookup)
             except TemplateNotFoundError, TemplateSyntaxError:
                 return None
 

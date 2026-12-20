@@ -12,6 +12,7 @@ from weakref import ref
 
 if TYPE_CHECKING:
     import weakref
+    from collections.abc import Callable
 
     from kida.analysis import BlockMetadata, DefMetadata, TemplateMetadata
     from kida.environment import Environment
@@ -426,7 +427,9 @@ class TemplateIntrospectionMixin:
                 self._metadata_cache,
             )
 
-    def _resolve_analysis_template(self, name: str) -> Template | None:
+    def _resolve_analysis_template(
+        self, name: str, lookup: Callable[..., Template] | None = None
+    ) -> Template | None:
         """Load a related template for analysis, or None if it cannot be loaded."""
         from kida.exceptions import (
             TemplateNotFoundError,
@@ -438,7 +441,7 @@ class TemplateIntrospectionMixin:
         if env is None:
             return None
         try:
-            included = env.get_template(name, caller=self._name)
+            included = (lookup or env.get_template)(name, caller=self._name)
         except TemplateNotFoundError, TemplateSyntaxError, TemplateRuntimeError, RuntimeError:
             return None
         if (
@@ -457,7 +460,7 @@ class TemplateIntrospectionMixin:
 
 
 def metadata_chain(
-    template: Template, meta: TemplateMetadata
+    template: Template, meta: TemplateMetadata, lookup: Callable[..., Template] | None = None
 ) -> list[tuple[Template, TemplateMetadata]]:
     """Resolve one leaf-to-root snapshot, stopping at a missing parent or cycle."""
     chain = [(template, meta)]
@@ -467,7 +470,12 @@ def metadata_chain(
         if identity in seen:
             break
         seen.add(identity)
-        parent = template._resolve_analysis_template(meta.extends)
+        if lookup is None:
+            env = template._env_ref()
+            if env is None:
+                break
+            lookup = env._chain_lookup()
+        parent = template._resolve_analysis_template(meta.extends, lookup)
         if parent is None or parent._metadata_cache is None:
             break
         template, meta = parent, parent._metadata_cache

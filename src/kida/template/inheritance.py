@@ -68,10 +68,11 @@ class TemplateInheritanceMixin:
 
         current = cast("Template", self)
         chain = [current]
+        lookup = current._env._chain_lookup()
         max_depth, _ = self._get_env_limits()
         depth = 0
         while current._extends_target is not None and depth < max_depth:
-            parent = current._env.get_template(current._extends_target, caller=current._name)
+            parent = lookup(current._extends_target, caller=current._name)
             chain.append(parent)
             current = parent
             depth += 1
