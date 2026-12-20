@@ -576,6 +576,20 @@ CORPUS: list[ParityCase] = [
         "page",
         "content",
     ),
+    _mk(
+        "44.nested_override.call_slot.d1",
+        {
+            "base": "{% block outer %}[{% block inner %}old{% end %}]{% end %}",
+            "page": (
+                '{% extends "base" %}'
+                "{% def wrap() %}<b>{% slot %}</b>{% end %}"
+                "{% block inner %}{% call wrap() %}{{ title }}{% end %}{% end %}"
+            ),
+        },
+        "page",
+        "outer",
+        {"title": "<docs>"},
+    ),
 ]
 
 

@@ -65,9 +65,10 @@ def plan_block_render_modes(
     rebinds_append: bool,
     template_has_regions: bool,
     template_has_async: bool,
+    nested_dispatch: bool = False,
 ) -> BlockRenderModePlan:
     """Choose direct compilation or sync-AST transformation for each variant."""
-    direct_stream = is_region or rebinds_append or template_has_regions
+    direct_stream = is_region or rebinds_append or template_has_regions or nested_dispatch
     direct_async_stream = direct_stream or template_has_async
     return BlockRenderModePlan(
         stream=(
