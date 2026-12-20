@@ -282,3 +282,29 @@ The same applies to block tags:
 - [[docs/syntax/variables|Variables]] — Output expressions
 - [[docs/syntax/filters|Filters]] — Transform values
 - [[docs/syntax/functions|Functions]] — Reusable template functions
+
+## Why a Jinja2 loop counter resets
+
+If you only need row numbers, use `{{ loop.index }}`. If you want a total after the loop, Jinja’s local assignments won’t preserve the count outside it. For `items = [True, False, True]`, the following renders 2.
+
+```jinja2
+{% set ns = namespace(n=0) %}
+{% for ok in items %}
+  {% if ok %}{% set ns.n = ns.n + 1 %}{% endif %}
+{% endfor %}
+{{ ns.n }}
+```
+
+[Jinja’s namespace object](https://jinja.palletsprojects.com/en/stable/templates/#assignments) keeps the value across loop iterations. For a simple count, you can also compute the total in Python.
+
+If you’re porting a template to [Kida](./), use `export` to assign to the outer template scope.
+
+```kida
+{% let n = 0 %}
+{% for ok in items %}
+  {% if ok %}{% export n = n + 1 %}{% end %}
+{% end %}
+{{ n }}
+```
+
+Both versions return 2. Pick the syntax for the engine you already use.
