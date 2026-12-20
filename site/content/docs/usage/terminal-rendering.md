@@ -1,5 +1,5 @@
 ---
-title: Terminal Rendering
+title: Terminal rendering and ANSI color controls
 description: Declarative terminal/CLI output with ANSI colors, components, and live rendering
 draft: false
 weight: 28
@@ -20,7 +20,7 @@ keywords:
 icon: terminal
 ---
 
-# Terminal Rendering
+# Terminal rendering and ANSI color controls
 
 Kida's terminal rendering mode lets you build CLI dashboards, status reports, and interactive terminal UIs using the same template syntax you use for HTML. Set `autoescape="terminal"` and you get ANSI color filters, box-drawing components, progress bars, live re-rendering, and automatic degradation across color depths and character sets.
 

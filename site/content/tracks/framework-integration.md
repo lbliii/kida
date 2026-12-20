@@ -1,6 +1,6 @@
 ---
 type: doc
-title: Framework Integration
+title: Learning path for framework adapters
 description: Integrate Kida into your framework or build system.
 track_id: framework-integration
 ---

@@ -1,5 +1,5 @@
 ---
-title: Terminal Rendering
+title: Build a terminal display with colors and live updates
 description: Build rich terminal output with colors, components, and live updates
 draft: false
 weight: 25
@@ -18,7 +18,7 @@ keywords:
 icon: terminal
 ---
 
-# Terminal Rendering
+# Build a terminal display with colors and live updates
 
 Kida templates can render to the terminal with full ANSI color support, responsive layouts, and real-time animation. The same template language you use for HTML works for CLI tools — with a dedicated set of filters and components designed for terminal output.
 
