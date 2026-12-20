@@ -26,9 +26,11 @@ import json
 import logging
 import threading
 import time
+import weakref
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal
 
 from kida.environment.filters import DEFAULT_FILTERS
@@ -48,6 +50,7 @@ from kida.observability import (
     log_compile,
 )
 from kida.template import Template
+from kida.template.introspection import metadata_chain, overlay_metadata
 from kida.utils.lru_cache import LRUCache
 from kida.utils.safe_ops import (
     DEFAULT_MAX_INT_BITS,
@@ -186,7 +189,6 @@ def _static_template_dependencies(
 
 
 if TYPE_CHECKING:
-    import weakref
     from collections.abc import Callable, Iterable
 
     from kida.analysis.metadata import TemplateMetadata, TemplateStructureManifest
@@ -212,6 +214,17 @@ DEFAULT_TEMPLATE_CACHE_SIZE = 400
 DEFAULT_FRAGMENT_CACHE_SIZE = 1000
 DEFAULT_FRAGMENT_TTL = 300.0  # seconds
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class _StructureEntry:
+    """A report and the exact compiled revisions it describes, without pinning them."""
+
+    manifest: TemplateStructureManifest
+    revisions: tuple[weakref.ref[Template], ...]
+    # The public manifest is frozen but its block_hashes dict can still be edited.
+    hashes: MappingProxyType[str, str]
+    direct_lookup: bool
 
 
 @dataclass
@@ -495,7 +508,7 @@ class Environment:
     _analysis_cache: dict[str, tuple[weakref.ref[Template], TemplateMetadata]] = field(
         init=False, default_factory=dict
     )
-    _structure_manifest_cache: dict[str, TemplateStructureManifest] = field(
+    _structure_manifest_cache: dict[str, _StructureEntry] = field(
         init=False,
         default_factory=dict,
     )
@@ -1840,26 +1853,49 @@ class Environment:
         Unlike ``template_metadata()``, this follows ``{% extends %}`` and
         includes parent blocks. The parent is loaded for that report.
         """
-        from kida.analysis.metadata import TemplateStructureManifest
-
-        try:
-            name = normalize_template_name(name)
-        except TemplateNotFoundError:
-            return None
-
         with self._cache_lock:
-            # Check the leaf and all literal parents before reusing a report.
-            # A parent can be replaced, removed, or newly available without
-            # changing the leaf. Each template retains its own local analysis.
+            # Only validated, normalized keys enter the cache.
+            cached = self._structure_manifest_cache.get(name)
+            if cached is None:
+                try:
+                    name = normalize_template_name(name)
+                except TemplateNotFoundError:
+                    return None
+                cached = self._structure_manifest_cache.get(name)
+            if cached and cached.hashes != cached.manifest.block_hashes:
+                cached = None
+            if cached and cached.direct_lookup and not self.auto_reload and self.loader is not None:
+                # Only a complete, alias-free chain can skip resolution.
+                # Parents can be evicted or invalidated independently.
+                for revision in cached.revisions:
+                    current = revision()
+                    if (
+                        current is None
+                        or (key := current.name) is None
+                        or self._cache.get(key) is not current
+                    ):
+                        break
+                else:
+                    return cached.manifest
+
             try:
                 template = self.get_template(name)
-                # Structure reports the inheritance chain. Plain analysis does not.
-                meta = template.template_metadata(follow_extends=True)
-                if meta is None:
+                local = template.template_metadata()
+                if local is None:
                     return None
+                chain = metadata_chain(template, local)
             except TemplateNotFoundError, TemplateSyntaxError:
                 return None
 
+            # Reload and alias resolution still go through the loader. Reuse
+            # the aggregate only after checking the entire resolved chain.
+            revisions = tuple(weakref.ref(t) for t, _ in chain)
+            if cached and cached.revisions == revisions:
+                return cached.manifest
+
+            from kida.analysis.metadata import TemplateStructureManifest
+
+            meta = overlay_metadata(chain)
             manifest = TemplateStructureManifest(
                 name=meta.name,
                 extends=meta.extends,
@@ -1870,10 +1906,17 @@ class Environment:
                 },
                 dependencies=meta.all_dependencies(),
             )
-            cached = self._structure_manifest_cache.get(name)
-            if cached == manifest:
-                return cached
-            self._structure_manifest_cache[name] = manifest
+            if cached and cached.manifest == manifest:
+                manifest = cached.manifest
+            direct_lookup = (
+                not chain[-1][1].extends
+                and not name.startswith("@")
+                and not any(m.extends and m.extends.startswith("@") for _, m in chain)
+                and type(self).get_template is Environment.get_template
+            )
+            self._structure_manifest_cache[name] = _StructureEntry(
+                manifest, revisions, MappingProxyType(manifest.block_hashes.copy()), direct_lookup
+            )
             return manifest
 
     def render(self, template_name: str, *args: Any, **kwargs: Any) -> str:

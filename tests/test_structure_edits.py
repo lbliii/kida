@@ -59,3 +59,68 @@ def test_old_template_analysis_cannot_replace_current_structure():
     assert set(old.template_metadata().blocks) == {"before"}
     assert env.get_template_structure("page").block_names == ("after",)
     assert set(current.template_metadata().blocks) == {"after"}
+
+
+@pytest.mark.parametrize("reload", [False, True])
+def test_unchanged_structure_reuses_dependency_analysis(monkeypatch, reload):
+    from kida.analysis import TemplateMetadata
+
+    sources = {
+        "p": '{% extends "base" %}',
+        "base": "{% block one %}{{ title }}{% end %}",
+    }
+    env = Environment(loader=DictLoader(sources), auto_reload=reload)
+    first = env.get_template_structure("p")
+    assert first and first.dependencies == {"title"}
+
+    def unexpected_rebuild(self):
+        pytest.fail("Unchanged templates do not need dependency aggregation")
+
+    monkeypatch.setattr(TemplateMetadata, "all_dependencies", unexpected_rebuild)
+    assert env.get_template_structure("p") is first
+
+
+def test_structure_without_reload_retries_an_incomplete_chain():
+    sources = {"p": '{% extends "base" %}'}
+    env = Environment(loader=DictLoader(sources), auto_reload=False)
+    assert env.get_template_structure("p").block_names == ()
+    sources["base"] = "{% block one %}now present{% end %}"
+    assert env.get_template_structure("p").block_names == ("one",)
+
+
+def test_structure_checks_replaced_parent_even_when_old_template_is_live():
+    sources = {
+        "p": '{% extends "layouts/base" %}',
+        "layouts/base": "{% block one %}old{% end %}",
+    }
+    env = Environment(loader=DictLoader(sources), auto_reload=False)
+    first = env.get_template_structure("p")
+    assert first and first.block_names == ("one",)
+    old = env.get_template("layouts/base")
+    sources["layouts/base"] = "{% block two %}new{% end %}"
+    env.clear_template_cache(["layouts/base"])
+    assert env.get_template("layouts/base") is not old
+    assert env.get_template_structure("p").block_names == ("two",)
+
+
+def test_mutating_returned_hashes_does_not_poison_structure():
+    env = Environment(loader=DictLoader({"p": "{% block one %}ok{% end %}"}), auto_reload=False)
+    first = env.get_template_structure("p")
+    expected = first.block_hashes.copy()
+    first.block_hashes.clear()
+    assert env.get_template_structure("p").block_hashes == expected
+
+
+def test_structure_resolves_alias_changes_without_reload():
+    sources = {
+        "p": '{% extends "@theme/base" %}',
+        "light/base": "{% block light %}a{% end %}",
+        "dark/base": "{% block dark %}b{% end %}",
+    }
+    aliases = {"theme": "light"}
+    env = Environment(loader=DictLoader(sources), auto_reload=False, template_aliases=aliases)
+    assert env.get_template_structure("p").block_names == ("light",)
+    aliases["theme"] = "dark"
+    assert env.get_template_structure("p").block_names == ("dark",)
+    aliases.clear()
+    assert env.get_template_structure("p").block_names == ()
