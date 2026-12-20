@@ -179,6 +179,54 @@ done
 
 All runs produced the original HTML digest and passed the existing edit, concurrency, stream, escaping and diagnostic checks. The runner also edits the inherited `shell.html` language block while retaining the page. The full page and fragment must both contain the escaped new value, the structure hash must change, and restoration must recover the original HTML, fragment and manifest. This is internal performance work with no intended consumer contract change. No Furatena changes are needed.
 
+## Reload-enabled filesystem checks
+
+The Furatena Vanilla language fragment and structure lookup now check each distinct candidate once per warm inheritance walk. A fresh walk checks for edits again. A cached observation is valid only for the same normalized name, loader and compiled object. Dependency checks still run, and a higher-priority custom or virtual loader still participates on each lookup. Explicit invalidation, eviction, path containment, loader precedence and the existing locking policy remain in place.
+
+### Profile and correctness
+
+The profiler identified recursive parent validation and a second stat of the winning file under ChoiceLoader. The deepest layout is present only in the fallback directory. Each lookup must still check for a new override in the theme. A separate cProfile run over 200 warm calls per operation measured 165 → 59 `lstat` calls per language fragment and 177 → 71 per structure lookup on this host. These counts depend on path depth. The runner also counts Python path operations outside the timed samples.
+
+| Reload-enabled operation | Path.resolve calls | Path.stat calls |
+| --- | ---: | ---: |
+| Inherited lang | 14 → 5 | 24 → 5 |
+| Page structure | 15 → 6 | 26 → 6 |
+
+Touching the inherited shell without changing its bytes caused nine reads across three fragments. The candidate read it once. When a hash matches, Kida refreshes the existing cached file metadata only after confirming that the file stayed stable across the read. File comparisons include mtime, ctime, device, inode and size. The loader records the observation before reading the source so an edit during compilation cannot validate older code with the newer file's timestamp.
+
+The pilot replaces the shell atomically, preserving size and mtime while changing the language variable from `html_lang` to `test_lang`. The previous version kept serving the old value. The candidate emits `fr` in the fragment and page and reports the new dependency. This edit leaves the block's structural shape unchanged. The separate language prefix edit still checks a changed block hash. All runs retained the original unedited HTML digest, escaped output, diagnostic locations, concurrent rendering and include and layout edit fidelity. The regression suite also exercises direct and ordered file loaders, a file replaced immediately after the source read, and in-memory overrides. No Furatena changes are needed.
+
+### Reload timings
+
+Previous → candidate in microseconds with automatic reload enabled. Each number is the median of four process medians of seven samples. The language, structure and post-touch samples average 30 calls each and content samples average 20. The code runs on the same shared macOS arm64 host with free-threaded CPython 3.14.2 and the GIL disabled. These are local development measurements.
+
+| Operation | Median | Range of process medians |
+| --- | ---: | ---: |
+| Warm lang | 539 → 217 | 456–765 → 191–227 |
+| Warm structure | 565 → 212 | 498–613 → 183–260 |
+| Warm content | 597 → 316 | 526–649 → 272–402 |
+| Warm lang after unchanged save | 732 → 185 | 583–815 → 151–206 |
+
+The first warm full-page comparison measured 4.03 → 4.45 ms. A follow-up averaging 20 full pages per sample gave 3.67 → 3.61 ms, with overlapping ranges. No reliable full-page speedup was demonstrated. With 1,000 warm leaf loads per sample, reload-on lookup measured 33.4 → 28.9 µs and reload-off lookup rose from 0.355 to 0.395 µs. File observations are deliberately local to a lookup. Repeated resolution across independent full-page render calls remains a cost. Filesystems that cannot distinguish two versions by any observed metadata still require explicit invalidation.
+
+### Reload replay
+
+Use the same pinned Furatena Git blobs and read-only Datadog path sample described above. The baseline import was `/tmp/kida-reload.5jnK9s/src/kida/__init__.py` and the candidate import was `/Users/lbeezr/.codex/worktrees/kida-50x-audit/kida/src/kida/__init__.py`. Run from the clean implementation checkpoint or a checkout with matching source and runner files. The baseline exits with status 1 after reporting `same-size replacement with pinned mtime False`. The candidate reports `True` and exits successfully.
+
+```sh
+base=f4ec2b238375ff41f01a911fbe017f542d06a1b2
+candidate=fb83a36fe90fed2401c12cb5c725edb66ae37f0a
+consumer=820fcbeb50eed5a22e7770744998d2535ea28a54
+scratch=$(mktemp -d)
+git archive "$base" src/kida | tar -x -C "$scratch"
+git diff --exit-code "$candidate" -- src/kida benchmarks/benchmark_docs_navigation.py
+set -- benchmarks/benchmark_docs_navigation.py /Users/lbeezr/Developer/furatena /tmp/fura-dd-en3/content --revision "$consumer"
+for root in "$scratch/src" "$PWD/src" "$PWD/src" "$scratch/src" "$scratch/src" "$PWD/src" "$PWD/src" "$scratch/src"
+do
+    PYTHONPATH="$root" .venv/bin/python "$@"
+done
+```
+
 ## Validation
 
-`RAYON_NUM_THREADS=2 UV_OFFLINE=1 UV_FROZEN=1 make verify-stability` passed on the implementation checkpoints including the tiny fragment and structure optimizations, including preflight, coverage, free-threaded safety checks and a no-dependency wheel install. The focused regression tests failed on the corresponding base behavior before correction. The measurements exclude application routing, Markdown conversion, disk bytecode startup, Linux performance and end-to-end build time.
+`RAYON_NUM_THREADS=2 UV_OFFLINE=1 UV_FROZEN=1 make verify-stability` passed on the implementation checkpoints including the reload optimizations, including preflight, coverage, free-threaded safety checks and a no-dependency wheel install. The focused regression tests failed on the corresponding base behavior before correction. The measurements exclude application routing, Markdown conversion, disk bytecode startup, Linux performance and end-to-end build time.
