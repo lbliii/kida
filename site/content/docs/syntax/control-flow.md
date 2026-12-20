@@ -1,6 +1,7 @@
 ---
-title: Control Flow
-description: Conditionals, loops, and pattern matching in Kida templates
+title: Kida loops, conditionals and variable scope
+nav_title: Control Flow
+description: Count items in a Kida loop, compare export with Jinja2 namespace and see why a counter can reset after a for loop. Includes conditionals and pattern matching.
 draft: false
 weight: 20
 lang: en
@@ -17,7 +18,9 @@ keywords:
 icon: git-branch
 ---
 
-# Control Flow
+<span id="control-flow"></span>
+
+If a counter looks right inside a loop but shows zero afterward, [follow the same three checks through Jinja2 and Kida](#why-a-jinja2-loop-counter-resets).
 
 ## Conditionals
 
@@ -234,6 +237,62 @@ scoping keywords:
 `??=` checks for both undefined and `None`. It does **not** treat falsy values
 like `0`, `""`, or `False` as missing — only `None` and truly undefined variables.
 
+## Why a Jinja2 loop counter resets
+
+A build has three checks. The first and last pass. You expect the footer to say `2 passed`, but it says `0 passed`. Print the counter on each row to see when the total disappears.
+
+Render this Jinja2 template with `checks = [True, False, True]`.
+
+```jinja2
+{% set n = 0 %}
+{% for done in checks %}
+  {% if done %}{% set n = n + 1 %}{% endif %}
+  {{ n }}
+{% endfor %}
+{{ n }} passed
+```
+
+Read across each row. The middle column is what the broken template prints. The last column is the running total you wanted.
+
+| Check | Local `n` | Running total |
+|---|---:|---:|
+| First passes | 1 | 1 |
+| Second fails | 0 | 1 |
+| Third passes | 1 | 2 |
+| Footer | 0 | 2 |
+
+The first increment worked. The next iteration starts with the outer `n`, which is still zero. In Jinja2 a `for` loop introduces a local assignment scope. The `if` inside it adds no extra scope.
+
+### Do you need the total on every row?
+
+If the footer is the only place that uses the number, count the true values directly with `{{ checks | select | list | length }}`. For row numbers, use `{{ loop.index }}`. It counts every row, including failed checks.
+
+For a running total, keep one [Jinja namespace](https://jinja.palletsprojects.com/en/stable/templates/#assignments) outside the loop. Each iteration updates the same object's `n` attribute.
+
+```jinja2
+{% set ns = namespace(n=0) %}
+{% for done in checks %}
+  {% if done %}{% set ns.n = ns.n + 1 %}{% endif %}
+  {{ ns.n }}
+{% endfor %}
+{{ ns.n }} passed
+```
+
+### Carry the count into the footer in Kida
+
+In Kida, `export` writes back to the template even from inside both the `if` and the `for`. Keep the same input and change just the way you store the count.
+
+```kida
+{% let n = 0 %}
+{% for done in checks %}
+  {% if done %}{% export n = n + 1 %}{% end %}
+  {{ n }}
+{% end %}
+{{ n }} passed
+```
+
+Both fixes print `1`, `1`, `2` and then `2 passed`. Try an empty list as a second check. The footer still has its initial value and reads `0 passed`.
+
 ## Whitespace Control
 
 Trim whitespace with `-`:
@@ -282,29 +341,3 @@ The same applies to block tags:
 - [[docs/syntax/variables|Variables]] — Output expressions
 - [[docs/syntax/filters|Filters]] — Transform values
 - [[docs/syntax/functions|Functions]] — Reusable template functions
-
-## Why a Jinja2 loop counter resets
-
-If you only need row numbers, use `{{ loop.index }}`. If you want a total after the loop, Jinja’s local assignments won’t preserve the count outside it. For `items = [True, False, True]`, the following renders 2.
-
-```jinja2
-{% set ns = namespace(n=0) %}
-{% for ok in items %}
-  {% if ok %}{% set ns.n = ns.n + 1 %}{% endif %}
-{% endfor %}
-{{ ns.n }}
-```
-
-[Jinja’s namespace object](https://jinja.palletsprojects.com/en/stable/templates/#assignments) keeps the value across loop iterations. For a simple count, you can also compute the total in Python.
-
-If you’re porting a template to [Kida](./), use `export` to assign to the outer template scope.
-
-```kida
-{% let n = 0 %}
-{% for ok in items %}
-  {% if ok %}{% export n = n + 1 %}{% end %}
-{% end %}
-{{ n }}
-```
-
-Both versions return 2. Pick the syntax for the engine you already use.

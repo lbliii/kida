@@ -1,6 +1,7 @@
 ---
-title: Refactor-Safe Templates
-description: Move folders without breaking a single include — relative paths and namespace aliases
+title: Relative template includes in Kida and Jinja2
+nav_title: Refactor-Safe Templates
+description: Fix Jinja2 TemplateNotFound for a file in the same folder, compare loader paths with Kida sibling includes and move both files without breaking the page.
 draft: false
 weight: 16
 lang: en
@@ -22,13 +23,70 @@ keywords:
 icon: folder-tree
 ---
 
-# Refactor-Safe Templates
+<span id="refactor-safe-templates"></span>
 
-Move a folder of templates without touching a single reference inside it.
+You move a page and its status badge into a new folder. They still sit side by side, but the page can no longer find the badge. The first thing to check is where the template engine starts looking.
 
-:::{note} Why this tutorial exists
-Hard-coded, root-relative include paths are brittle: rename `skills/` to `library/skills/` and every `{% include "skills/_status.html" %}` breaks silently at authoring time and loudly at render time. Kida 0.8 ships two resolution modes that eliminate the problem — relative paths (`./`, `../`) for co-located partials, and namespace aliases (`@components/`) for shared libraries. Pick the right tool for each reference and folder moves become zero-edit refactors.
-:::
+## Why Jinja2 cannot find a template in the same folder
+
+With Jinja2’s default path handling, `{% include "./_status.html" %}` can raise `jinja2.exceptions.TemplateNotFound: ./_status.html` even when the file is next to the caller. For `FileSystemLoader("templates")`, give Jinja the path from `templates/`.
+
+```text
+templates/                  ← loader root
+└── skills/
+    ├── page.html           ← caller
+    └── _status.html        ← badge
+```
+
+In `skills/page.html`, use `{% include "skills/_status.html" %}`. Leave `templates/` out of the name because the loader already supplies it. If a different badge appears, look for a second `_status.html` directly under the loader root.
+
+### Watch the lookup change after a move
+
+You can reproduce the lookup without creating files. Install `jinja2` and run this example. The two dictionary keys represent the files under the loader root.
+
+```python
+from jinja2 import DictLoader, Environment, TemplateNotFound
+
+for folder in ("skills", "library/skills"):
+    page = f"{folder}/page.html"
+    badge = f"{folder}/_status.html"
+    for name in ("./_status.html", badge):
+        files = {page: '{% include "' + name + '" %}', badge: "Ready"}
+        env = Environment(loader=DictLoader(files))
+        try:
+            print(name, env.get_template(page).render())
+        except TemplateNotFound as error:
+            print("Missing", error.name)
+```
+
+```text
+Missing ./_status.html
+skills/_status.html Ready
+Missing ./_status.html
+library/skills/_status.html Ready
+```
+
+If you control the Jinja environment, [join_path](https://jinja.palletsprojects.com/en/stable/api/#jinja2.Environment.join_path) can implement a different lookup policy. For a single broken include, fixing the name keeps every other lookup unchanged.
+
+In Kida, `./` already means the caller’s directory. Run the same move with `kida-templates` installed. The caller keeps exactly the same include through both renders.
+
+```python
+from kida import DictLoader, Environment
+
+for folder in ("skills", "library/skills"):
+    page = f"{folder}/page.html"
+    files = {
+        page: '{% include "./_status.html" %}',
+        f"{folder}/_status.html": "Ready",
+    }
+    env = Environment(loader=DictLoader(files))
+    print(page, env.get_template(page).render())
+```
+
+```text
+skills/page.html Ready
+library/skills/page.html Ready
+```
 
 ## TL;DR
 
@@ -47,10 +105,10 @@ Consider this layout:
 
 ```
 templates/
-├── skills/
-│   ├── page.html
-│   ├── _status.html
-│   └── _trust.html
+└── skills/
+    ├── page.html
+    ├── _status.html
+    └── _trust.html
 ```
 
 `skills/page.html` includes its co-located partials:
@@ -261,11 +319,3 @@ Render a page. It should just work.
 - [[docs/syntax/includes|Includes]] — Full include syntax including `Relative Paths` and `Namespace Aliases` sections.
 - [[docs/syntax/inheritance|Inheritance]] — `{% extends %}` accepts the same relative and alias forms.
 - `docs/design/rfc-relative-template-resolution.md` — Design document for the resolution system.
-
-## Why Jinja2 cannot find a template in the same folder
-
-Suppose your loader root contains `skills/page.html` and `skills/_card.html`. The default Jinja2 loader resolves an include from the loader root. In `skills/page.html`, use `{% include "skills/_card.html" %}`. If you maintain your own Jinja environment, [join_path](https://jinja.palletsprojects.com/en/stable/api/#jinja2.Environment.join_path) lets you define how to resolve names.
-
-If the card moves with its caller, [Kida supports sibling paths](./). Put `{% include "./_card.html" %}` in the page. In a dictionary-loader test, moving both files from `skills/` to `library/skills/` left this include working unchanged. Jinja’s default loader worked with the corresponding root-relative path for each location.
-
-Use a stable shared path for a card that many unrelated folders need.
