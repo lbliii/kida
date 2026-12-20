@@ -135,6 +135,50 @@ env.clear_cache()
 print(env.get_template_structure("p").block_names)  # two
 ```
 
+## Tiny fragments and structure lookups
+
+The standalone block now starts in its defining template's render context. Capture still names the requested page. Setup and nested overrides retain their own source locations. A structure report records weak references to its compiled templates and a read-only copy of the public hashes. This adds memory proportional to the chain and block count per cached report. A warm lookup with reload off checks each template against the LRU before reusing the report. Aliases, incomplete chains and automatic reload still require resolution.
+
+### Profile and sensitivity
+
+Separate cProfile runs covered 2,500 warm calls per operation with reload off. The DictLoader fragment made 109 → 66 profiled calls per render, including one → zero dataclass replacements. The structure lookup made 57 → 19 calls. Furatena's five-template structure lookup made 123 → 40 calls. With reload on, filesystem path resolution dominated both Furatena operations. The timings below exclude profiler overhead.
+
+On the prior checkpoint, the new tests detected an unnecessary render context copy and repeated dependency aggregation. Regression coverage includes capture, source locations, context restoration, parent replacement with a live old object, newly available parents, alias changes, and caller edits to the returned hash dictionary.
+
+### Measured results
+
+Warm medians in microseconds, previous checkpoint → candidate. Each value is the median of four process medians. Each process uses seven samples, with 5,000 calls per tiny fragment sample, 10,000 per tiny structure sample, and 2,000 per Vanilla language or structure sample (30 with reload on). The two-template controls run with default logging. The Furatena pilot disables warning-level logging on both revisions.
+
+| Operation | Reload off | Reload on |
+| --- | ---: | ---: |
+| DictLoader inherited constant | 5.57 → 3.34 | — |
+| DictLoader structure | 2.24 → 0.54 | — |
+| Vanilla inherited lang | 6.37 → 3.42 | 504 → 457 |
+| Vanilla structure | 6.50 → 1.10 | 496 → 461 |
+| Vanilla content | 78.9 → 73.5 | 554 → 549 |
+
+The constant fragment is close to the original 3.28 µs. Structure lookup still costs more than the original 0.23 µs because a name alone cannot establish freshness. With reload off, Vanilla language fragment process medians spanned 5.75–8.32 µs before and 3.18–3.63 µs after. Structure spanned 6.24–8.24 µs before and 1.01–1.13 µs after. Reload-on ranges overlapped. There is no reliable evidence of a reload-on or full-page speedup. Cold leaf timing was noisy (0.350 → 0.474 ms with reload off). Repeating with 100 loads per sample gave 0.328–0.331 ms before and 0.327–0.345 ms after.
+
+### Replay
+
+The same macOS arm64 host, free-threaded Python build, GIL mode, pinned consumer and read-only content described above were used. The imports resolved to `/tmp/kida-small.Recn1y/base/src/kida/__init__.py` and `/Users/lbeezr/.codex/worktrees/kida-50x-audit/kida/src/kida/__init__.py`. Run from the candidate or a checkout with identical runtime and runner files.
+
+```sh
+base=45e9ddf9fc6d7d6f870c91f58413bf4560af7abf
+candidate=f752d4286e4790c24cc54ab816bdd866f52c4e08
+consumer=820fcbeb50eed5a22e7770744998d2535ea28a54
+scratch=$(mktemp -d)
+git archive "$base" src/kida | tar -x -C "$scratch"
+git diff --exit-code "$candidate" -- src/kida benchmarks/benchmark_docs_navigation.py
+set -- benchmarks/benchmark_docs_navigation.py /Users/lbeezr/Developer/furatena /tmp/fura-dd-en3/content --revision "$consumer"
+for root in "$scratch/src" "$PWD/src" "$PWD/src" "$scratch/src" "$scratch/src" "$PWD/src" "$PWD/src" "$scratch/src"
+do
+    PYTHONPATH="$root" .venv/bin/python "$@"
+done
+```
+
+All runs produced the original HTML digest and passed the existing edit, concurrency, stream, escaping and diagnostic checks. The runner also edits the inherited `shell.html` language block while retaining the page. The full page and fragment must both contain the escaped new value, the structure hash must change, and restoration must recover the original HTML, fragment and manifest. This is internal performance work with no intended consumer contract change. No Furatena changes are needed.
+
 ## Validation
 
-`RAYON_NUM_THREADS=2 UV_OFFLINE=1 UV_FROZEN=1 make verify-stability` passed on both implementation checkpoints, including preflight, coverage, free-threaded safety checks and a no-dependency wheel install. The focused regression tests failed on the corresponding base behavior before correction. The measurements exclude application routing, Markdown conversion, disk bytecode startup, Linux performance and end-to-end build time.
+`RAYON_NUM_THREADS=2 UV_OFFLINE=1 UV_FROZEN=1 make verify-stability` passed on the implementation checkpoints including the tiny fragment and structure optimizations, including preflight, coverage, free-threaded safety checks and a no-dependency wheel install. The focused regression tests failed on the corresponding base behavior before correction. The measurements exclude application routing, Markdown conversion, disk bytecode startup, Linux performance and end-to-end build time.
