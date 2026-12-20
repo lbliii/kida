@@ -10,6 +10,7 @@ import argparse
 import asyncio
 import hashlib
 import logging
+import os
 import platform
 import subprocess
 import sys
@@ -169,6 +170,67 @@ def check_inheritance(roots, ctx):
     )
 
 
+def check_reload(roots, ctx):
+    """Count warm I/O separately from timings and replay a metadata-preserving save."""
+    from unittest.mock import patch
+
+    env = make_env(roots, True)
+    page = env.get_template(PAGE)
+
+    def lang():
+        return page.render_block("lang", html_lang="en", test_lang="fr")
+
+    assert lang() == "en"
+    before = env.get_template_structure(PAGE)
+    assert before and "lang" in before.block_names and "html_lang" in before.dependencies
+    for name, operation in (
+        ("lang", lang),
+        ("structure", lambda: env.get_template_structure(PAGE)),
+    ):
+        with (
+            patch.object(Path, "resolve", autospec=True, side_effect=Path.resolve) as resolve,
+            patch.object(Path, "stat", autospec=True, side_effect=Path.stat) as stat,
+        ):
+            operation()
+        print(name, "resolutions", resolve.call_count, "stats", stat.call_count)
+
+    shell = roots[0] / "shell.html"
+    source = shell.read_text()
+    pinned = shell.stat().st_mtime_ns + 2_000_000_000
+    os.utime(shell, ns=(pinned, pinned))
+    with patch.object(Path, "read_text", autospec=True, side_effect=Path.read_text) as reads:
+        for _ in range(3):
+            assert lang() == "en"
+    print("reads across three fragments after touch", reads.call_count)
+    measure("warm lang after touch", lang, 30)
+
+    # Replace the file atomically while preserving both size and timestamp.
+    # Use a separate environment so the previous touch cannot mask the bug.
+    env = make_env(roots, True)
+    page = env.get_template(PAGE)
+    assert lang() == "en" and env.get_template_structure(PAGE) == before
+    replacement = shell.with_suffix(".new")
+    edited = source.replace("html_lang", "test_lang", 1)
+    assert edited != source and len(edited) == len(source)
+    replacement.write_text(edited)
+    os.utime(replacement, ns=(pinned, pinned))
+    try:
+        replacement.replace(shell)
+        fragment = lang()
+        after = env.get_template_structure(PAGE)
+        rendered = page.render(ctx, html_lang="en", test_lang="fr")
+        matches = (
+            fragment == "fr"
+            and 'lang="fr"' in rendered
+            and after is not None
+            and "test_lang" in after.dependencies - before.dependencies
+        )
+        print("same-size replacement with pinned mtime", matches)
+        return matches
+    finally:
+        shell.write_text(source)
+
+
 def pilot(roots, nav):
     ctx = {
         "site_name": "Audit",
@@ -199,7 +261,8 @@ def pilot(roots, nav):
         "page_root", ctx
     ) and "<li>override</li>" in page.render(ctx)
     print("memory override visible", override)
-    if not inheritance_ok or not all(results) or not override:
+    reload_ok = check_reload(roots, ctx)
+    if not inheritance_ok or not all(results) or not override or not reload_ok:
         raise SystemExit("Output, manifest or diagnostic mismatch")
 
 
