@@ -227,6 +227,56 @@ do
 done
 ```
 
+## Full pages and reload-off leaf lookup
+
+Warm Furatena Vanilla pages took about half as long with reload off. The reload-off leaf lookup also recovered its earlier regression. These results compare the previous checkpoint and candidate on the same shared macOS 27.2.1 arm64 host, CPython 3.14.2 free-threaded with the GIL disabled. They are local rendering measurements. The Linux baselines and consumer checkout were unchanged.
+
+### Profile and changes
+
+- The path resolver stripped whitespace and normalized slashes twice on common root-relative names. It now returns after the first pass when the path contains no possible parent component. Relative paths still require a caller. Alias resolution, traversal rejection, cache accounting and invalidation remain in place.
+- Each full page built 18 discarded name diagnostics, including fuzzy spelling suggestions. Direct optional reads now signal a miss to the enclosing guard. Ordinary typos still get a source location and suggestion. Compound expressions, explicit boolean arguments to the default filter, and dynamic fallbacks retain their evaluation order.
+- The recursive navigation component made 4,192 guarded attribute reads per page. Local receivers with constant fallbacks avoid deferred functions while calling the active getter, including sandbox policy. Exact plain strings without any translation-table characters skip HTML translation. Strings needing escaping still use the existing table, including for NUL removal.
+- Separate cProfile runs over ten full renders with reload off recorded roughly 74,000 → 50,200 calls per page. The candidate built no discarded optional-name diagnostics on this fixture. The remaining dominant cost is the recursive navigation component. A separate comparison with the guarded reads alone measured 1.61–1.63 ms per warm page, falling to 1.42–1.45 ms with the HTML changes. These short runs are separate from the paired results below.
+
+The generated code now needs the updated runtime helpers. The bytecode compatibility tag changed. Rebuild sealed caches before deploying this version. A previous sealed cache was rejected with an ABI mismatch as intended. The manifest schema, language syntax, escaping rules and runtime dependencies are unchanged. The only expression snapshot changes were the added optional flag for the defined test, null coalescing and default filter.
+
+### Paired Furatena results
+
+Values are previous → candidate, medians of four process medians with seven samples per process. Each warm full-page sample averages 20 renders, each empty-navigation sample averages 30, and warm leaf samples average 30,000 lookups with reload off or 1,000 with reload on.
+
+| Operation | Reload off | Reload on |
+| --- | ---: | ---: |
+| Warm full page, 1,024 navigation leaves | 4.10 → 2.08 ms | 4.75 → 2.69 ms |
+| Warm full page, empty navigation | 905 → 53 µs | 1,594 → 646 µs |
+| Warm leaf lookup | 0.515 → 0.380 µs | 37.0 → 36.7 µs |
+| Two concurrent page and fragment pairs | 7.11 → 3.68 ms | 8.45 → 5.03 ms |
+| Cold environment and full page | 30.38 → 28.75 ms | 31.00 → 27.24 ms |
+| Cold environment and leaf load | 0.518 → 0.466 ms | 0.376 → 0.486 ms |
+
+Warm full-page process medians spanned 3.83–4.29 → 1.98–2.17 ms with reload off and 4.47–5.14 → 2.58–2.82 ms with reload on. Cold leaf results were mixed. A longer control with 60 reload-on cold loads per sample measured 421 → 444 µs with overlapping ranges. No cold leaf or reload-on warm lookup improvement is established.
+
+A separate three-way comparison used the pre-regression version `f752d4286e4790c24cc54ab816bdd866f52c4e08`, the previous checkpoint, and the candidate. With the same pinned page and 30,000 warm lookups per sample, their median reload-off times were 471, 534 and 375 ns respectively across three processes each. Compare revisions within a run because host load varies.
+
+### Full-page replay
+
+The updated runner reads the same seven active templates and five additional Furatena partials referenced by inactive branches so precompilation can follow the complete static dependency tree. It compares freshly compiled and sealed page and navigation output, then exercises both reload modes with the same Datadog navigation fixture and stubbed application helpers. The original full-page digest was unchanged across all runs. The empty-navigation page also matched across revisions and modes (SHA-256 `6138faea344a5fb44ff2956e50ea95a18f12a3db445de059a23e44f3e80d9c8e`). Streaming, relative includes, editing, replacement with preserved mtime, error locations, and concurrent output remained correct. No Furatena source changes were needed.
+
+The baseline import was `/tmp/kida-pages.dPvEkB/src/kida/__init__.py` and the candidate import was `/Users/lbeezr/.codex/worktrees/kida-50x-audit/kida/src/kida/__init__.py`. Run from the candidate or a checkout with matching runtime and runner files.
+
+```sh
+base=228ce0d9b98950339dca8484716c72be368f82e0
+candidate=c967875e57a7effbd2670d8a0664bb74e670ec24
+consumer=820fcbeb50eed5a22e7770744998d2535ea28a54
+scratch=$(mktemp -d)
+git archive "$base" src/kida | tar -x -C "$scratch"
+git diff --exit-code "$candidate" -- src/kida benchmarks/benchmark_docs_navigation.py
+set -- benchmarks/benchmark_docs_navigation.py /Users/lbeezr/Developer/furatena /tmp/fura-dd-en3/content --revision "$consumer"
+for root in "$scratch/src" "$PWD/src" "$PWD/src" "$scratch/src" "$scratch/src" "$PWD/src" "$PWD/src" "$scratch/src"
+do
+    PYTHONPATH="$root" .venv/bin/python "$@"
+done
+```
+
 ## Validation
 
-`RAYON_NUM_THREADS=2 UV_OFFLINE=1 UV_FROZEN=1 make verify-stability` passed on the implementation checkpoints including the reload optimizations, including preflight, coverage, free-threaded safety checks and a no-dependency wheel install. The focused regression tests failed on the corresponding base behavior before correction. The measurements exclude application routing, Markdown conversion, disk bytecode startup, Linux performance and end-to-end build time.
+`RAYON_NUM_THREADS=2 UV_OFFLINE=1 UV_FROZEN=1 make verify-stability` passed on the implementation checkpoints including the full-page optimizations, including preflight, coverage, free-threaded safety checks and a no-dependency wheel install. The focused regression tests failed on the corresponding base behavior before correction. The measurements exclude application routing, Markdown conversion, disk bytecode startup, Linux performance and end-to-end build time.
