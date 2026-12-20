@@ -53,7 +53,12 @@ site:
         label: Catalog and exports
         blurb: Find Markdown, search and agent resources.
         icon: code
-mounts: mounts.yaml
+mounts:
+- id: kida
+  label: Kida
+  content_root: content
+  default: true
+  extensions: [.md]
 
 # Product views also need explicit routes when using a frozen catalog.
 overrides:
