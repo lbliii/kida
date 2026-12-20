@@ -7,7 +7,8 @@ via mixin inheritance.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
+from weakref import ref
 
 if TYPE_CHECKING:
     import weakref
@@ -395,16 +396,13 @@ class TemplateIntrospectionMixin:
         # Avoid circular import at module level
         from kida.analysis import BlockAnalyzer, TemplateMetadata
 
-        # Check environment's shared analysis cache first (for included templates)
+        # A retained template and its replacement can both be analyzed.
+        # Check the defining object, even when the cached name still matches.
         env_for_cache = self._env_ref()
-        if (
-            env_for_cache is not None
-            and hasattr(env_for_cache, "_analysis_cache")
-            and self._name is not None
-        ):
+        if env_for_cache is not None and self._name is not None:
             cached = env_for_cache._analysis_cache.get(self._name)
-            if cached is not None:
-                self._metadata_cache = cached
+            if cached is not None and cached[0]() is self:
+                self._metadata_cache = cached[1]
                 return
 
         # Included templates are loaded so purity can see them. The
@@ -422,13 +420,11 @@ class TemplateIntrospectionMixin:
             top_level_depends_on=result.top_level_depends_on,
         )
 
-        # Store in environment's shared cache for reuse by other templates
-        if (
-            env_for_cache is not None
-            and hasattr(env_for_cache, "_analysis_cache")
-            and self._name is not None
-        ):
-            env_for_cache._analysis_cache[self._name] = self._metadata_cache
+        if env_for_cache is not None and self._name is not None:
+            env_for_cache._analysis_cache[self._name] = (
+                ref(cast("Template", self)),
+                self._metadata_cache,
+            )
 
     def _resolve_analysis_template(self, name: str) -> Template | None:
         """Load a related template for analysis, or None if it cannot be loaded."""

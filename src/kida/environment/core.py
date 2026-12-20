@@ -186,6 +186,7 @@ def _static_template_dependencies(
 
 
 if TYPE_CHECKING:
+    import weakref
     from collections.abc import Callable, Iterable
 
     from kida.analysis.metadata import TemplateMetadata, TemplateStructureManifest
@@ -490,9 +491,10 @@ class Environment:
     # that import each other would otherwise compile each other forever.
     _collecting_imports: set[str] = field(init=False, default_factory=set, repr=False)
     _template_mtimes: dict[str, int] = field(init=False, default_factory=dict)
-    # Shared analysis cache (template_name -> TemplateMetadata)
-    # Prevents redundant analysis when multiple templates include the same partial
-    _analysis_cache: dict[str, TemplateMetadata] = field(init=False, default_factory=dict)
+    # A name can outlive its loaded template. Do not retain evicted templates.
+    _analysis_cache: dict[str, tuple[weakref.ref[Template], TemplateMetadata]] = field(
+        init=False, default_factory=dict
+    )
     _structure_manifest_cache: dict[str, TemplateStructureManifest] = field(
         init=False,
         default_factory=dict,
@@ -1846,10 +1848,9 @@ class Environment:
             return None
 
         with self._cache_lock:
-            cached = self._structure_manifest_cache.get(name)
-            if cached is not None:
-                return cached
-
+            # Check the leaf and all literal parents before reusing a report.
+            # A parent can be replaced, removed, or newly available without
+            # changing the leaf. Each template retains its own local analysis.
             try:
                 template = self.get_template(name)
                 # Structure reports the inheritance chain. Plain analysis does not.
@@ -1869,6 +1870,9 @@ class Environment:
                 },
                 dependencies=meta.all_dependencies(),
             )
+            cached = self._structure_manifest_cache.get(name)
+            if cached == manifest:
+                return cached
             self._structure_manifest_cache[name] = manifest
             return manifest
 
@@ -2006,7 +2010,7 @@ class Environment:
             >>> env.clear_cache()  # Clear memory caches only
             >>> env.clear_cache(include_bytecode=True)  # Clear everything
         """
-        self._cache.clear()
+        self.clear_template_cache()
         self._fragment_cache.clear()
         if include_bytecode and self._bytecode_cache is not None:
             self._bytecode_cache.clear()
