@@ -185,13 +185,21 @@ def verify_discovery() -> None:
     indexed = {urlsplit(entry["url"]).path for entry in entries}
     tags = {tag for entry in entries for tag in entry["tags"]}
 
-    def require_link(source: str, target: str) -> None:
+    def require_link(source: str, target: str, fragment: str = "") -> None:
         path = f"{prefix}{target}/"
         if path not in indexed:
             raise ValueError(f"Missing from search: {path}. Check type: doc in front matter.")
-        if f'href="{path}"' not in (public / source / "index.html").read_text():
-            raise ValueError(f"Missing link from {source} to {path}")
+        if f'href="{path}{fragment}"' not in (public / source / "index.html").read_text():
+            raise ValueError(f"Missing link from {source} to {path}{fragment}")
+        if fragment and f'id="{fragment[1:]}"' not in (public / target / "index.html").read_text():
+            raise ValueError(f"Missing anchor at {path}{fragment}")
 
+    require_link("", "docs/get-started")
+    require_link("docs", "docs/get-started")
+    require_link("docs/get-started", "docs/get-started/quickstart")
+    require_link(
+        "docs/get-started/quickstart", "docs/usage/components", "#component-source-and-imports"
+    )
     for item in ET.parse(public / "rss.xml").findall(".//item/link"):
         require_link("releases", urlsplit(item.text or "").path.removeprefix(prefix).strip("/"))
     tracks = yaml.safe_load((site / "data/tracks.yaml").read_text())

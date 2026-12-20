@@ -1,21 +1,31 @@
 # Hello — The Basics
 
-Compile a template from a string, render with context. Kida in ~10 lines.
+Render a list item twice with the same template.
 
 ## Run
 
-```bash
-cd examples/hello && python app.py
+From the repository root with Python 3.14+ and `kida-templates` installed, run
+
+```sh
+python examples/hello/app.py
+```
+
+```html
+<li>Fish &amp; Chips</li>
+<li>&lt;b&gt;Soup&lt;/b&gt;</li>
 ```
 
 ## Test
 
-```bash
-pytest examples/hello/ -v
+```sh
+uv run pytest examples/hello/ -q
 ```
 
 ## What It Shows
 
-- `Environment()` — create environment
-- `env.from_string()` — compile from string
-- `template.render(**ctx)` — render with context
+`env.from_string()` turns markup into a template. Each call to `row.render()`
+supplies a new name. A browser displays the second name as the text
+`<b>Soup</b>`. For bold text, move the tags into the template and pass `"Soup"`.
+
+[Load the menu from a file](https://lbliii.github.io/kida/docs/get-started/quickstart/)
+and render just the list when a dish sells out.

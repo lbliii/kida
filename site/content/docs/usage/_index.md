@@ -1,6 +1,6 @@
 ---
 title: Usage
-description: Build typed components, render them across surfaces, and integrate Kida into Python applications
+description: Load a template, pass data, reuse markup and handle rendering errors.
 draft: false
 weight: 30
 lang: en
@@ -24,84 +24,31 @@ icon: terminal
 
 # Usage
 
-Practical patterns for building and rendering Kida components in your applications.
+[Load a file](/docs/usage/loading-templates/) and
+[pass data to it](/docs/usage/rendering-contexts/). For a complete script,
+[render a menu](/docs/get-started/quickstart/).
 
-:::{cards}
-:columns: 2
-:gap: medium
-
-:::{card} Components
-:icon: layers
-:link: /docs/usage/components/
-:description: Typed props, named slots, scoped state, and validation
-:::{/card}
-
-:::{card} Framework Integration
-:icon: puzzle
-:link: /docs/usage/framework-integration/
-:description: Bring Kida components to Python frameworks and static sites
-:::{/card}
-
-:::{card} Loading Templates
-:icon: folder
-:link: /docs/usage/loading-templates/
-:description: FileSystemLoader, DictLoader, search paths
-:::{/card}
-
-:::{card} Rendering Contexts
-:icon: settings
-:link: /docs/usage/rendering-contexts/
-:description: Passing variables, globals, nested contexts
-:::{/card}
-
-:::{card} Streaming
-:icon: zap
-:link: /docs/usage/streaming/
-:description: Chunked rendering, async streaming, framework integration
-:::{/card}
-
-:::{card} Escaping
-:icon: shield
-:link: /docs/usage/escaping/
-:description: HTML escaping, Markup class, safe filter
-:::{/card}
-
-:::{card} Error Handling
-:icon: warning
-:link: /docs/usage/error-handling/
-:description: Template errors, debugging, stack traces
-:::{/card}
-
-:::{card} Agent Message Protocol (AMP)
-:icon: network
-:link: /docs/usage/amp/
-:description: Structured AI agent output for multi-surface rendering
-:::{/card}
-
-:::{card} Agent Templates
-:icon: sidebar
-:link: /docs/usage/agent-templates/
-:description: Built-in templates for code review, PR summary, deploy preview, and more
-:::{/card}
-
-:::{/cards}
+- **Reuse markup.** [Define a component](/docs/usage/components/),
+  [share settings between nested components](/docs/usage/provide-consume/)
+  or [translate messages](/docs/usage/i18n/).
+- **Serve a response.** [Connect a framework](/docs/usage/framework-integration/),
+  [stream output](/docs/usage/streaming/) or [render for the terminal](/docs/usage/terminal-rendering/).
+- **Handle unexpected input.** [Escape text](/docs/usage/escaping/),
+  [diagnose errors](/docs/usage/error-handling/) and [show a fallback](/docs/usage/error-boundaries/).
+- **Write reports.** [Publish a GitHub summary](/docs/usage/github-action/),
+  [format agent messages](/docs/usage/amp/) or [use a built-in report template](/docs/usage/agent-templates/).
 
 ## Quick Reference
 
 ```python
 from kida import Environment, FileSystemLoader
 
-# Create environment
-env = Environment(
-    loader=FileSystemLoader("templates/"),
-    autoescape=True,
-)
-
-# Load and render
-template = env.get_template("page.html")
-html = template.render(title="Hello", items=[1, 2, 3])
-
-# Compile from string (not cached)
-template = env.from_string("{{ name }}")
-html = template.render(name="World")
+env = Environment(loader=FileSystemLoader("templates"))
+row = env.from_string("<li>{{ name }}</li>")
+print(row.render(name="Fish & Chips"))
 ```
+
+For a file, replace `env.from_string(...)` with
+`env.get_template("row.html")` and put the same markup in
+`templates/row.html`. Keep the environment so later calls to
+`get_template()` can use its cache. `from_string()` skips that cache.

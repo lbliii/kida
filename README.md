@@ -6,60 +6,78 @@
 [![Python 3.14t no-GIL tested](https://img.shields.io/badge/Python%203.14t-no--GIL%20tested-2ea44f.svg)](https://lbliii.github.io/kida/docs/about/thread-safety/#tested-support-status)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-**One template for the full page and every update.**
+Kida turns Python data into HTML. Write the tags in a template and pass
+the text to `render()`. Kida escapes the text by default.
 
-Kida is a Python template engine with typed components, named slots and
-partial rendering. Rename a component argument and Kida can flag outdated
-calls in CI, before a visitor opens the page.
+```python
+from kida import Environment
 
-Kida powers [Chirp’s templates](https://github.com/lbliii/chirp/blob/main/src/chirp/templating/kida_adapter.py).
-Take [live search](https://github.com/lbliii/chirp#build-a-live-search).
-Open a link and Chirp returns the page. Type a query and Chirp asks Kida for
-just the results block. The form stays in place and the input keeps focus.
+env = Environment()
+source = "<li>{{ name }}</li>"
+row = env.from_string(source)
+dish = "Fish & Chips"
+print(row.render(name=dish))
+```
 
-[Try the component checker](https://lbliii.github.io/kida/) · [Compare Jinja macros](https://lbliii.github.io/kida/docs/tutorials/component-comparison/) · [API and syntax](https://lbliii.github.io/kida/docs/)
+```html
+<li>Fish &amp; Chips</li>
+```
 
-## Render a page and a fragment
+A browser shows **Fish & Chips**. Try `dish = "<b>Soup</b>"`. The tags
+appear as text. To make every dish bold, put `<b>` and `</b>` around
+`{{ name }}` in the template.
 
-Install on Python 3.14 or later. Kida is pure Python with no runtime dependencies.
+Install `kida-templates` on Python 3.14 or later. Import it as `kida`.
+The package is pure Python with no runtime dependencies.
 
 ```sh
 python -m pip install kida-templates
 ```
 
+[Run the example and fix a typo](https://lbliii.github.io/kida/docs/get-started/) · [Load a template file](https://lbliii.github.io/kida/docs/get-started/quickstart/) · [API and syntax](https://lbliii.github.io/kida/docs/)
+
+## Render a page and a fragment
+
+Define the list item once with `{% def %}`. Give the list a block name so
+you can update it separately when a dish sells out.
+
 ```python
 from kida import Environment
 
 page = Environment(validate_calls=True).from_string("""
-{% def result(name: str) %}<li>{{ name }}</li>{% end %}
-<h1>Fruit</h1>
-{% block results %}
-<ul>{% for item in items %}{{ result(name=item) }}{% end %}</ul>
+{% def dish(label: str) %}<li>{{ label }}</li>{% end %}
+<h1>Lunch</h1>
+{% block menu %}
+<ul>{% for item in items %}{{ dish(label=item) }}{% end %}</ul>
 {% end %}
 """)
 
-print(page.render(items=["Apple", "Pear"]).strip())
-print(page.render_block("results", items=["Pear"]).strip())
+print(page.render(items=["Fish & Chips", "Soup"]).strip())
+print(page.render_block("menu", items=["Soup"]).strip())
 ```
 
-The first call renders the heading and both fruits. The second returns just
-`<ul><li>Pear</li></ul>`. Change the markup in `result` and both responses
-pick it up.
+The first call returns the heading and both dishes. The second returns
+`<ul><li>Soup</li></ul>`. Change `dish` and both responses pick up the edit.
+
+[Chirp’s live search](https://github.com/lbliii/chirp#build-a-live-search)
+uses [Kida](https://github.com/lbliii/chirp/blob/main/src/chirp/templating/kida_adapter.py)
+the same way. While you type, only the results change. The search box keeps focus.
 
 ## Catch a broken call in CI
 
-Save the template between the triple quotes as `templates/search.html`.
-Change `result(name=item)` to `result(nmae=item)` and run the checker.
+Save the template between the triple quotes as `templates/menu.html`.
+Change `dish(label=item)` to `dish(lable=item)` and run the checker.
 
 ```sh
 kida check templates/ --validate-calls
 ```
 
-`K-CMP-001` reports the unknown `nmae` argument and the missing `name`.
-Fix the spelling and try `result(name=42)`. The checker can see that the
+`K-CMP-001` reports the unknown `lable` argument and the missing `label`.
+Fix the spelling and try `dish(label=42)`. The checker can see that the
 literal is an integer where the component expects a string (`K-CMP-002`).
 For values like `item` that come from your app, render a test with real data.
-Call validation is opt-in.
+Call validation is opt-in. [Try the checker](https://lbliii.github.io/kida/#call)
+or [compare Jinja macros](https://lbliii.github.io/kida/docs/tutorials/component-comparison/).
 
 ## Moving from Jinja
 

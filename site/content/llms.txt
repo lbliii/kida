@@ -1,6 +1,6 @@
 # Kida
 
-Kida is a pure-Python template component framework for Python 3.14 and free-threaded Python 3.14t.
+Kida renders Python data as escaped HTML by default. It supports Python 3.14+ including free-threaded Python.
 
 Useful entry points:
 - /docs/

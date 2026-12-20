@@ -20,7 +20,9 @@ icon: folder
 
 # Loading Templates
 
-Kida provides several ways to load templates.
+Use `env.from_string(source)` for a short snippet. For a file,
+give the environment a loader and pass a name relative to its search
+directory to `get_template()`. [Run the file example](/docs/get-started/quickstart/).
 
 ## FileSystemLoader
 

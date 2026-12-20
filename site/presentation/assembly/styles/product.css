@@ -268,19 +268,54 @@ body.fura-root[data-fura-presentation] {
   & footer a {
     gap: 8px;
   }
-  & .inspect {
-    display: grid;
-    grid-template-columns: 4fr 6fr;
-    gap: 6%;
-    align-items: start;
-    margin: 0 var(--g);
-    padding: 65px 0 80px;
+  & .sample {
+    min-width: 0;
+    padding: clamp(36px, 5vw, 84px) var(--g);
+    border-left: 1px solid;
+    background: var(--reader-code-bg);
+    align-content: center;
   }
-  & .inspect h2 {
+  & .sample .kicker {
+    margin-bottom: 12px;
+  }
+  & .sample code {
+    display: block;
+    background: none;
+    color: inherit;
+    padding: 0;
+    font: clamp(14px, 1.45vw, 22px)/1.5 var(--mono);
+    overflow-wrap: anywhere;
+    white-space: normal;
+    margin-bottom: 28px;
+  }
+  & .sample mark {
+    background: var(--acid);
+    color: #141414;
+  }
+  & .sample ul {
+    margin: 0;
+    padding-left: 1em;
+    font: 600 clamp(27px, 2.6vw, 40px)/1.25 var(--sans);
+    list-style: disc;
+  }
+  & .sample span + span,
+  & .sample:has([value="soup"]:checked) span:first-child {
+    display: none;
+  }
+  & .sample:has([value="soup"]:checked) span + span {
+    display: inline;
+  }
+  & .component-check {
+    border-top: 1px solid;
+  }
+  & .model h2 {
     font-size: clamp(35px, 3.5vw, 56px);
     margin: 18px 0;
+    font-weight: 600;
+    letter-spacing: -0.05em;
   }
   & .validation {
+    flex-wrap: wrap;
     margin-bottom: 24px;
     gap: 10px;
   }
@@ -399,13 +434,6 @@ body.fura-root[data-fura-presentation] {
     & .insert { transform: translateY(var(--fit-insert)); }
     & :is(.notes, .guides) { opacity: 0; }
     & > svg { transform: translateY(-12%); }
-  }
-  & .inspect {
-    grid-template-columns: 3fr 6fr;
-  }
-  & .inspect h2 {
-    font-weight: 600;
-    letter-spacing: -0.05em;
   }
   & .model pre {
     font-size: clamp(14px, 1.3vw, 20px);
@@ -602,9 +630,7 @@ body.fura-root[data-fura-presentation] {
     & footer {
       gap: 22px;
     }
-    & .inspect {
-      gap: 4%;
-    }
+
     & header nav {
       margin-left: 4vw;
     }
@@ -648,14 +674,15 @@ body.fura-root[data-fura-presentation] {
     & .under {
       font-size: 15px;
     }
-    & .architect,
-    & .inspect {
+    & .architect {
       display: block;
     }
-    & .inspect {
-      padding: 40px 0;
+    & .sample {
+      border-left: 0;
+      border-top: 1px solid;
     }
     & .validation {
+    flex-wrap: wrap;
       margin-bottom: 16px;
     }
     & .plan {
@@ -665,7 +692,7 @@ body.fura-root[data-fura-presentation] {
       font-size: 11px;
     }
     & .plan h1 {
-      font-size: clamp(54px, 14vw, 78px);
+      font-size: clamp(44px, 14vw, 78px);
       margin: 25px 0 17px;
     }
     & .plan p {

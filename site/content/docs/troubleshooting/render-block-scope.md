@@ -1,6 +1,6 @@
 ---
 title: render_block and Def Scope
-description: Blocks do not inherit defs from the same template
+description: Pass data to a fragment and reuse top-level definitions
 draft: false
 weight: 15
 lang: en
@@ -20,30 +20,43 @@ category: troubleshooting
 
 # render_block and Def Scope
 
-When you call `template.render_block("block_name", context)`, the block is rendered in isolation. It does **not** have access to `{% def %}` macros defined in the same template.
+A block can call a top-level `{% def %}` in the same file. If the full page
+works but the fragment raises `UndefinedError`, compare the arguments
+to `render()` and `render_block()`. Each call gets its own data.
 
 **Inherited blocks**: `render_block()` resolves blocks through the inheritance chain. You can render parent-only blocks (e.g. `sidebar` from a base template) on a descendant template. Child overrides still win. See [Inheritance — render_block](/docs/syntax/inheritance/#render_block-and-inherited-blocks).
 
 ## The Problem
 
-```kida
-{# page.html — def and block in same file #}
-{% def helper() %}shared logic{% end %}
+Save this as `templates/page.html`.
 
-{% block content %}
-  {{ helper() }}  {# NameError or UndefinedError when using render_block #}
-{% end %}
+```kida
+{% def helper(label: str) %}<strong>{{ label }}</strong>{% end %}
+{% block content %}{{ helper(label=name) }}{% end %}
 ```
 
-If a framework (e.g. Chirp) calls `template.render_block("content", ...)`, the block cannot see `helper` because blocks are compiled with their own scope.
+`page.render(name="Soup")` works. A separate call to
+`page.render_block("content")` leaves `name` undefined.
 
 ## Fix
 
-Split defs into a separate file and import them:
+Pass the value the block needs, even if you just rendered the page.
+
+```python
+from kida import Environment, FileSystemLoader
+
+env = Environment(loader=FileSystemLoader("templates"))
+page = env.get_template("page.html")
+print(page.render_block("content", name="Soup"))
+# <strong>Soup</strong>
+```
+
+If several templates need the same helper, move it to a shared file
+and import it in each template.
 
 ```kida
 {# _helpers.html #}
-{% def helper() %}shared logic{% end %}
+{% def helper(label: str) %}<strong>{{ label }}</strong>{% end %}
 ```
 
 ```kida
@@ -51,11 +64,11 @@ Split defs into a separate file and import them:
 {% from "_helpers.html" import helper %}
 
 {% block content %}
-  {{ helper() }}
+  {{ helper(label=name) }}
 {% end %}
 ```
 
-Now both full-page `render()` and `render_block("content", ...)` work, because the block imports `helper` from another template.
+The same Python code works with either version of `page.html`.
 
 ## Regions: An Alternative
 
@@ -65,7 +78,7 @@ Now both full-page `render()` and `render_block("content", ...)` work, because t
 {% from "_helpers.html" import helper %}
 
 {% region sidebar(current_path="/") %}
-  {{ helper(current_path) }}
+  {{ helper(label=current_path) }}
 {% end %}
 ```
 

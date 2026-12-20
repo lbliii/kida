@@ -7,7 +7,7 @@ cascade:
   type: doc
   variant: standard
 category: documentation
-description: Build statically validated server-side components for Python with typed props, slots, and pure-Python rendering
+description: Render HTML from Python data, share markup, fix errors and look up Kida syntax.
 keywords:
 - documentation
 - server-side components
@@ -29,123 +29,23 @@ icon: book-open
 
 ## Start Here
 
-New to Kida? Start with typed components and slots, then learn how the pure-Python
-rendering substrate fits your framework, templates, and deployment.
+[Render a menu item](/docs/get-started/). Change the dish name, see how
+Kida escapes HTML and fix a missing variable.
 
-:::{cards}
-:columns: 2
-:gap: medium
-
-:::{card} Build Typed Components
-:icon: layers
-:link: /docs/usage/components/
-:description: Defs, slots, scoped state, and static call-site validation
-:badge: Core
-:::{/card}
-
-:::{card} Get Started
-:icon: arrow-clockwise
-:link: ./get-started/
-:description: Install Kida and render your first component
-:::{/card}
-
-:::{card} Kida vs Jinja2 Macros
-:icon: sidebar
-:link: /docs/tutorials/component-comparison/
-:description: Compare typed props, named slots, scoping, and validation
-:::{/card}
-
-:::{card} Learning Tracks
-:icon: book
-:link: /tracks/
-:description: Goal-oriented journeys — Jinja2 migration, Chirp + Kida, framework integration
-:::{/card}
-
-:::{card} API Reference
-:icon: bookmark
-:link: ./reference/api/
-:description: Complete API documentation with examples
-:::{/card}
-
-:::{/cards}
+[Load the menu from a file](/docs/get-started/quickstart/) when you need
+a list. [Share a layout](/docs/get-started/first-project/) when you have
+several pages.
 
 ## Learn Kida
 
-Master component composition, rendering patterns, framework integration, and the
-template syntax underneath them.
-
-:::{cards}
-:columns: 2
-:gap: medium
-
-:::{card} Components
-:icon: layers
-:link: ./usage/components/
-:description: Typed props, named slots, scoped slots, and validation
-:::{/card}
-
-:::{card} Framework Integration
-:icon: puzzle
-:link: ./usage/framework-integration/
-:description: Bring Kida components to Python frameworks and static sites
-:::{/card}
-
-:::{card} Syntax
-:icon: code
-:link: ./syntax/
-:description: Variables, control flow, filters, and inheritance
-:::{/card}
-
-:::{card} Usage
-:icon: terminal
-:link: ./usage/
-:description: Loading templates, contexts, escaping, errors
-:::{/card}
-
-:::{card} Extending
-:icon: starburst
-:link: ./extending/
-:description: Custom filters, tests, globals, and loaders
-:::{/card}
-
-:::{card} Tutorials
-:icon: notepad
-:link: ./tutorials/
-:description: Step-by-step guides for common scenarios and Jinja2 migration
-:::{/card}
-
-:::{/cards}
+- **Write a template.** [Pass data from Python](/docs/usage/rendering-contexts/), [loop over it](/docs/syntax/control-flow/) and [format values](/docs/syntax/filters/).
+- **Reuse markup.** [Define a component](/docs/usage/components/) for a repeated element. Use [inheritance](/docs/syntax/inheritance/) for the page around it.
+- **Start with an app.** Follow a [framework tutorial](/docs/tutorials/) or [connect your own framework](/docs/usage/framework-integration/).
+- **Move from Jinja.** [Compare macros](/docs/tutorials/component-comparison/) or [port a template](/docs/tutorials/migrate-from-jinja2/).
+- **Choose a project.** Browse [learning tracks](/tracks/), [usage guides](/docs/usage/) and [runnable examples](https://github.com/lbliii/kida/tree/main/examples).
 
 ## Look It Up
 
-Technical specifications, troubleshooting, and design details.
-
-:::{cards}
-:columns: 2
-:gap: medium
-
-:::{card} Reference
-:icon: bookmark
-:link: ./reference/
-:description: API, filters, tests, and configuration
-:::{/card}
-
-:::{card} Troubleshooting
-:icon: warning
-:link: ./troubleshooting/
-:description: Common errors and how to fix them
-:::{/card}
-
-:::{card} Advanced
-:icon: cpu
-:link: ./advanced/
-:description: Compiler, profiling, coverage, sandboxing, and free-threading
-:::{/card}
-
-:::{card} About
-:icon: info
-:link: ./about/
-:description: Architecture, performance, comparisons, and design philosophy
-:::{/card}
-
-:::{/cards}
+- [Syntax](/docs/syntax/) · [Reference](/docs/reference/) · [Python API](/docs/reference/api/) · [CLI](/docs/reference/cli/)
+- [Troubleshooting](/docs/troubleshooting/) · [Error codes](/docs/errors/) · [Escaping](/docs/usage/escaping/) · [Security](/docs/advanced/security/)
+- [Extend Kida](/docs/extending/) · [Advanced guides](/docs/advanced/) · [Architecture and benchmarks](/docs/about/)

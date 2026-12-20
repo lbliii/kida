@@ -61,4 +61,4 @@ Split macros into a separate file and import from there:
 ## See Also
 
 - [Functions and macros](/docs/syntax/functions/) — `{% def %}` and `{% from %}`
-- [render_block and def scope](/docs/troubleshooting/render-block-scope/) — Blocks do not inherit defs from the same template
+- [render_block and def scope](/docs/troubleshooting/render-block-scope/) — Pass data to blocks and share definitions

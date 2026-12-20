@@ -1,6 +1,6 @@
 # Assembly for Kida
 
-Assemble the exploded drawing and try the misspelled call. The example shows the actual K-CMP-001 diagnostic code.
+Switch between two precomputed menu items to see the HTML source and browser text. Assemble the exploded drawing and try the misspelled call. The example shows the actual K-CMP-001 diagnostic code.
 
 ## How it fits into Furatena
 

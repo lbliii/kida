@@ -19,12 +19,17 @@ icon: download
 
 ## Requirements
 
-**Prerequisites**
-
-- [ ] Python 3.14+ installed
-- [x] No runtime dependencies (pure Python)
+Use Python 3.14 or later. Kida has no runtime dependencies.
+Check with `python --version` in your virtual environment. If you need
+a fresh one, run `python -m venv .venv` and activate it with
+`source .venv/bin/activate` on macOS or Linux, or `.venv\Scripts\Activate.ps1`
+in Windows PowerShell.
 
 ## Install
+
+Use pip in an active environment or uv in a project. The package name
+is `kida-templates`. The Python import is `kida`. Installing from source
+tracks development and can include unreleased changes.
 
 :::{tab-set}
 :::{tab-item} uv
@@ -38,7 +43,7 @@ uv add kida-templates
 :::{tab-item} pip
 
 ```bash
-pip install kida-templates
+python -m pip install kida-templates
 ```
 
 :::{/tab-item}
@@ -48,7 +53,7 @@ pip install kida-templates
 ```bash
 git clone https://github.com/lbliii/kida.git
 cd kida
-pip install -e .
+python -m pip install -e .
 ```
 
 Or with [uv](https://docs.astral.sh/uv/):
@@ -64,12 +69,8 @@ uv sync
 
 ## Verify Installation
 
-```python
-import kida
-print(kida.__version__)  # 0.16.0
-```
-
-Or from the command line:
+Use the same interpreter you’ll use for the script. In a uv project,
+replace `python` with `uv run python`.
 
 ```bash
 python -c "import kida; print(kida.__version__)"
@@ -77,7 +78,7 @@ python -c "import kida; print(kida.__version__)"
 
 ## Python 3.14t (Free-Threading)
 
-Kida is optimized for Python 3.14t with free-threading enabled (PEP 703). To use free-threading:
+The standard Python build runs all the [first examples](/docs/get-started/). To try concurrent rendering without the GIL (PEP 703), use a free-threaded build.
 
 1. Install free-threaded Python 3.14
 
@@ -98,7 +99,7 @@ from kida import Environment
 env = Environment()
 template = env.from_string("Hello, {{ name }}!")
 
-# On 3.14t, this runs with true parallelism (no GIL)
+# With the GIL disabled, the workers can render in parallel.
 with ThreadPoolExecutor(max_workers=4) as executor:
     results = list(executor.map(
         lambda n: template.render(name=n),
@@ -110,7 +111,4 @@ See [[docs/about/thread-safety|Thread Safety]] for details on Kida's free-thread
 
 ## Next Steps
 
-:::{related}
-:limit: 3
-:section_title: Next Steps
-:::
+[Render a menu item](/docs/get-started/) or [load the menu from a file](/docs/get-started/quickstart/).

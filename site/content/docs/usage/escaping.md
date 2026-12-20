@@ -19,20 +19,31 @@ icon: shield
 
 # Escaping
 
-Kida auto-escapes output by default. HTML mode protects browser output from injection, Markdown mode protects CI reports and comments from accidental formatting, and terminal mode sanitizes ANSI control sequences.
+Keep the tags in your template and pass plain text to `render()`.
+In HTML text, Kida escapes characters that a browser would interpret as markup.
+Other output formats have their own rules for [Markdown](#markdown-autoescape)
+and [terminal control sequences](/docs/usage/terminal-rendering/).
 
 ## Autoescape
 
 With `autoescape=True` (default), output is HTML-escaped:
 
 ```python
-env = Environment(autoescape=True)
-template = env.from_string("{{ content }}")
-html = template.render(content="<script>alert('xss')</script>")
-# Output: &lt;script&gt;alert('xss')&lt;/script&gt;
+from kida import Environment
+
+env = Environment()
+source = "<li>{{ name }}</li>"
+row = env.from_string(source)
+print(row.render(name="<b>Soup</b>"))
+# <li>&lt;b&gt;Soup&lt;/b&gt;</li>
 ```
 
-Special characters are replaced:
+The browser displays the tags as text. For bold text, use
+`<li><b>{{ name }}</b></li>` and pass `name="Soup"`. Keep autoescaping on.
+HTML escaping alone cannot validate a URL or make arbitrary text safe
+inside JavaScript or CSS. See the [security guide](/docs/advanced/security/).
+
+Kida replaces these characters in HTML text.
 
 | Character | Escaped |
 |-----------|---------|
