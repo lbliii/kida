@@ -18,7 +18,10 @@ icon: package
 
 # First Project
 
-Build a mini email template system using inheritance, filters, and context passing.
+A welcome email and an invoice need the same header and footer.
+Put both in a base template. Each email supplies its own title and message.
+
+Start in an empty directory with [Kida installed](/docs/get-started/installation/).
 
 ## Project Structure
 
@@ -102,13 +105,13 @@ Create `templates/invoice.html`:
         <tr>
             <td>{{ item.name }}</td>
             <td>{{ item.qty }}</td>
-            <td>${{ item.price }}</td>
+            <td>{{ item.price | currency }}</td>
         </tr>
         {% end %}
     </tbody>
 </table>
 
-<p><strong>Total: ${{ invoice.total }}</strong></p>
+<p><strong>Total: {{ invoice.total | currency }}</strong></p>
 {% end %}
 ```
 
@@ -158,7 +161,10 @@ print(invoice_tmpl.render(
 python render.py
 ```
 
-Both templates share the same base layout, but each fills in its own title and content blocks.
+Look for `Welcome aboard, Alice!` in the first message and `Total: $54.96`
+in the second. Change `Sent by` in `base.html` and run the script again.
+Both footers change. Replace `"admin"` with `"member"` in the user
+data and only the welcome email loses the admin link.
 
 ## Key Takeaways
 
@@ -180,14 +186,13 @@ Both templates share the same base layout, but each fills in its own title and c
 :icon: layers
 :link: /docs/syntax/inheritance/
 :description: Extends, blocks, and multi-level layouts
-Deep dive into Kida's inheritance model.
+Share a layout across several levels of templates.
 :::{/card}
 
 :::{card} Filters Reference
 :icon: filter
 :link: /docs/reference/filters/
-:description: 60+ built-in filters
-Browse all available filters with examples.
+:description: Find a built-in filter and see its output
 :::{/card}
 
 :::{/cards}

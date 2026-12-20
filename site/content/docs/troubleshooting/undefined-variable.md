@@ -17,7 +17,9 @@ icon: alert-circle
 
 # Undefined Variable
 
-Debug `UndefinedError` exceptions.
+Compare the name inside `{{ ... }}` with the keyword in `render()`.
+For example, `{{ name }}` needs `render(name="Soup")`. Passing
+`dish="Soup"` instead leaves `name` undefined.
 
 :::{tip} Upgrading from 0.6.x?
 `strict_undefined=True` became the default in 0.7.0. If you are hitting a wave of `UndefinedError` exceptions after an upgrade, see [[docs/tutorials/upgrade-to-v0.7|Upgrade to 0.7]] for the three fix patterns and the escape hatch.

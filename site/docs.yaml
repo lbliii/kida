@@ -4,13 +4,12 @@ presentation:
 brand: true
 site:
   name: Kida
-  tagline: Typed components for Python
-  description: Kida checks named arguments and literal values against the component
-    definition. Use named slots for the parts each caller supplies.
+  tagline: Render HTML with Python
+  description: Turn Python data into escaped HTML and reuse markup across pages.
   mark: K
   home:
     cta_primary:
-      label: Check a component
+      label: Render a menu
       href: /docs/get-started/
     cta_secondary:
       label: Compare Jinja macros
@@ -23,20 +22,19 @@ site:
         href: /docs/
         kicker: Explore
         title: Kida
-        blurb: Kida checks named arguments and literal values against the component
-          definition. Use named slots for the parts each caller supplies.
+        blurb: Render a menu, share a layout or look up a method.
       links:
       - href: /docs/get-started/
-        label: Check a component
-        blurb: Typed components for Python
+        label: Render a menu
+        blurb: Change a dish and fix a missing variable.
         icon: book-open
       - href: /docs/tutorials/component-comparison/
         label: Compare Jinja macros
-        blurb: Kida documentation
+        blurb: Compare arguments, slots and validation.
         icon: code
       - href: /product/
-        label: Product
-        blurb: See how the library works.
+        label: Components
+        blurb: Reuse markup and check calls.
         icon: layers
       - href: /use-cases/
         label: Use cases

@@ -1,6 +1,6 @@
 ---
 title: Get Started
-description: Install Kida and render your first typed server-side component in pure Python
+description: Render escaped HTML with Python, fix an undefined variable and reuse a list item.
 draft: false
 weight: 10
 lang: en
@@ -23,104 +23,96 @@ cascade:
 icon: arrow-clockwise
 ---
 
-## Install
-
-```bash
-pip install kida-templates
-```
-
-Requires Python 3.14 or later. See [[docs/get-started/installation|installation]] for alternative methods.
-
-## Render a Typed Component
+A lunch menu lists **Fish & Chips**. In the HTML source, the ampersand
+becomes `&amp;`. Here’s the whole program.
 
 ```python
 from kida import Environment
 
 env = Environment()
-template = env.from_string("""
-{% def badge(label: str) %}<strong>{{ label }}</strong>{% enddef %}
-{{ badge("Ready") }}
-""")
-print(template.render().strip())
-# Output: <strong>Ready</strong>
+source = "<li>{{ name }}</li>"
+row = env.from_string(source)
+dish = "Fish & Chips"
+print(row.render(name=dish))
 ```
+
+```html
+<li>Fish &amp; Chips</li>
+```
+
+## Install
+
+Use a Python 3.14 or later virtual environment.
+[Installation](/docs/get-started/installation/) also covers uv and source checkouts.
+
+```sh
+python -m pip install kida-templates
+```
+
+Save the program above as `menu.py`. Run `python menu.py` in the same directory.
+
+## Change the dish
+
+Replace `"Fish & Chips"` with `"<b>Soup</b>"` and run the script again.
+
+```html
+<li>&lt;b&gt;Soup&lt;/b&gt;</li>
+```
+
+The browser shows the literal text `<b>Soup</b>`. Kida [escapes](/docs/usage/escaping/)
+the value you pass to `render()`. For bold text, set `dish = "Soup"` and write
+`<li><b>{{ name }}</b></li>` in the template.
+
+## Fix a missing name
+
+Change `name=dish` to `dish=dish` in the Python call. Kida raises `UndefinedError`
+because the template still asks for `name`. Restore `name=` or change the
+template to `{{ dish }}`. If the names match, [check the data you passed in](/docs/troubleshooting/undefined-variable/).
+
+## Render a Typed Component
+
+Now the daily special and the soup need the same markup. Replace `menu.py`
+with this version and run it again.
+
+```python
+from kida import Environment
+
+menu = Environment().from_string("""
+{% def dish(label: str) %}<li>{{ label }}</li>{% end %}
+<ul>{{ dish(label=special) }}{{ dish(label="Soup") }}</ul>
+""")
+print(menu.render(special="Fish & Chips").strip())
+```
+
+```html
+<ul><li>Fish &amp; Chips</li><li>Soup</li></ul>
+```
+
+`{% def %}` defines a component at the top level of the template.
+`label: str` names its argument and gives its expected type. Add `<b>`
+and `</b>` around `{{ label }}` once. Both dishes change.
 
 ## Check the call before rendering
 
-Save the two template lines in `templates/page.html`. Replace `badge("Ready")` with
-`badge(lable="Ready")` and run `kida check templates/ --validate-calls`. The
-checker reports the unknown argument and the missing `label`. Fix the spelling
-and repeat the check. Test dynamic values during rendering as well.
+Create a `templates` directory. Copy the two lines between the triple quotes
+to `templates/menu.html`. Change `label=special` to `lable=special` in that file.
+
+```sh
+kida check templates/ --validate-calls
+```
+
+`K-CMP-001` flags the unknown `lable` and missing `label`. Restore `label` and
+run the check again. This optional check can also catch a literal like
+`label=42`. Test values such as `special` by rendering with real data.
 
 ## What's Next?
 
-:::{cards}
-:columns: 1-2-3
-:gap: medium
-
-:::{card} Build Typed Components
-:icon: layers
-:link: /docs/usage/components/
-:description: Defs, slots, and static validation
-:badge: Start Here
-Catch bad component props before rendering with `kida check --validate-calls`.
-:::{/card}
-
-:::{card} Component Comparison
-:icon: sidebar
-:link: /docs/tutorials/component-comparison/
-:description: Kida components vs Jinja2 macros
-See how typed props, named slots, and validation change composition.
-:::{/card}
-
-:::{card} Quickstart
-:icon: zap
-:link: /docs/get-started/quickstart/
-:description: Complete walkthrough in 2 minutes
-Build and render your first file-based template.
-:::{/card}
-
-:::{card} First Project
-:icon: package
-:link: /docs/get-started/first-project/
-:description: Inheritance, filters, and multi-page rendering
-Build a mini email template system with shared layouts.
-:::{/card}
-
-:::{card} Coming from Jinja2
-:icon: arrow-right
-:link: /docs/get-started/coming-from-jinja2/
-:description: Quick syntax cheat sheet
-See what's familiar, what changes, and what Kida adds beyond Jinja2.
-:::{/card}
-
-:::{card} T-String Templates
-:icon: code
-:link: /docs/get-started/tstring-templates/
-:description: PEP 750 inline templates
-Use Python 3.14 t-strings for auto-escaped HTML snippets.
-:::{/card}
-
-:::{card} Syntax Guide
-:icon: code
-:link: /docs/syntax/
-:description: Variables, control flow, filters
-Learn the template language from basics to advanced.
-:::{/card}
-
-:::{card} Tutorials
-:icon: book-open
-:link: /docs/tutorials/
-:description: Step-by-step guides
-Flask, Django, Starlette integration and more.
-:::{/card}
-
-:::{/cards}
+[Load the menu from a file](/docs/get-started/quickstart/) and render a list
+of any length. Then [share a layout between two emails](/docs/get-started/first-project/).
 
 ## Quick Links
 
-- [[docs/reference/api|API Reference]] — Environment, Template, Loaders
-- [[docs/usage/components|Components]] — Typed props, slots, and validation
-- [[docs/syntax/filters|Filters]] — All built-in filters
-- [[docs/about/comparison|vs Jinja2]] — Feature comparison
-- [[docs/tutorials/migrate-from-jinja2|Full Migration Guide]] — Step-by-step with verification
+- [Components and slots](/docs/usage/components/) · [Jinja macro comparison](/docs/tutorials/component-comparison/)
+- [Jinja syntax changes](/docs/get-started/coming-from-jinja2/) · [Migration guide](/docs/tutorials/migrate-from-jinja2/) · [Feature comparison](/docs/about/comparison/)
+- [Syntax](/docs/syntax/) · [Filters](/docs/syntax/filters/) · [Python t-strings](/docs/get-started/tstring-templates/)
+- [Framework tutorials](/docs/tutorials/) · [Python API](/docs/reference/api/)

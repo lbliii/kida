@@ -18,7 +18,9 @@ icon: settings
 
 # Rendering Contexts
 
-Pass data to templates through the rendering context.
+A template’s context is the set of names it can read. Pass the values
+that change on each request to `render()`. Reserve [globals](#global-variables)
+for values shared by all renders.
 
 ## Basic Rendering
 

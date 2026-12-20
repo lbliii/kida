@@ -19,7 +19,7 @@ icon: alert-triangle
 
 # Troubleshooting
 
-Common errors and solutions.
+Start with the error you see or [look up its code](/docs/errors/).
 
 :::{cards}
 :columns: 2
@@ -49,8 +49,8 @@ Template loading and path issues.
 :::{card} render_block and Def Scope
 :icon: layers
 :link: /docs/troubleshooting/render-block-scope/
-:description: Blocks don't inherit defs
-Split defs into a separate file when using render_block.
+:description: A fragment fails after a successful page render
+Check the arguments passed to `render_block()`.
 :::{/card}
 
 :::{/cards}

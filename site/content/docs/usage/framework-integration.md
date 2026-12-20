@@ -24,7 +24,10 @@ icon: puzzle
 
 # Framework Integration
 
-Kida provides block-level rendering, introspection, and composition helpers for frameworks that need fragments (HTMX, Turbo), layout assembly, or template validation. Use these APIs when building adapters, validating routes, or composing layouts programmatically.
+Adding Kida to an app? [Start with your framework](/docs/tutorials/).
+If you’re writing an adapter, choose the response first. Use `render()`
+for a whole page and `render_block()` for a fragment such as a search
+result list. HTMX and Turbo can replace that list without reloading the page.
 
 ## Overview
 

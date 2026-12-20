@@ -1,6 +1,6 @@
 ---
 title: API Reference
-description: Core classes and methods
+description: Environment, Template, loaders, block rendering and Python integration contracts
 draft: false
 weight: 10
 lang: en
@@ -18,10 +18,22 @@ icon: code
 
 # API Reference
 
+[Environment](#environment) creates a template from a string or looks up
+a file with a [loader](#loaders). On the resulting [Template](#template),
+call `render()` for the page or [`render_block()`](#block-rendering-fragments-frameworks)
+for one named section.
+
+```python
+from kida import Environment
+
+page = Environment().from_string("<h1>{{ title }}</h1>")
+print(page.render(title="Food & Drink"))
+# <h1>Food &amp; Drink</h1>
+```
+
 ## Contract Status
 
-The framework-author surface below is treated as the documented integration
-contract:
+Framework authors can rely on these public interfaces.
 
 - imports exported from `kida.__all__`
 - names exported from the public `kida.diagnostics` module

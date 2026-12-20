@@ -1,37 +1,36 @@
 ---
-title: Kida | Typed components for Python
-description: Kida checks named arguments and literal values against the component definition. Use named slots for the parts each caller supplies.
+title: Kida | Render HTML with Python
+description: Turn Python data into escaped HTML, reuse a list item and update part of a page.
 layout: home
 ---
 
-**Beta · Python 3.14+**
+In a Python 3.14+ virtual environment, install `kida-templates`. Kida is in beta and has no runtime dependencies.
 
-```bash
-pip install kida-templates
+```sh
+python -m pip install kida-templates
 ```
+
+Save this as `menu.py` and run `python menu.py`.
 
 ```python
 from kida import Environment
 
-page = Environment().from_string("""
-{% def badge(label: str) %}<strong>{{ label }}</strong>{% end %}
-{{ badge(label="Ready") }}
-""")
-print(page.render().strip())
+env = Environment()
+source = "<li>{{ name }}</li>"
+row = env.from_string(source)
+dish = "Fish & Chips"
+print(row.render(name=dish))
 ```
 
-The result is `<strong>Ready</strong>`. To see a failure before rendering,
-save the two template lines as `templates/page.html`, change `label=` to
-`lable=` in the call and run `kida check templates/ --validate-calls`.
-Correct the argument and run the same command again.
+```html
+<li>Fish &amp; Chips</li>
+```
+
+Try `dish = "<b>Soup</b>"`. The browser displays the tags as text. To make the dish bold, put the tags around `{{ name }}` in the template.
 
 ## Continue
 
-- [Product overview](/product/)
-- [Use cases](/use-cases/)
-- [Check a component](/docs/get-started/)
-- [Compare Jinja macros](/docs/tutorials/component-comparison/)
-- [Follow a learning track](/tracks/)
-- [Read the release notes](/releases/)
-- [Browse the documentation](/docs/)
-- [How Kida works](https://github.com/lbliii/kida/blob/main/docs/architecture-guide.md)
+[Reuse the list item](/docs/get-started/#render-a-typed-component) or [load a template file](/docs/get-started/quickstart/).
+For a longer project, [follow a learning track](/tracks/).
+
+[Release notes](/releases/) · [Documentation](/docs/) · [How Kida works](https://github.com/lbliii/kida/blob/main/docs/architecture-guide.md)

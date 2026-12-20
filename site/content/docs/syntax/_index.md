@@ -23,8 +23,9 @@ icon: code
 
 # Syntax
 
-Kida's template syntax for expressions, control flow, inheritance, filters, and
-composition.
+Use `{{ name }}` to print a value and `{% for name in names %}` to
+start a loop. Close the loop with `{% end %}`.
+[See a list rendered from Python](/docs/get-started/quickstart/).
 
 ## Quick Reference
 

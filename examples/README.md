@@ -1,18 +1,21 @@
 # Kida Examples
 
-Working examples that demonstrate kida's core capabilities. Each is self-contained
-and runnable -- run the app or run the tests.
+From the repository root, use Python 3.14+ with `kida-templates` installed.
+Run each command from that root. Framework examples list their extra dependencies.
 
 ## Examples
 
 ### `hello/` -- The Basics
 
-Compile a template from a string, render with context. Kida in ~10 lines.
-No templates directory. Pure Python.
+Render a menu item twice. Compare the ampersand in the first name with
+the angle brackets in the second.
 
 ```bash
-cd examples/hello && python app.py
+python examples/hello/app.py
 ```
+
+Next, [load a file](file_loader/), [reuse markup](components/) or
+[update part of a page](htmx_partials/).
 
 ### `file_loader/` -- File-Based Templates
 

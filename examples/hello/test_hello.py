@@ -1,12 +1,9 @@
-"""Tests for the hello example."""
+"""Tests for the first HTML example."""
 
 
-class TestHelloApp:
-    """Verify the hello example renders correctly."""
-
-    def test_output(self, example_app) -> None:
-        assert example_app.output == "Hello, World!"
-
-    def test_rerender_with_different_context(self, example_app) -> None:
-        result = example_app.template.render(name="Kida")
-        assert result == "Hello, Kida!"
+def test_menu_output(example_app, capsys) -> None:
+    example_app.main()
+    assert capsys.readouterr().out.splitlines() == [
+        "<li>Fish &amp; Chips</li>",
+        "<li>&lt;b&gt;Soup&lt;/b&gt;</li>",
+    ]

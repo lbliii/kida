@@ -2,26 +2,39 @@
 {% block story %}
   <section class="architect">
     <div class="plan">
-      <div class="kicker"><span class="square"></span> Python template engine</div>
-      <h1>Check the fit<br>before you<br><em>render.</em></h1>
-      <p>Define a component with typed arguments. Kida catches mistakes in template calls before they reach the page.</p>
+      <div class="kicker"><span class="square"></span> Kida · Python 3.14+</div>
+      <h1>Render HTML<br>with <em>Python.</em></h1>
+      <p>Pass a dish name to a template. Kida keeps the list tags and escapes the text inside them. Try both names to see what a browser displays.</p>
       <div class="row">
-        <a class="cta" href="/product/components/">Build a component {% include "partials/arrow.html" %}</a>
-        <a class="under" href="/use-cases/reviews/">Review a change</a>
+        <a class="cta" href="#run">Run it locally {% include "partials/arrow.html" %}</a>
+        <a class="under" href="/docs/get-started/">Follow the guide</a>
       </div>
     </div>
-    <div class="drawing" data-plume-timeline="fura-fit">
-      <div class="legend">FIG. 01 &nbsp;/&nbsp; COMPONENT</div>
-      {% include "partials/art.html" %}<label class="toggle"><input class="sr" type="checkbox" name="assemble" data-fura-cue><span>Assemble</span><span>Explode</span>
-      </label>
+    <div class="sample">
+      <div class="kicker">Template</div>
+      <code>&lt;li&gt;&#123;&#123; name }}&lt;/li&gt;</code>
+      <div class="kicker">Choose a dish name</div>
+      <div class="choices validation" role="radiogroup" aria-label="Dish name">
+        <label><input class="sr" type="radio" name="dish" value="fish" checked>Fish &amp; Chips</label>
+        <label><input class="sr" type="radio" name="dish" value="soup">&lt;b&gt;Soup&lt;/b&gt;</label>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <div class="kicker">HTML source</div>
+        <code>&lt;li&gt;<span>Fish <mark>&amp;amp;</mark> Chips</span><span><mark>&amp;lt;</mark>b<mark>&amp;gt;</mark>Soup<mark>&amp;lt;</mark>/b<mark>&amp;gt;</mark></span>&lt;/li&gt;</code>
+        <div class="kicker">In the browser</div>
+        <ul><li><span>Fish &amp; Chips</span><span>&lt;b&gt;Soup&lt;/b&gt;</span></li></ul>
+      </div>
     </div>
   </section>
-  <section class="inspect">
-    <div>
+  <section class="body start docs-content" id="run">
+    <h2>Run it locally</h2>
+    {{ node | doc_body | boost_doc_links }}
+  </section>
+  <section class="architect component-check">
+    <div class="plan model">
       <div class="kicker">Call validation</div>
       <h2>Try a typo.</h2>
-    </div>
-    <div class="model">
+      <p>Give each dish a badge. The badge expects a string called <code>label</code>. See what the optional checker reports if you misspell it.</p>
       <div class="choices validation" role="radiogroup" aria-label="Component argument">
         <label><input type="radio" class="sr" name="validation" value="0" checked>Valid call</label>
         <label><input type="radio" class="sr" name="validation" value="1">Misspelling</label>
@@ -30,6 +43,11 @@
 &#123;&#123; badge(<b><span>label</span><span>lable</span></b>="Ready") }}</pre>
       <div aria-live="polite" id="verdict"><span>✓ The argument matches the definition.</span><span>× K-CMP-001. Unknown argument “lable”. Expected “label”.</span>
       </div>
+    </div>
+    <div class="drawing" data-plume-timeline="fura-fit">
+      <div class="legend">FIG. 01 &nbsp;/&nbsp; COMPONENT</div>
+      {% include "partials/art.html" %}<label class="toggle"><input class="sr" type="checkbox" name="assemble" data-fura-cue><span>Assemble</span><span>Explode</span>
+      </label>
     </div>
   </section>
   {% include "partials/playground.html" %}
@@ -40,9 +58,5 @@
     <a href="/use-cases/reviews/">Check a template change</a>
     <a href="/use-cases/reports/">Render a report</a>
   </nav>
-  <section class="body start docs-content">
-    <h2>Run it locally</h2>
-    {{ node | doc_body | boost_doc_links }}
-  </section>
   {% include "runtime/motion.html" %}
 {% end %}
