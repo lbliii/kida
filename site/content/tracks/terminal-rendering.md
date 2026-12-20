@@ -1,6 +1,6 @@
 ---
 type: doc
-title: Terminal Rendering
+title: Learning path for terminal templates
 description: Build rich CLI output with Kida's terminal mode.
 track_id: terminal-rendering
 ---
