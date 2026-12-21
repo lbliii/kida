@@ -68,6 +68,9 @@ def file_stamp(st: stat_result) -> FileStamp:
 class FileSystemLoader:
     """Load templates from filesystem directories.
 
+    [Check a missing template](https://lbliii.github.io/kida/docs/troubleshooting/template-not-found/)
+    by comparing its requested name with the loader root.
+
     Searches one or more directories for templates by name. The first matching
     file is returned. Supports arbitrary directory structures and file nesting.
 
