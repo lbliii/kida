@@ -1,6 +1,6 @@
 ---
-title: "How Kida renders templates in Python"
-description: "Explore how Kida works, compare it with other template engines and check the evidence for concurrent rendering."
+title: "When to choose Kida for Python templates"
+description: "Compare Kida with Jinja2, check whether your templates can share an environment across threads and interpret the rendering benchmarks."
 draft: false
 weight: 00
 lang: en
@@ -20,10 +20,12 @@ icon: info
 nav_title: "About"
 ---
 
-# How Kida renders templates in Python
+# When to choose Kida for Python templates
 
-Understand Kida's design, performance profile, and where it fits as a Python template
-engine or Jinja2 alternative.
+If you're moving from Jinja2, start with a template your application already
+uses. [Compare its syntax](/docs/about/comparison/), then check
+[what your workers can share](/docs/about/thread-safety/) before you
+[measure rendering time](/docs/about/performance/).
 
 :::{cards}
 :columns: 2
