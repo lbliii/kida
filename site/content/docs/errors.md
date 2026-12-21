@@ -1,6 +1,7 @@
 ---
-title: Error Codes
-description: Reference for all Kida error codes with descriptions and fixes
+title: "Kida error codes and how to fix them"
+nav_title: "Error Codes"
+description: "Look up a Kida diagnostic by code and see which template, expression or render argument to change."
 draft: false
 weight: 50
 lang: en
@@ -18,7 +19,25 @@ keywords:
 icon: alert-triangle
 ---
 
-# Error Codes
+# Kida error codes and how to fix them
+
+Search this page for the code in your traceback. Two common errors point to
+different parts of the same render call.
+
+```python
+from kida import DictLoader, Environment
+
+env = Environment(loader=DictLoader({"base.html": "Hello, {{ name }}!"}))
+template = env.get_template("base.html")
+print(template.render(name="Ada"))  # Hello, Ada!
+```
+
+- [K-TPL-001](/docs/troubleshooting/template-not-found/) means the lookup
+  failed. Asking for `templates/base.html` here fails because the only key
+  in the loader is `base.html`.
+- [K-RUN-001](/docs/troubleshooting/undefined-variable/) means rendering
+  reached an undefined value. Calling `template.render()` here leaves
+  `name` undefined.
 
 Kida exceptions and static-analysis findings use the public `ErrorCode` registry
 to categorize diagnostics and link to this page. Exception codes are enum
