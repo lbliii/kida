@@ -18,9 +18,11 @@ nav_title: "Performance"
 
 <!-- markdownlint-disable MD025 -->
 
-# Performance
+# Measure Kida template rendering performance
 
-Kida is designed for high-performance template rendering.
+Time the first render separately from repeated renders of the same template.
+The first can include compilation. For a repeatable comparison, keep the
+template, input data and cache settings the same across runs.
 
 ## Benchmarks
 
