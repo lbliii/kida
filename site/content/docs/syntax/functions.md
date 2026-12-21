@@ -507,6 +507,10 @@ Try rendering the page with `user="Lin"`. Expect **Hello Lin**.
 If the error says the file itself is missing, [check the loader root](/docs/troubleshooting/template-not-found/)
 before changing any arguments.
 
+Passing `user` explicitly fixes the missing name. What if the caller still
+passes `user` but a field inside it changes? [Catch a field rename before
+rendering](/docs/advanced/analysis/#did-a-field-rename-break-the-template).
+
 ## Best Practices
 
 ### Single Responsibility

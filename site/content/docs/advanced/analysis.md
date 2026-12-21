@@ -1,5 +1,6 @@
 ---
-title: Static Analysis
+title: "Check template dependencies before rendering with Kida"
+nav_title: Static Analysis
 description: Analyze templates for dependencies, purity, and caching potential
 draft: false
 weight: 10
@@ -24,7 +25,40 @@ icon: magnifying-glass
 
 Kida can statically analyze compiled templates to extract dependency information,
 determine output purity, and recommend caching strategies — all without rendering.
-No other Python template engine provides this capability.
+
+## Did a field rename break the template?
+
+The profile team replaces `user.name` with `user.display_name`. Both versions
+of the page still need a user and a book list. A check for missing top-level
+names stays green. Does the template still read the retired field?
+
+[Compare the two versions](https://lbliii.github.io/lbliii/jinja-template-variables/#compare).
+The download renders the same book list with Jinja 3.1.6 and Kida 0.16.1.
+Before rendering, it asks each engine what the caller needs to provide.
+
+| Check | Before | After |
+|---|---|---|
+| [Jinja's undeclared names](https://jinja.palletsprojects.com/en/stable/api/#jinja2.meta.find_undeclared_variables) | books, user | books, user |
+| Kida `required_context()` | books, user | books, user |
+| Kida `depends_on()` | books, user.name | books, user.display_name |
+
+Turn the last row into a check you can run before you remove the field.
+
+```python
+from kida import Environment
+
+template = Environment().from_string(
+    "{{ user.display_name }}{% for book in books %} · {{ book.title }}{% end %}"
+)
+assert "user.name" not in template.depends_on()
+assert "user.display_name" in template.depends_on()
+```
+
+Change `display_name` back to `name` in the template. The first assertion
+now fails without a database or a sample user. If you only need the root
+names, either engine handles that question. For a computed key such as
+`user[field]`, keep a render test with real data. The static path check
+cannot tell you the value of `field`.
 
 ## What Analysis Provides
 
