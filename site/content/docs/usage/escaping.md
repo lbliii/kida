@@ -1,6 +1,6 @@
 ---
-title: Escaping
-description: HTML and Markdown escaping plus safe content handling
+title: "Escape HTML and Markdown in Kida templates"
+description: "Check how escaping changes rendered values and when a template can safely accept preformatted content."
 draft: false
 weight: 30
 lang: en
@@ -15,9 +15,10 @@ keywords:
 - markup
 - safe
 icon: shield
+nav_title: "Escaping"
 ---
 
-# Escaping
+# Escape HTML and Markdown in Kida templates
 
 Keep the tags in your template and pass plain text to `render()`.
 In HTML text, Kida escapes characters that a browser would interpret as markup.

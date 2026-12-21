@@ -1,6 +1,6 @@
 ---
-title: Functions
-description: Define reusable template functions and macros
+title: "Define reusable functions in a Kida template"
+description: "Declare a template function, pass parameters and reuse the resulting markup across a page."
 draft: false
 weight: 40
 lang: en
@@ -19,9 +19,10 @@ keywords:
 - type annotations
 - validate_calls
 icon: function
+nav_title: "Functions"
 ---
 
-# Functions
+# Define reusable functions in a Kida template
 
 Define reusable template functions within your templates.
 

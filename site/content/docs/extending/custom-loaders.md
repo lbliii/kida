@@ -1,6 +1,6 @@
 ---
-title: Custom Loaders
-description: Build custom template loaders
+title: "Write a custom template loader for Kida"
+description: "Connect a Python source of templates to Kida when the built-in loaders do not cover your storage layout."
 draft: false
 weight: 40
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - extending
 - database
 icon: folder
+nav_title: "Custom Loaders"
 ---
 
-# Custom Loaders
+# Write a custom template loader for Kida
 
 Build custom loaders to load templates from databases, APIs, or other sources.
 

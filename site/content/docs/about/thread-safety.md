@@ -1,6 +1,6 @@
 ---
-title: Thread Safety
-description: Free-threading and concurrent rendering
+title: "Render Kida templates on multiple Python threads"
+description: "Check what can be shared across threads and how to handle per-request context during concurrent rendering."
 draft: false
 weight: 30
 lang: en
@@ -14,9 +14,10 @@ keywords:
 - pep 703
 - concurrent
 icon: shield
+nav_title: "Thread Safety"
 ---
 
-# Thread Safety
+# Render Kida templates on multiple Python threads
 
 Kida is designed for concurrent rendering in free-threaded Python.
 

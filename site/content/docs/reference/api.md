@@ -1,6 +1,6 @@
 ---
-title: API Reference
-description: Environment, Template, loaders, block rendering and Python integration contracts
+title: "Kida Python API for environments, loaders and templates"
+description: "Look up the methods for loading a template, rendering a page or returning a single named block."
 draft: false
 weight: 10
 lang: en
@@ -14,9 +14,10 @@ keywords:
 - template
 - loaders
 icon: code
+nav_title: "API Reference"
 ---
 
-# API Reference
+# Kida Python API for environments, loaders and templates
 
 [Environment](#environment) creates a template from a string or looks up
 a file with a [loader](#loaders). On the resulting [Template](#template),

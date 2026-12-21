@@ -1,6 +1,6 @@
 ---
-title: Circular Imports
-description: K-TPL-003 — Circular macro import detection
+title: "Fix a circular macro import in Kida"
+description: "Trace a K-TPL-003 error to the templates that import each other and break the cycle."
 draft: false
 weight: 20
 lang: en
@@ -15,9 +15,10 @@ keywords:
 - from import
 - macros
 category: troubleshooting
+nav_title: "Circular Imports"
 ---
 
-# Circular Imports
+# Fix a circular macro import in Kida
 
 When using `{% from "template.html" import macro_name %}`, a template must not import from itself (directly or transitively). Kida detects this and raises `TemplateRuntimeError` with code `K-TPL-003` instead of hitting Python's recursion limit.
 

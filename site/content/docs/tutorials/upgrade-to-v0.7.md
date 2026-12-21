@@ -1,6 +1,6 @@
 ---
-title: Upgrade to 0.7
-description: Migrate to strict-by-default variable access and the new null-safe idioms
+title: "Upgrade to Kida 0.7 with strict variable access"
+description: "Find expressions that depend on missing values and update them to use the null-safe syntax introduced in this release."
 draft: false
 weight: 15
 lang: en
@@ -17,9 +17,10 @@ keywords:
 - migration
 - null-safe
 icon: arrow-up-circle
+nav_title: "Upgrade to 0.7"
 ---
 
-# Upgrade to 0.7
+# Upgrade to Kida 0.7 with strict variable access
 
 Guide for moving a codebase from Kida 0.6.x to 0.7.x.
 

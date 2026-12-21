@@ -1,6 +1,6 @@
 ---
-title: Error Handling
-description: Template errors, debugging, and stack traces
+title: "Catch Kida rendering errors in Python"
+description: "Read a template traceback and decide how an application will handle loading and rendering failures."
 draft: false
 weight: 40
 lang: en
@@ -14,9 +14,10 @@ keywords:
 - exceptions
 - stack traces
 icon: alert-triangle
+nav_title: "Error Handling"
 ---
 
-# Error Handling
+# Catch Kida rendering errors in Python
 
 Kida provides clear error messages with source locations, error codes, and actionable hints.
 

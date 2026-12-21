@@ -1,6 +1,6 @@
 ---
-title: Tests Reference
-description: All built-in tests with examples
+title: "Built-in tests for Kida template conditions"
+description: "Find a built-in test and see how to apply it to a value in a template expression."
 draft: false
 weight: 30
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - reference
 - conditionals
 icon: check-circle
+nav_title: "Tests Reference"
 ---
 
-# Tests Reference
+# Built-in tests for Kida template conditions
 
 Tests are boolean predicates used with `is` in conditionals.
 

@@ -1,6 +1,6 @@
 ---
-title: Extensions
-description: Build custom template tags with the Extension plugin architecture
+title: "Create custom Kida template tags with an extension"
+description: "Use the Extension interface to add a template tag when a regular filter or test cannot express the syntax."
 draft: false
 weight: 20
 lang: en
@@ -15,9 +15,10 @@ keywords:
   - custom tags
   - node_types
 icon: puzzle
+nav_title: "Extensions"
 ---
 
-# Extensions
+# Create custom Kida template tags with an extension
 
 Extensions let you add custom template tags to Kida without modifying core code. An extension registers new block keywords, parses them into AST nodes, and compiles those nodes into Python statements.
 

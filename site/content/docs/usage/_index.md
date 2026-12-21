@@ -1,6 +1,6 @@
 ---
-title: Usage
-description: Load a template, pass data, reuse markup and handle rendering errors.
+title: "Use Kida templates from Python"
+description: "Load a file, pass values to a render, reuse markup and handle exceptions in an application."
 draft: false
 weight: 30
 lang: en
@@ -20,9 +20,10 @@ category: usage
 cascade:
   type: doc
 icon: terminal
+nav_title: "Usage"
 ---
 
-# Usage
+# Use Kida templates from Python
 
 [Load a file](/docs/usage/loading-templates/) and
 [pass data to it](/docs/usage/rendering-contexts/). For a complete script,

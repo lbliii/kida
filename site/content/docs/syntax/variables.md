@@ -1,6 +1,6 @@
 ---
-title: Variables
-description: Output expressions and variable access in Kida templates
+title: "Read variables and attributes in Kida expressions"
+description: "Print values from the render context and look up fields on objects or mappings."
 draft: false
 weight: 10
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - expressions
 - output
 icon: variable
+nav_title: "Variables"
 ---
 
-# Variables
+# Read variables and attributes in Kida expressions
 
 ## Basic Output
 

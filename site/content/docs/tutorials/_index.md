@@ -1,6 +1,6 @@
 ---
-title: Tutorials
-description: Add Kida to Flask, Django or FastAPI, migrate from Jinja or build a report.
+title: "Kida tutorials for Python web apps and reports"
+description: "Add Kida to Flask, Django or FastAPI, migrate a Jinja project or generate a report."
 draft: false
 weight: 40
 lang: en
@@ -17,9 +17,10 @@ category: tutorials
 cascade:
   type: doc
 icon: notepad
+nav_title: "Tutorials"
 ---
 
-# Tutorials
+# Kida tutorials for Python web apps and reports
 
 [Start with a Python script](/docs/get-started/) or pick the framework
 you already use. Each framework tutorial builds a form on Python 3.14+

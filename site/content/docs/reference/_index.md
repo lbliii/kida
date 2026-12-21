@@ -1,6 +1,6 @@
 ---
-title: Reference
-description: Find a Python method, template filter, test, configuration option or CLI command.
+title: "Kida API and template language reference"
+description: "Find a Python method, template filter, test, configuration option or command-line flag."
 draft: false
 weight: 60
 lang: en
@@ -16,9 +16,10 @@ category: reference
 cascade:
   type: doc
 icon: bookmark
+nav_title: "Reference"
 ---
 
-# Reference
+# Kida API and template language reference
 
 **Python** · [Environment](/docs/reference/api/#environment) loads templates.
 [Template](/docs/reference/api/#template) renders them.

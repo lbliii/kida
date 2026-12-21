@@ -1,6 +1,6 @@
 ---
-title: Includes
-description: Include partial templates and components
+title: "Include a partial template in Kida"
+description: "Split repeated markup into a separate file and include it where the parent page needs the fragment."
 draft: false
 weight: 60
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - partials
 - components
 icon: file-plus
+nav_title: "Includes"
 ---
 
-# Includes
+# Include a partial template in Kida
 
 Include reusable template fragments (partials) in your templates.
 

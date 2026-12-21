@@ -1,6 +1,6 @@
 ---
-title: Quickstart
-description: Load a menu from a file, loop over dishes and update just the list.
+title: "Render a full HTML page or one block with Kida"
+description: "Load a menu from a file, loop over dishes and render just the updated list when a dish sells out."
 draft: false
 weight: 20
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - first template
 - tutorial
 icon: zap
+nav_title: "Quickstart"
 ---
 
-# Quickstart
+# Render a full HTML page or one block with Kida
 
 When a dish sells out, the heading stays the same. Put the list in a named
 block so you can render the whole menu or just the dishes still available.

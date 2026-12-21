@@ -1,6 +1,6 @@
 ---
-title: Custom Filters
-description: Create custom template filters
+title: "Register a Kida filter and check its Python signature"
+description: "Find which arguments a filter accepts, how the piped value reaches it and why registration can raise TypeError."
 draft: false
 weight: 10
 lang: en
@@ -12,11 +12,12 @@ keywords:
 - custom filters
 - extending
 icon: filter
+nav_title: "Custom Filters"
 ---
 
-# Custom Filters
+# Register a Kida filter and check its Python signature
 
-Filters transform values in template expressions.
+A Kida filter receives the value to the left of the pipe as its first positional argument. Check the function signature first if registration fails. For a guided example, [build a price filter](../../tutorials/custom-filters/).
 
 ## Basic Filter
 

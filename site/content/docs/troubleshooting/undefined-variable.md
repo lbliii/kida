@@ -1,6 +1,6 @@
 ---
-title: Undefined Variable
-description: Debug undefined variable errors
+title: "Diagnose an undefined variable in a Kida template"
+description: "Check the render context and the expression that failed before deciding how to handle a missing value."
 draft: false
 weight: 10
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - error
 - variable
 icon: alert-circle
+nav_title: "Undefined Variable"
 ---
 
-# Undefined Variable
+# Diagnose an undefined variable in a Kida template
 
 Compare the name inside `{{ ... }}` with the keyword in `render()`.
 For example, `{{ name }}` needs `render(name="Soup")`. Passing

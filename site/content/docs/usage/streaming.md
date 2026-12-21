@@ -1,6 +1,6 @@
 ---
-title: Streaming
-description: Stream template output as chunks for HTTP responses and large pages
+title: "Stream a Kida template as chunks of HTML"
+description: "Start sending a response before a large page finishes rendering and consume chunks from Python."
 draft: false
 weight: 25
 lang: en
@@ -17,9 +17,10 @@ keywords:
 - http
 - server-sent events
 icon: zap
+nav_title: "Streaming"
 ---
 
-# Streaming
+# Stream a Kida template as chunks of HTML
 
 Kida can render templates as a stream of string chunks instead of building the entire output in memory. This is useful for chunked HTTP responses, Server-Sent Events, and large pages.
 

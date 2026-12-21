@@ -1,6 +1,6 @@
 ---
-title: Architecture
-description: How Kida works internally
+title: "How Kida compiles and renders a template"
+description: "Follow a template from its source text to the Python code that produces output for a render."
 draft: false
 weight: 10
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - internals
 - compiler
 icon: cpu
+nav_title: "Architecture"
 ---
 
-# Architecture
+# How Kida compiles and renders a template
 
 Kida's compilation and rendering pipeline.
 

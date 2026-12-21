@@ -1,6 +1,6 @@
 ---
-title: Build Custom Filters
-description: Create custom template filters from scratch
+title: "Build Kida filters for prices, dates and file sizes"
+description: "Start with a simple Python function, accept optional arguments and handle missing values before formatting a price."
 draft: false
 weight: 30
 lang: en
@@ -14,11 +14,12 @@ keywords:
 - tutorial
 - extending
 icon: filter
+nav_title: "Build Custom Filters"
 ---
 
-# Build Custom Filters
+# Build Kida filters for prices, dates and file sizes
 
-Create custom template filters for domain-specific transformations.
+A price filter lets two templates display the same number as money without repeating the formatting logic. Start with a function that doubles a number, then give the caller control over the currency and decimal places.
 
 ## Prerequisites
 

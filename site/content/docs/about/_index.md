@@ -1,6 +1,6 @@
 ---
-title: About
-description: Architecture, performance, comparisons, and design philosophy for the Kida Python template engine
+title: "How Kida renders templates in Python"
+description: "Explore how Kida works, compare it with other template engines and check the evidence for concurrent rendering."
 draft: false
 weight: 00
 lang: en
@@ -17,9 +17,10 @@ category: about
 cascade:
   type: doc
 icon: info
+nav_title: "About"
 ---
 
-# About
+# How Kida renders templates in Python
 
 Understand Kida's design, performance profile, and where it fits as a Python template
 engine or Jinja2 alternative.
