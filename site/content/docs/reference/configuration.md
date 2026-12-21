@@ -1,6 +1,6 @@
 ---
-title: Configuration
-description: All Environment configuration options
+title: "Configure a Kida template environment"
+description: "Compare Environment options for template search paths, HTML escaping, automatic reload and caching."
 draft: false
 weight: 40
 lang: en
@@ -13,11 +13,12 @@ keywords:
 - options
 - environment
 icon: settings
+nav_title: "Configuration"
 ---
 
-# Configuration
+# Configure a Kida template environment
 
-All Environment configuration options.
+Set the loader on `Environment` to choose where Kida looks for files. The example below also enables HTML escaping and automatic reload, then sets separate limits for templates and fragments.
 
 ## Environment Constructor
 

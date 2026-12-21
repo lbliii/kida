@@ -1,6 +1,6 @@
 ---
-title: Installation
-description: Install Kida using pip, uv, or from source
+title: "Install kida-templates with pip or uv"
+description: "Install Kida for a Python application or set up a source checkout to work on the engine."
 draft: false
 weight: 10
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - uv
 - python 3.14
 icon: download
+nav_title: "Installation"
 ---
 
-# Installation
+# Install kida-templates with pip or uv
 
 ## Requirements
 

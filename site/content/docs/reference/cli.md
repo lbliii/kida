@@ -1,6 +1,6 @@
 ---
-title: CLI Reference
-description: Command-line tools for checking, rendering, formatting, inspecting, and generating with Kida templates
+title: "Kida CLI commands for checking and rendering templates"
+description: "Choose a command to check, format, render or inspect a template from the terminal."
 draft: false
 weight: 35
 lang: en
@@ -27,9 +27,10 @@ keywords:
   - command line
   - template validation
 icon: terminal
+nav_title: "CLI Reference"
 ---
 
-# CLI Reference
+# Kida CLI commands for checking and rendering templates
 
 Kida ships ten subcommands: `check`, `compile`, `render`, `fmt`, `components`, `readme`, `extract`, `manifest`, `diff`, and `syntax`. All are available through the `kida` entry point or `python -m kida`. `kida --version` (`-V`) prints the installed version, and `kida --version --json` prints the `kida.version/1` document (version, Python, free-threading, `dialect_id`, and `dialect_digest`).
 

@@ -1,6 +1,6 @@
 ---
-title: Filters
-description: Transform values in template expressions
+title: "Apply filters to values in Kida templates"
+description: "Transform an expression with a filter, pass arguments and chain several operations before rendering."
 draft: false
 weight: 30
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - transformation
 - pipes
 icon: filter
+nav_title: "Filters"
 ---
 
-# Filters
+# Apply filters to values in Kida templates
 
 Filters transform values in template expressions using the pipe syntax.
 

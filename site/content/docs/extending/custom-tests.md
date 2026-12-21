@@ -1,6 +1,6 @@
 ---
-title: Custom Tests
-description: Create custom test functions for conditionals
+title: "Add a custom condition to Kida templates"
+description: "Register a Python test function and use it in a template conditional to check a value."
 draft: false
 weight: 20
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - extending
 - is
 icon: check-circle
+nav_title: "Custom Tests"
 ---
 
-# Custom Tests
+# Add a custom condition to Kida templates
 
 Tests are boolean predicates used with `is` in conditionals.
 

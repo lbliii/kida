@@ -1,6 +1,6 @@
 ---
-title: Async
-description: Async iteration and await in templates
+title: "Await values and iterate asynchronously in Kida"
+description: "Use async iteration and await when a Python application supplies asynchronous data to a template."
 draft: false
 weight: 80
 lang: en
@@ -14,9 +14,10 @@ keywords:
 - async for
 - asyncio
 icon: refresh-cw
+nav_title: "Async"
 ---
 
-# Async
+# Await values and iterate asynchronously in Kida
 
 Kida supports native async/await syntax for async template rendering.
 

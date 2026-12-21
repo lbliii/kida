@@ -1,6 +1,6 @@
 ---
-title: Profiling
-description: Opt-in render instrumentation with zero overhead when disabled
+title: "Profile a Kida template render"
+description: "Enable render instrumentation to investigate which parts of a template take time to produce."
 draft: false
 weight: 60
 lang: en
@@ -17,9 +17,10 @@ keywords:
 - macro calls
 - filter usage
 icon: activity
+nav_title: "Profiling"
 ---
 
-# Profiling
+# Profile a Kida template render
 
 Kida includes compiler-emitted profiling instrumentation that tracks block render times, macro calls, include counts, and filter usage. Profiling is **opt-in** — it has zero overhead when disabled because the accumulator check (`get_accumulator() returns None`) short-circuits immediately.
 

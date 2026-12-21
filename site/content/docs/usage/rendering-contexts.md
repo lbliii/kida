@@ -1,6 +1,6 @@
 ---
-title: Rendering Contexts
-description: Passing variables and context to templates
+title: "Pass Python data into a Kida template"
+description: "Supply variables and application data at render time and check which names the template sees."
 draft: false
 weight: 20
 lang: en
@@ -14,9 +14,10 @@ keywords:
 - globals
 - render
 icon: settings
+nav_title: "Rendering Contexts"
 ---
 
-# Rendering Contexts
+# Pass Python data into a Kida template
 
 A template’s context is the set of names it can read. Pass the values
 that change on each request to `render()`. Reserve [globals](#global-variables)

@@ -1,6 +1,6 @@
 ---
-title: FAQ
-description: Frequently asked questions about Kida
+title: "Kida template engine questions and answers"
+description: "Find answers about writing and running Kida templates and choosing features for an application."
 draft: false
 weight: 50
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - questions
 - answers
 icon: help-circle
+nav_title: "FAQ"
 ---
 
-# FAQ
+# Kida template engine questions and answers
 
 Frequently asked questions about Kida.
 

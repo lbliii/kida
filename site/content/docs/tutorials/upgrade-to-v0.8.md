@@ -1,6 +1,6 @@
 ---
-title: Upgrade to 0.8
-description: Optional chaining now treats missing Mapping keys like dict.get()
+title: "Handle missing mapping keys in Kida 0.8"
+description: "Check how optional chaining treats an absent mapping key and compare the result with Python dict.get()."
 draft: false
 weight: 14
 lang: en
@@ -18,9 +18,10 @@ keywords:
 - Mapping
 - dict.get
 icon: arrow-up-circle
+nav_title: "Upgrade to 0.8"
 ---
 
-# Upgrade to 0.8
+# Handle missing mapping keys in Kida 0.8
 
 Guide for moving a codebase from Kida 0.7.x to 0.8.0.
 

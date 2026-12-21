@@ -1,6 +1,6 @@
 ---
-title: Troubleshooting
-description: Common errors and how to fix them
+title: "Troubleshoot Kida template errors"
+description: "Choose a fix for a missing template, an undefined value or a circular macro import."
 draft: false
 weight: 70
 lang: en
@@ -15,9 +15,10 @@ category: troubleshooting
 cascade:
   type: doc
 icon: alert-triangle
+nav_title: "Troubleshooting"
 ---
 
-# Troubleshooting
+# Troubleshoot Kida template errors
 
 Start with the error you see or [look up its code](/docs/errors/).
 

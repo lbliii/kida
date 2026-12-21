@@ -1,6 +1,6 @@
 ---
-title: Caching
-description: Block-level output caching in templates
+title: "Cache the output of a Kida template block"
+description: "Reuse the rendered output of a block and choose where its cached result can be shared."
 draft: false
 weight: 70
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - performance
 - optimization
 icon: database
+nav_title: "Caching"
 ---
 
-# Caching
+# Cache the output of a Kida template block
 
 Kida provides built-in block-level caching to improve template rendering performance.
 

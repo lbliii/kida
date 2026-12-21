@@ -1,6 +1,6 @@
 ---
-title: Migrate from Jinja2
-description: Rewrite Jinja2 templates for Kida
+title: "Migrate an existing Jinja2 project to Kida"
+description: "Work through the changes to template syntax and rendering behavior when porting an existing application."
 draft: false
 weight: 10
 lang: en
@@ -14,9 +14,10 @@ keywords:
 - jinja2
 - switch
 icon: arrow-right
+nav_title: "Migrate from Jinja2"
 ---
 
-# Migrate from Jinja2
+# Migrate an existing Jinja2 project to Kida
 
 Guide for rewriting Jinja2 templates in Kida syntax.
 

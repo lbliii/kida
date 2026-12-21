@@ -1,6 +1,6 @@
 ---
-title: Performance
-description: Benchmarks and optimization tips
+title: "Measure Kida template rendering performance"
+description: "Use the benchmark examples and optimization guidance to identify what makes a render slow."
 draft: false
 weight: 20
 lang: en
@@ -13,6 +13,7 @@ keywords:
 - benchmarks
 - optimization
 icon: zap
+nav_title: "Performance"
 ---
 
 <!-- markdownlint-disable MD025 -->

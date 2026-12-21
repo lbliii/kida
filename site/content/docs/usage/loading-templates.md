@@ -1,6 +1,6 @@
 ---
-title: Loading Templates
-description: Template loaders and search paths
+title: "Load Kida templates from files and search paths"
+description: "Choose a template loader and set the directories it searches when your app requests a file."
 draft: false
 weight: 10
 lang: en
@@ -16,9 +16,10 @@ keywords:
 - prefix
 - loading
 icon: folder
+nav_title: "Loading Templates"
 ---
 
-# Loading Templates
+# Load Kida templates from files and search paths
 
 Use `env.from_string(source)` for a short snippet. For a file,
 give the environment a loader and pass a name relative to its search

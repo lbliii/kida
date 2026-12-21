@@ -1,6 +1,6 @@
 ---
-title: Components
-description: Build reusable UI components with defs, slots, typed props, and context propagation
+title: "Build reusable Kida components with slots and typed inputs"
+description: "Define a component, supply its arguments and decide which content and context to pass into a slot."
 draft: false
 weight: 22
 lang: en
@@ -21,9 +21,10 @@ keywords:
 - consume
 icon: puzzle
 category: documentation
+nav_title: "Components"
 ---
 
-# Components
+# Build reusable Kida components with slots and typed inputs
 
 When two lists display a dish the same way, give the list item a name.
 Put the definition at the top level of your template.

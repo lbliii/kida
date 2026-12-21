@@ -1,6 +1,6 @@
 ---
-title: Coming from Jinja2
-description: Quick cheat sheet for Jinja2 users switching to Kida
+title: "Jinja2 to Kida template syntax cheat sheet"
+description: "Look up the Kida equivalent of a familiar Jinja2 expression, tag or template pattern while editing a file."
 draft: false
 weight: 40
 lang: en
@@ -14,9 +14,10 @@ keywords:
 - differences
 - cheat sheet
 icon: arrow-right
+nav_title: "Coming from Jinja2"
 ---
 
-# Coming from Jinja2
+# Jinja2 to Kida template syntax cheat sheet
 
 A quick reference for Jinja2 users. For a full migration guide, see [[docs/tutorials/migrate-from-jinja2|Migrate from Jinja2]].
 

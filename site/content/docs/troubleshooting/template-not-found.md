@@ -1,6 +1,6 @@
 ---
-title: Template Not Found
-description: Fix template loading errors
+title: "Fix TemplateNotFoundError in Kida"
+description: "Compare the requested name with the loader root, check for a repeated directory and find a misspelled filename."
 draft: false
 weight: 20
 lang: en
@@ -14,11 +14,12 @@ keywords:
 - error
 - loader
 icon: file-x
+nav_title: "Template Not Found"
 ---
 
-# Template Not Found
+# Fix TemplateNotFoundError in Kida
 
-Fix `TemplateNotFoundError` exceptions.
+If the loader starts in `templates/`, ask for `base.html` when the file is `templates/base.html`. Read the error from left to right. First check the requested filename, then compare the directories Kida searched with [your loader configuration](../../usage/loading-templates/).
 
 ## The Error
 

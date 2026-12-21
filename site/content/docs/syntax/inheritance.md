@@ -1,6 +1,6 @@
 ---
-title: Inheritance
-description: Template inheritance with extends and blocks
+title: "Share a Kida layout with extends and blocks"
+description: "Create a base template and replace named sections in a child page without repeating the layout."
 draft: false
 weight: 50
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - block
 - inheritance
 icon: layers
+nav_title: "Inheritance"
 ---
 
-# Inheritance
+# Share a Kida layout with extends and blocks
 
 Template inheritance lets you build a base template with common structure and override specific sections in child templates.
 

@@ -1,6 +1,6 @@
 ---
-title: Template Formatter
-description: Opinionated template formatting with kida fmt
+title: "Format Kida templates with kida fmt"
+description: "Apply consistent formatting to template files using the Kida command-line formatter."
 draft: false
 weight: 62
 lang: en
@@ -15,9 +15,10 @@ keywords:
   - formatting
   - code style
 icon: align-left
+nav_title: "Template Formatter"
 ---
 
-# Template Formatter
+# Format Kida templates with kida fmt
 
 Kida includes an opinionated template formatter that enforces consistent whitespace, indentation, and tag spacing across your templates. No other Python template engine ships with a built-in formatter.
 

@@ -1,6 +1,6 @@
 ---
-title: Advanced
-description: Advanced features for framework authors and power users
+title: "Advanced Kida tools for framework developers"
+description: "Inspect compiled templates, profile rendering and check templates before serving them from a framework."
 draft: false
 weight: 60
 lang: en
@@ -15,9 +15,10 @@ category: advanced
 cascade:
   type: doc
 icon: cpu
+nav_title: "Advanced"
 ---
 
-# Advanced
+# Advanced Kida tools for framework developers
 
 Features for framework authors, SSG/SSR builders, and power users who need to go beyond standard template rendering.
 

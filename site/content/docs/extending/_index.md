@@ -1,6 +1,6 @@
 ---
-title: Extending
-description: Extend Kida with custom filters, tests, globals, and loaders
+title: "Extend Kida with filters, tests, globals and loaders"
+description: "Choose the extension point that changes how a template loads, transforms a value or evaluates a condition."
 draft: false
 weight: 50
 lang: en
@@ -17,9 +17,10 @@ category: extending
 cascade:
   type: doc
 icon: starburst
+nav_title: "Extending"
 ---
 
-# Extending
+# Extend Kida with filters, tests, globals and loaders
 
 Extend Kida with custom functionality.
 

@@ -1,5 +1,5 @@
 ---
-title: Documentation
+title: "Kida templates for Python applications"
 draft: false
 weight: 5
 lang: en
@@ -7,7 +7,7 @@ cascade:
   type: doc
   variant: standard
 category: documentation
-description: Render HTML from Python data, share markup, fix errors and look up Kida syntax.
+description: "Render Python data as HTML, reuse a layout, return a named block or diagnose a template error."
 keywords:
 - documentation
 - server-side components
@@ -23,9 +23,10 @@ tags:
 - documentation
 variant: overview
 icon: book-open
+nav_title: "Documentation"
 ---
 
-# Documentation
+# Kida templates for Python applications
 
 ## Start Here
 

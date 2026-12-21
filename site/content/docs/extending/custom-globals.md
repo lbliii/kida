@@ -1,6 +1,6 @@
 ---
-title: Custom Globals
-description: Add global functions and variables
+title: "Expose functions and global values to Kida templates"
+description: "Register a shared helper or value so several templates can use it without repeating the context argument."
 draft: false
 weight: 30
 lang: en
@@ -13,9 +13,10 @@ keywords:
 - extending
 - functions
 icon: globe
+nav_title: "Custom Globals"
 ---
 
-# Custom Globals
+# Expose functions and global values to Kida templates
 
 Globals are available in all templates without explicit passing.
 
