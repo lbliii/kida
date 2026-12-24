@@ -12,7 +12,7 @@ Kida is a library and CLI, so "design" means the template language, the diagnost
 
 - Errors name the problem, show the source line with a caret, and give the file, line, and column. Observed on 31c53c2: an unclosed {% for %} reports K-PAR-001 with the line where the block opened and a suggestion to add {% end %}; an undefined usrname reports the line and "Did you mean 'username'?".
 - kida render --error-format json emits one kida.error/1 object (code, message, file, line, column, hint, excerpt) for agents and checkers; kida check --format json and sarif serve editors and CI.
-- Error output should be plain text when not writing to a terminal and should honor NO_COLOR. TODO(lawrence): confirm whether render-time error messages must never contain ANSI codes when stderr is not a TTY (the random-seed fuzz job flagged this on PR #483).
+- Error output should be plain text when not writing to a terminal and should honor NO_COLOR. TODO(lawrence): confirm whether render-time error messages must never contain ANSI codes when stderr is not a TTY. PR #483 failed because a misspelled field such as row.keys resolved to the dict method instead of raising UndefinedError.
 
 ## API design
 

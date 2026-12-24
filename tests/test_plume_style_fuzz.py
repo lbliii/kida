@@ -265,6 +265,9 @@ class TestNearValidPages:
         shown = re.search(r"row\.(\w+)", source)
         assert shown is not None
         typo = shown.group(1) + data.draw(st.sampled_from(["x", "s", "_"]))
+        # Dotted lookup falls back to real dictionary methods (e.g. row.key -> row.keys),
+        # the same known limit the limits fuzz excludes via its _FIELD filter.
+        assume(not hasattr(dict, typo))
         broken = source.replace(f"row.{shown.group(1)}", f"row.{typo}")
         with pytest.raises(UndefinedError) as info:
             compile_quiet(plume_env(), broken).render(**ctx)
