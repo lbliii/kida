@@ -4,7 +4,7 @@
 PYTHON_VERSION ?= 3.14t
 VENV_DIR ?= .venv
 
-.PHONY: all help setup install test test-cov test-thread test-async test-safety test-rc-safety lint lint-fix format format-check ty check-runtime-imports check-internal-imports check-template-privacy preflight source-map graphify-baseline package-smoke verify-stability verify-rc clean shell docs docs-serve build publish release gh-release action-tag
+.PHONY: all help setup install verify-personas test test-cov test-thread test-async test-safety test-rc-safety lint lint-fix format format-check ty check-runtime-imports check-internal-imports check-template-privacy preflight source-map graphify-baseline package-smoke verify-stability verify-rc clean shell docs docs-serve build publish release gh-release action-tag
 
 all: help
 
@@ -16,6 +16,7 @@ help:
 	@echo "Available commands:"
 	@echo "  make setup      - Create virtual environment with Python $(PYTHON_VERSION)"
 	@echo "  make install    - Install dependencies in development mode"
+	@echo "  make verify-personas - Run persona verification checks (CHIRP=..., FURATENA=... adds downstream suites)"
 	@echo "  make test       - Run the test suite"
 	@echo "  make test-cov   - Run tests with coverage report"
 	@echo "  make test-thread - Run thread safety stress tests"
@@ -56,6 +57,12 @@ install:
 		exit 1; \
 	fi
 	@bash -c 'source "$(VENV_DIR)/bin/activate" && uv sync --active --group dev --frozen'
+
+verify-personas:
+	PYTHON_GIL=0 uv run python scripts/verify/persona_checks.py author
+	PYTHON_GIL=0 uv run python scripts/verify/persona_checks.py integrator
+	PYTHON_GIL=0 uv run python scripts/verify/persona_checks.py security
+	PYTHON_GIL=0 uv run python scripts/verify/persona_checks.py downstream $(if $(CHIRP),--chirp $(CHIRP),) $(if $(FURATENA),--furatena $(FURATENA),)
 
 test:
 	uv run python -m pytest -q --tb=short

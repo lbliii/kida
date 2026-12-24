@@ -206,3 +206,33 @@ We will not pursue legal action against researchers who:
 
 Security fixes are marked with a `security` fragment in the changelog. See
 [CHANGELOG.md](./CHANGELOG.md) for the full history.
+
+## Threat model for contributors and agent autonomy boundaries
+
+This section summarizes Kida's attack surface for contributors and coding agents. It restates existing behavior described above and in `src/kida/sandbox.py`, `src/kida/utils/html.py`, and `src/kida/environment/loaders.py`; it does not change any security contract.
+
+### Assets
+
+- The integrity of rendered output (HTML, terminal, Markdown, CI reports) that applications send to users.
+- The host process and filesystem of applications that embed Kida, and of applications that render templates from less-trusted authors.
+- Release artifacts published to PyPI as `kida-templates`.
+
+### Trust boundaries and attacker capabilities
+
+- **Untrusted render data.** Attackers control values passed into templates (form input, database rows, request data). Default autoescape must keep those values from becoming markup; observed on 31c53c2: `<script>` renders escaped in text and attribute contexts. `safe` and `Markup` bypass escaping and are explicit opt-outs.
+- **Untrusted template source.** Template injection: source controlled by a third party (user-uploaded or LLM-authored) can reach Python internals in the default `Environment`. `SandboxedEnvironment` blocks classic pivots (`__class__`, `__mro__`, `__globals__`, `__subclasses__`) and caps `range()`; it is defense-in-depth, not isolation.
+- **Template names.** Names passed to `FileSystemLoader` must not read files outside the loader root; traversal and absolute paths are rejected with `TemplateNotFoundError`.
+- **Resource use.** Loops, large output, and expensive filters can exhaust CPU or memory; enforce limits at the process level.
+- **Supply chain.** Releases are published from GitHub releases (`python-publish.yml`) with PyPI Trusted Publishing. Treat dependency and workflow changes as security-relevant.
+
+### What coding agents may do freely
+
+- Read repository files; run `make preflight`, `make lint`, `make ty`, the test suite, and `make verify-personas`.
+- Create isolated worktrees and branches, and commit locally.
+- Create detached temporary worktrees of downstream checkouts for the downstream persona.
+
+### What requires explicit owner approval
+
+- Pushing to `main`, force-pushing, merging, tagging, publishing to PyPI, or changing repository or ruleset settings.
+- Weakening autoescape defaults, sandbox policy, or loader path checks, or changing a public security contract.
+- Sending external messages, issues, or PRs, including vulnerability reports.
