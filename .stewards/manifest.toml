@@ -22,6 +22,7 @@ pointers = [
   "Nested maps are generated from `.stewards/manifest.toml` and name the check command for that scope.",
   "Syntax and migration: `site/content/docs/`. Start at `docs/contributor-factory.md`.",
   "Pilot policy: `docs/downstream-pilot-policy.md`. Reports: `SECURITY.md`. Review: `.stewards/PROTOCOL.md`.",
+  "Principles: `docs/PRODUCT.md`, `docs/DESIGN.md`, `SECURITY.md`. Verify skill: `.cursor/skills/verify-kida/SKILL.md` (Codex symlink at `.agents/skills/verify-kida`).",
 ]
 
 [check.steward-tools]
