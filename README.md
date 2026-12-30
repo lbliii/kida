@@ -120,3 +120,12 @@ Read the [security model](https://lbliii.github.io/kida/docs/advanced/security/)
 before accepting templates from others. The sandbox alone cannot isolate untrusted code.
 
 [Kida Verify agent plugin](plugins/kida-verify/) · [CLI reference](https://lbliii.github.io/kida/docs/reference/cli/) · [Architecture](docs/architecture-guide.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+
+## Preview the documentation theme
+
+Run `./studio.sh` with uv to build a temporary Pages site and open Plume
+Studio. Pass a staged Pages directory to reuse an export. Click an element
+to trace its styles, then use **Compare live** to try edits across the home
+page and reader at phone or desktop widths. Review can patch local
+presentation CSS. Generated theme files stay preview-only.
+Stop with Ctrl-C.
