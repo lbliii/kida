@@ -383,6 +383,7 @@ body.fura-root[data-fura-presentation] {
     background: var(--kit-button, var(--acid));
     color: var(--kit-label, #141414);
   }
+  & .model b,
   & .validation :has(input:checked) {
     background: var(--acid);
     color: #141414;
@@ -442,15 +443,12 @@ body.fura-root[data-fura-presentation] {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  & .model b {
-    background: var(--acid);
-  }
   & #verdict {
     margin-top: 17px;
     font: 15px/1.45 var(--mono);
   }
   & .model:has([name="validation"][value="1"]:checked) #verdict {
-    color: #ab260f;
+    color: light-dark(#ab260f, #ffb5a6);
   }
   & .model:has([name="validation"][value="1"]:checked) b {
     background: #ffac94;
@@ -1004,13 +1002,9 @@ html:is([data-theme="dark"], [data-theme="oled"]) #page-root .assembly {
   & .drawing .toggle {
     color: #141514;
   }
-  & .model b,
   & .crumb a,
   & .hub .body h2:before {
     color: #151612;
-  }
-  & .model:has(input[value="1"]:checked) #verdict {
-    color: #ffb5a6;
   }
 }
 #page-root .assembly .toggle {

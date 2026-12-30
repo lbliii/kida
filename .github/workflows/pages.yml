@@ -70,6 +70,11 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Stress-test the staged Docs theme
+        uses: lbliii/furatena/.github/actions/docs-theme-stress@005152b88fcc02b65742acf401825828f2db9bec
+        with:
+          pages: ${{ runner.temp }}/guide/pages
+
       - name: Audit search discovery
         run: |
           python3 -I .github/discovery/test_audit.py
