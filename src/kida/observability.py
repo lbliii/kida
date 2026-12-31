@@ -14,7 +14,8 @@ template source or context values; only template names and timings.
 
 Slow-render threshold: ``KIDA_SLOW_RENDER_MS`` (milliseconds, default 100).
 Slow-render logging can be turned off by setting it to ``0`` or a negative value,
-and costs nothing while the ``kida.render`` logger is below WARNING.
+and costs nothing until the host configures logging (``kida.render`` has a
+handler) and the logger is at WARNING or below.
 """
 
 from __future__ import annotations
@@ -88,12 +89,23 @@ def log_cache(cache: str, result: str, template: str | None) -> None:
 
 def slow_render_logging_enabled() -> bool:
     """Return True when slow-render timing should run."""
-    return render_logger.isEnabledFor(logging.WARNING) and slow_render_threshold_ms() > 0
+    return (
+        render_logger.hasHandlers()
+        and render_logger.isEnabledFor(logging.WARNING)
+        and slow_render_threshold_ms() > 0
+    )
 
 
-def log_slow_render(template: str | None, started: float, *, kind: str = "render") -> None:
+def log_slow_render(
+    template: str | None,
+    started: float,
+    *,
+    kind: str = "render",
+    threshold: float | None = None,
+) -> None:
     """Log a WARNING when a render took longer than the threshold."""
-    threshold = slow_render_threshold_ms()
+    if threshold is None:
+        threshold = slow_render_threshold_ms()
     if threshold <= 0:
         return
     duration_ms = (time.perf_counter() - started) * 1000
@@ -120,20 +132,29 @@ def timed_render(
 ) -> Callable[[Callable[..., str]], Callable[..., str]]:
     """Decorate a Template render method so slow calls are logged.
 
-    The timer only runs while slow-render logging is enabled, so the default
-    (unconfigured) path adds one logger level check per call.
+    The timer only runs while the host has configured logging, so the default
+    (unconfigured) path adds a handler check per call and skips the clock and
+    ``KIDA_SLOW_RENDER_MS`` lookup.
     """
 
     def decorate(func: Callable[..., str]) -> Callable[..., str]:
         @functools.wraps(func)
         def wrapper(self: Any, *args: Any, **kwargs: Any) -> str:
-            if not slow_render_logging_enabled():
+            if not render_logger.hasHandlers() or not render_logger.isEnabledFor(logging.WARNING):
+                return func(self, *args, **kwargs)
+            threshold = slow_render_threshold_ms()
+            if threshold <= 0:
                 return func(self, *args, **kwargs)
             started = time.perf_counter()
             try:
                 return func(self, *args, **kwargs)
             finally:
-                log_slow_render(getattr(self, "_name", None), started, kind=kind)
+                log_slow_render(
+                    getattr(self, "_name", None),
+                    started,
+                    kind=kind,
+                    threshold=threshold,
+                )
 
         return wrapper
 
