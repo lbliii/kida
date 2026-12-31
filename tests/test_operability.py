@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -12,6 +14,7 @@ from kida import Environment, FileSystemLoader
 from kida.cli import main
 from kida.error_report import ERROR_REPORT_SCHEMA, error_to_dict, format_error_json
 from kida.lexer import LexerError
+from kida.observability import render_logger
 
 
 def _capture(caplog: pytest.LogCaptureFixture) -> None:
@@ -43,6 +46,88 @@ def test_slow_render_logs_warning(
     slow = [r for r in caplog.records if getattr(r, "kida_event", None) == "slow_render"]
     assert slow and slow[0].levelno == logging.WARNING
     assert slow[0].template == "slow.html"  # type: ignore[attr-defined]
+
+
+@pytest.fixture
+def unconfigured_render_logger() -> Iterator[None]:
+    """Hide pytest and host handlers so ``kida.render`` looks unconfigured."""
+    saved_handlers = render_logger.handlers[:]
+    saved_propagate = render_logger.propagate
+    saved_level = render_logger.level
+    render_logger.handlers.clear()
+    render_logger.propagate = False
+    render_logger.setLevel(logging.NOTSET)
+    try:
+        yield
+    finally:
+        render_logger.handlers[:] = saved_handlers
+        render_logger.propagate = saved_propagate
+        render_logger.setLevel(saved_level)
+
+
+def test_slow_render_skips_timing_without_handlers(
+    monkeypatch: pytest.MonkeyPatch, unconfigured_render_logger: None
+) -> None:
+    env_reads: list[str] = []
+    clock_calls: list[float] = []
+    real_get = os.environ.get
+
+    def tracking_get(key: str, default: str | None = None) -> str | None:
+        if key == "KIDA_SLOW_RENDER_MS":
+            env_reads.append(key)
+        return real_get(key, default)
+
+    def tracking_clock() -> float:
+        clock_calls.append(0.0)
+        return 0.0
+
+    monkeypatch.setattr(os.environ, "get", tracking_get)
+    monkeypatch.setattr("kida.observability.time.perf_counter", tracking_clock)
+    assert Environment().from_string("{{ x }}", name="fast.html").render(x=1) == "1"
+    assert env_reads == []
+    assert clock_calls == []
+
+
+def test_slow_render_logs_with_handler(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("KIDA_SLOW_RENDER_MS", "0.000001")
+    records: list[logging.LogRecord] = []
+
+    class _ListHandler(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            records.append(record)
+
+    handler = _ListHandler()
+    handler.setLevel(logging.WARNING)
+    saved_level = render_logger.level
+    render_logger.addHandler(handler)
+    render_logger.setLevel(logging.WARNING)
+    try:
+        Environment().from_string("{{ x }}", name="slow.html").render(x=1)
+    finally:
+        render_logger.removeHandler(handler)
+        render_logger.setLevel(saved_level)
+    slow = [r for r in records if getattr(r, "kida_event", None) == "slow_render"]
+    assert slow and slow[0].levelno == logging.WARNING
+    assert getattr(slow[0], "template", None) == "slow.html"
+
+
+def test_slow_render_reads_threshold_once_when_logging(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("KIDA_SLOW_RENDER_MS", "0.000001")
+    caplog.set_level(logging.WARNING, logger="kida.render")
+    env_reads: list[str] = []
+    real_get = os.environ.get
+
+    def tracking_get(key: str, default: str | None = None) -> str | None:
+        if key == "KIDA_SLOW_RENDER_MS":
+            env_reads.append(key)
+        return real_get(key, default)
+
+    monkeypatch.setattr(os.environ, "get", tracking_get)
+    Environment().from_string("{{ x }}", name="slow.html").render(x=1)
+    assert env_reads == ["KIDA_SLOW_RENDER_MS"]
+    assert any(getattr(r, "kida_event", None) == "slow_render" for r in caplog.records)
 
 
 def test_logging_silent_by_default(capsys: pytest.CaptureFixture[str]) -> None:
