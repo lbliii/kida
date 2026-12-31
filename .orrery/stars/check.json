@@ -1,8 +1,0 @@
-{
-  "spec": "orrery-listing/0.1",
-  "name": "kida/check",
-  "summary": "Statically validate Kida templates without rendering them.",
-  "endpoint": "https://orrery.lol/stars/kida-check/mcp",
-  "use_when": ["Check Kida templates for errors before rendering"],
-  "tools": ["check"]
-}

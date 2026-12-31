@@ -1,8 +1,0 @@
-{
-  "spec": "orrery-listing/0.1",
-  "name": "kida/render",
-  "summary": "Render a Kida template to HTML using supplied data.",
-  "endpoint": "https://orrery.lol/stars/kida-render/mcp",
-  "use_when": ["Render a Kida template with data"],
-  "tools": ["render"]
-}

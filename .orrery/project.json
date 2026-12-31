@@ -1,5 +1,9 @@
 {
   "spec": "orrery-project/0.1",
   "prefix": "kida",
-  "stars": [{"path": ".orrery/stars/check.json"}, {"path": ".orrery/stars/render.json"}]
+  "stars": [
+    {
+      "path": ".orrery/stars/templates.json"
+    }
+  ]
 }

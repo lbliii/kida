@@ -1,0 +1,18 @@
+{
+  "spec": "orrery-listing/0.2",
+  "kind": "skill",
+  "name": "kida/templates",
+  "summary": "Write, check, and render Kida templates that escape HTML by default.",
+  "use_when": [
+    "Write or migrate Kida templates and components",
+    "Render a Kida template or named block from Python",
+    "Check Kida templates with the kida CLI before rendering",
+    "Fix Kida UndefinedError, scoping, or Jinja2 migration issues"
+  ],
+  "skill": {
+    "path": ".orrery/skills/templates/SKILL.md",
+    "files": [
+      ".orrery/skills/templates/reference.md"
+    ]
+  }
+}
