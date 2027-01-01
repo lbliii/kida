@@ -336,6 +336,26 @@ To keep the lenient behavior on a specific `Environment` (useful when migrating 
 - `{% if user.bio is defined and user.bio %}` — existence guard
 - `{{ user.bio | default("") }}` — filter with fallback
 
+### strict_warnings
+
+Raise `TemplateSyntaxError` when compilation produces a `K-WARN-*` finding.
+
+| Type | Default | Description |
+|------|---------|-------------|
+| `bool` | `False` | Turn template warnings into load errors |
+
+```python
+# Default — warnings stay on template.warnings and kida check
+strict_warnings=False
+
+# Fail the load when any K-WARN-* fires
+strict_warnings=True
+```
+
+This covers K-WARN-001 through K-WARN-005, including dead override blocks,
+duplicate imports, and unjustified `with context` imports. Pair it with
+`kida check --strict-warnings` in CI.
+
 ### jinja2_compat_warnings
 
 Emit `MigrationWarning` when an `{% if %}`-local `{% set %}` is read after its Kida block, or shadows a name already bound template-wide — the Jinja2 scoping trap.

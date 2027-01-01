@@ -225,11 +225,19 @@ def _collect_compiler_warnings(
     template_warnings: Iterable[TemplateWarning],
     *,
     path: str,
+    strict_warnings: bool = False,
 ) -> None:
     converted = [
         _with_path(convert_template_warning(template_warning), path)
         for template_warning in template_warnings
     ]
+    if strict_warnings:
+        converted = [
+            replace(diagnostic, severity=DiagnosticSeverity.ERROR)
+            if diagnostic.code.startswith("K-WARN-")
+            else diagnostic
+            for diagnostic in converted
+        ]
     for diagnostic in sorted(converted, key=_diagnostic_key):
         collector.add(
             diagnostic,
@@ -538,6 +546,7 @@ def collect_check_diagnostics(
     a11y: bool,
     typed: bool,
     lint_fragile_paths: bool,
+    strict_warnings: bool = False,
 ) -> CheckResult:
     """Collect all enabled ``kida check`` findings without rendering a surface."""
     root = template_dir.resolve()
@@ -569,6 +578,7 @@ def collect_check_diagnostics(
         a11y=a11y,
         typed=typed,
         lint_fragile_paths=lint_fragile_paths,
+        strict_warnings=strict_warnings,
     )
 
 
@@ -614,6 +624,7 @@ def collect_inventory_diagnostics(
     a11y: bool,
     typed: bool,
     lint_fragile_paths: bool,
+    strict_warnings: bool = False,
 ) -> CheckResult:
     """Collect diagnostics from a validated explicit root inventory."""
     from os.path import commonpath
@@ -639,6 +650,7 @@ def collect_inventory_diagnostics(
         a11y=a11y,
         typed=typed,
         lint_fragile_paths=lint_fragile_paths,
+        strict_warnings=strict_warnings,
     )
 
 
@@ -653,6 +665,7 @@ def _collect_diagnostics(
     a11y: bool,
     typed: bool,
     lint_fragile_paths: bool,
+    strict_warnings: bool = False,
 ) -> CheckResult:
     """Run the shared single- and multi-root diagnostic pipeline."""
     source_metadata = {
@@ -674,7 +687,7 @@ def _collect_diagnostics(
     env = environment
     failed_loads: set[str] = set()
     templates: dict[str, Template] = {}
-    strict_warnings = 0
+    strict_closer_count = 0
     call_issues = 0
 
     for entry in entries:
@@ -722,7 +735,12 @@ def _collect_diagnostics(
             failed_loads.add(rel)
             continue
 
-        _collect_compiler_warnings(collector, tpl.warnings, path=rel)
+        _collect_compiler_warnings(
+            collector,
+            tpl.warnings,
+            path=rel,
+            strict_warnings=strict_warnings,
+        )
 
         if strict:
             try:
@@ -762,7 +780,7 @@ def _collect_diagnostics(
                         f"'{closing}' — prefer {want}"
                     ),
                 ):
-                    strict_warnings += 1
+                    strict_closer_count += 1
 
         if validate_calls and tpl.optimized_ast is not None:
             imported_defs = env._collect_imported_def_metadata(tpl.optimized_ast, rel)
@@ -780,10 +798,10 @@ def _collect_diagnostics(
                 ):
                     call_issues += 1
 
-    if strict and strict_warnings:
+    if strict and strict_closer_count:
         collector.summary(
             phase="strict",
-            text=f"kida check: strict: {strict_warnings} unified {{% end %}} tag(s)",
+            text=f"kida check: strict: {strict_closer_count} unified {{% end %}} tag(s)",
         )
     if validate_calls and call_issues:
         collector.summary(
@@ -919,6 +937,7 @@ def collect_source_diagnostics(
     a11y: bool,
     typed: bool,
     lint_fragile_paths: bool,
+    strict_warnings: bool = False,
 ) -> CheckResult:
     """Collect canonical diagnostics for one unsaved source buffer.
 
@@ -969,7 +988,19 @@ def collect_source_diagnostics(
         )
         collector.partial = True
         return collector.build(exit_code=1)
-    _collect_compiler_warnings(collector, compiler.warnings, path=name)
+    from kida.environment.import_lint import collect_import_lint_warnings
+
+    source_warnings = list(compiler.warnings) + collect_import_lint_warnings(
+        ast,
+        name=name,
+        source=source,
+    )
+    _collect_compiler_warnings(
+        collector,
+        source_warnings,
+        path=name,
+        strict_warnings=strict_warnings,
+    )
 
     if strict:
         for lineno, col, closing in parser._unified_end_closures:

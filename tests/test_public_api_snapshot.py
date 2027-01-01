@@ -60,6 +60,7 @@ EXPECTED_PUBLIC_API = {
         "RenderCapture",
         "RenderContext",
         "RenderManifest",
+        "RenderStats",
         "RenderedTemplate",
         "SandboxPolicy",
         "SandboxedEnvironment",
@@ -92,6 +93,7 @@ EXPECTED_PUBLIC_API = {
         "get_profile",
         "get_render_context",
         "get_render_context_required",
+        "get_render_stats",
         "html_escape",
         "is_free_threading_enabled",
         "k",
@@ -99,6 +101,7 @@ EXPECTED_PUBLIC_API = {
         "profiled_render",
         "pure",
         "render_context",
+        "render_stats",
         "should_parallelize",
         "strip_colors",
         "timed_block",
@@ -149,6 +152,8 @@ EXPECTED_PUBLIC_API = {
         "FILTER_PRECEDENCE": "K-WARN-001",
         "JINJA2_SET_SCOPING": "K-WARN-002",
         "BLOCK_NOT_IN_PARENT": "K-WARN-003",
+        "DUPLICATE_TEMPLATE_IMPORT": "K-WARN-004",
+        "WITH_CONTEXT_IMPORT": "K-WARN-005",
         "PRIVACY_SENSITIVE_CONTEXT": "K-PRI-001",
         "PRIVACY_SECRET_LITERAL": "K-PRI-002",
         "PRIVACY_SAFE_SENSITIVE_VALUE": "K-PRI-003",
@@ -177,6 +182,7 @@ EXPECTED_PUBLIC_API = {
         "autoescape: 'bool | str | Callable[[str | None], bool]' = True, "
         "auto_reload: 'bool' = True, strict_none: 'bool' = False, "
         "strict_undefined: 'bool' = True, jinja2_compat_warnings: 'bool' = True, "
+        "strict_warnings: 'bool' = False, "
         "preserve_ast: 'bool' = True, cache_size: 'int' = 400, "
         "fragment_cache_size: 'int' = 1000, fragment_ttl: 'float' = 300.0, "
         "bytecode_cache: 'BytecodeCache | bool | None' = None, "
@@ -267,7 +273,8 @@ EXPECTED_PUBLIC_API = {
         "diagnose_roots": (
             "(roots: 'Iterable[TemplateRoot]', *, environment: 'Environment | None' = None, "
             "options: 'DiagnosticOptions' = DiagnosticOptions(strict=False, "
-            "validate_calls=False, a11y=False, typed=False, lint_fragile_paths=False)) "
+            "validate_calls=False, a11y=False, typed=False, lint_fragile_paths=False, "
+            "strict_warnings=False)) "
             "-> 'DiagnosticReport'"
         ),
         "inspect_components": (
@@ -298,6 +305,7 @@ EXPECTED_CLI_CONTRACT = {
             "--lint-fragile-paths",
             "--root",
             "--strict",
+            "--strict-warnings",
             "--typed",
             "--validate-calls",
             "-h",

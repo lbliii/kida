@@ -138,6 +138,8 @@ Components can define multiple insertion points with named slots:
 
 ### Importing Components
 
+Prefer one import per component file. Combine names instead of repeating the same source:
+
 ```kida
 {% from "components/modal.html" import modal %}
 {% from "components/button.html" import button %}
@@ -207,3 +209,18 @@ All blocks use unified `{% end %}`. Explicit closers (`{% endif %}`, `{% endfor 
 - Use `~` for dynamic URL/path building: `hx-post="{{ '/chains/' ~ chain_id ~ '/add-step' }}"`
 - Blocks cannot be defined inside loops — use `{% def %}` functions instead
 - **Macro vs context variable naming**: Use verb-prefixed names for imported macros (`render_route_tabs`, `format_date`) and noun-like names for context variables (`route_tabs`, `items`). Same-name collisions cause the macro to shadow the variable, leading to "Cannot iterate over macro" when the variable is missing.
+- Prefer one import per component file. `kida check` reports `K-WARN-004` when the same source is imported twice.
+- Avoid `{% from ... import ... with context %}` unless the macros need caller variables. Unjustified `with context` is `K-WARN-005`; justify a real need with `{# kida: allow with context #}`.
+- Dead override blocks are `K-WARN-003`.
+- Ship render-budget tests with the counter API:
+
+```python
+from kida import render_stats
+
+with render_stats() as stats:
+    html = template.render(**ctx)
+assert stats.templates_executed <= 20
+assert stats.macro_wrappers_built <= 50
+```
+
+- CI can fail on smells with `kida check --strict-warnings` or `Environment(strict_warnings=True)`. `--strict` still only requires explicit closers.

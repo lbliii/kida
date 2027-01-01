@@ -335,6 +335,16 @@
       "code": "K-WARN-003",
       "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-warn-003",
       "name": "BLOCK_NOT_IN_PARENT"
+    },
+    {
+      "code": "K-WARN-004",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-warn-004",
+      "name": "DUPLICATE_TEMPLATE_IMPORT"
+    },
+    {
+      "code": "K-WARN-005",
+      "docs_url": "https://lbliii.github.io/kida/docs/errors/#k-warn-005",
+      "name": "WITH_CONTEXT_IMPORT"
     }
   ],
   "filters": [

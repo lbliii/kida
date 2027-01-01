@@ -69,6 +69,7 @@ def test_public_contract_is_additive_analysis_only_and_does_not_expand_check_opt
         "a11y",
         "typed",
         "lint_fragile_paths",
+        "strict_warnings",
     ]
 
 

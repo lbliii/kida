@@ -72,6 +72,7 @@ The categories mean:
 | `RenderCapture` | tooling/observability | Captures blocks, context, and fragment facts for build tooling. |
 | `RenderContext` | stable advanced | Framework integrations use scoped per-render metadata and depth state. |
 | `RenderManifest` | tooling/observability | Aggregates captured render facts for incremental and search builds. |
+| `RenderStats` | tooling/observability | Holds opt-in per-render cost counters for budget tests. |
 | `RenderedTemplate` | stable advanced | Provides the documented stream wrapper for rendered template output. |
 | `SandboxPolicy` | stable advanced | Configures the documented defense-in-depth sandbox boundary. |
 | `SandboxedEnvironment` | stable advanced | Provides the opt-in sandboxed rendering environment. |
@@ -104,6 +105,7 @@ The categories mean:
 | `get_profile` | tooling/observability | Resolves the worker-planning profile for a workload. |
 | `get_render_context` | stable advanced | Custom globals can inspect optional scoped render state. |
 | `get_render_context_required` | stable advanced | Integration code can require scoped render state with a clear failure. |
+| `get_render_stats` | tooling/observability | Custom instrumentation reads the active per-render cost counters. |
 | `html_escape` | stable core | This is the root escaping primitive behind safe HTML integration. |
 | `is_free_threading_enabled` | tooling/observability | Reports runtime mode for deployment and worker planning. |
 | `k` | stable core | This is the primary PEP 750 inline-template entrypoint. |
@@ -111,12 +113,13 @@ The categories mean:
 | `profiled_render` | tooling/observability | Activates opt-in profiling around a render. |
 | `pure` | stable core | This decorator declares filters eligible for compile-time evaluation. |
 | `render_context` | stable advanced | Frameworks establish scoped render metadata through this context manager. |
+| `render_stats` | tooling/observability | Activates opt-in per-render cost counters around a render. |
 | `should_parallelize` | tooling/observability | Advises orchestration tooling whether a workload merits parallelism. |
 | `strip_colors` | internal-before-1.0 | The generic terminal helper is root-exported without a root-level contract. |
 | `timed_block` | tooling/observability | Adds custom spans to the active render profile. |
 
-Category totals: 20 stable core, 28 stable advanced, 23
-tooling/observability, 0 deprecated, and 3 internal-before-1.0; 74 exports total.
+Category totals: 20 stable core, 28 stable advanced, 26
+tooling/observability, 0 deprecated, and 3 internal-before-1.0; 77 exports total.
 
 ## Follow-up Gaps
 

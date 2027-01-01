@@ -220,6 +220,7 @@ class DiagnosticOptions:
     a11y: bool = False
     typed: bool = False
     lint_fragile_paths: bool = False
+    strict_warnings: bool = False
 
 
 _DEFAULT_OPTIONS = DiagnosticOptions()
@@ -251,6 +252,7 @@ def diagnose_directory(
         a11y=options.a11y,
         typed=options.typed,
         lint_fragile_paths=options.lint_fragile_paths,
+        strict_warnings=options.strict_warnings,
     )
     return DiagnosticReport(diagnostics=result.diagnostics, partial=result.partial)
 
@@ -288,6 +290,7 @@ def diagnose_source(
         a11y=options.a11y,
         typed=options.typed,
         lint_fragile_paths=options.lint_fragile_paths,
+        strict_warnings=options.strict_warnings,
     )
     return DiagnosticReport(diagnostics=result.diagnostics, partial=result.partial)
 

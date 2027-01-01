@@ -180,6 +180,9 @@ Kida emits Python warnings during template compilation for common pitfalls:
 | `PrecedenceWarning` | K-WARN-001 | `x ?? [] \| length` — filter pipe binds tighter than `??` |
 | `CoercionWarning` | — | `"abc" \| float` — silent type coercion to `0.0` |
 | `MigrationWarning` | K-WARN-002 | Jinja `if`-local `{% set %}` flow differs from Kida block scope (default-on; disable via `jinja2_compat_warnings=False`) |
+| `KidaWarning` | K-WARN-003 | Child `{% block %}` overrides nothing in the parent chain |
+| `KidaWarning` | K-WARN-004 | The same source template is imported more than once in one file |
+| `KidaWarning` | K-WARN-005 | `{% from %}` / `{% import %}` uses `with context` without `{# kida: allow with context #}` |
 
 Access warnings on a compiled template:
 
@@ -195,6 +198,10 @@ Text, diagnostics JSON v1, and SARIF preserve the same path, line, suggestion,
 and confidence. These advisory findings do not include automatic edits.
 
 These are standard Python warnings — filter them with `warnings.filterwarnings("ignore", category=PrecedenceWarning)`.
+
+`Environment(strict_warnings=True)` raises `TemplateSyntaxError` on the first
+`K-WARN-*` finding instead of compiling the template. `kida check --strict-warnings`
+keeps the same findings and reports them with error severity.
 
 ## Error Codes
 
@@ -246,6 +253,9 @@ that categorize the diagnostic and link to documentation:
 | `K-CMP-002` | Component | Component literal type mismatch |
 | `K-WARN-001` | Warning | Filter precedence warning |
 | `K-WARN-002` | Warning | Jinja2 `set` scoping difference |
+| `K-WARN-003` | Warning | Block overrides nothing in the parent chain |
+| `K-WARN-004` | Warning | Duplicate import of the same source template |
+| `K-WARN-005` | Warning | Unjustified `with context` import |
 | `K-PRI-001`–`005` | Privacy | Sensitive paths, secret literals, trust boundaries, broad output, dynamic templates |
 | `K-CTX-001`–`002` | Context | Missing or unused context-contract paths |
 | `K-ESC-001`–`005` | Escape | Escaped output and trusted/unescaped markup boundaries |

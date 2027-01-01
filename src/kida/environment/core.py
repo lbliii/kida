@@ -129,6 +129,8 @@ def _emit_template_warnings(template_warnings: list[Any]) -> None:
 
     warning_categories = {
         ErrorCode.BLOCK_NOT_IN_PARENT: KidaWarning,
+        ErrorCode.DUPLICATE_TEMPLATE_IMPORT: KidaWarning,
+        ErrorCode.WITH_CONTEXT_IMPORT: KidaWarning,
         ErrorCode.COMPONENT_CALL_SIGNATURE: ComponentWarning,
         ErrorCode.COMPONENT_DUPLICATE_DEFINITION: ComponentWarning,
         ErrorCode.JINJA2_SET_SCOPING: MigrationWarning,
@@ -320,6 +322,7 @@ class Environment:
         # (the Jinja2 scoping trap). Set False to silence; or filter MigrationWarning
         # via warnings.filterwarnings.
     )
+    strict_warnings: bool = False  # When True, K-WARN-* findings raise TemplateSyntaxError
 
     # Template Introspection (RFC: kida-template-introspection)
     # True (default): Preserve AST, enable block_metadata()/depends_on()
@@ -854,6 +857,50 @@ class Environment:
             else:
                 return None
         return names
+
+    def _collect_validation_warnings(
+        self,
+        ast: TemplateNode,
+        name: str | None,
+        filename: str | None,
+        source: str | None,
+    ) -> list[Any]:
+        """Collect compile-time validation warnings for one template AST."""
+        from kida.environment.import_lint import collect_import_lint_warnings
+
+        return (
+            self._check_duplicate_definitions(ast, name, filename, source)
+            + self._check_orphan_blocks(ast, name)
+            + collect_import_lint_warnings(ast, name=name, source=source)
+            + self._collect_component_call_warnings(ast, name)
+        )
+
+    def _finalize_template_warnings(
+        self,
+        template_warnings: list[Any],
+        *,
+        name: str | None,
+        filename: str | None,
+        source: str | None,
+    ) -> None:
+        """Emit warnings, or raise when ``strict_warnings`` promotes K-WARN-*."""
+        if self.strict_warnings:
+            from kida.exceptions import TemplateSyntaxError
+
+            for warning in template_warnings:
+                code = getattr(warning, "code", None)
+                value = getattr(code, "value", "")
+                if isinstance(value, str) and value.startswith("K-WARN-"):
+                    err = TemplateSyntaxError(
+                        warning.format_message(),
+                        lineno=warning.lineno,
+                        name=name,
+                        filename=filename,
+                        source=source,
+                    )
+                    err.code = warning.code
+                    raise err
+        _emit_template_warnings(template_warnings)
 
     def _check_orphan_blocks(self, ast: TemplateNode, name: str | None) -> list[Any]:
         """Warn about {% block %} overrides that the parent template does not have.
@@ -1542,9 +1589,7 @@ class Environment:
                 should_escape=should_escape,
             )
         validation_warnings = (
-            self._check_duplicate_definitions(analysis_ast, name, filename, source)
-            + self._check_orphan_blocks(analysis_ast, name)
-            + self._collect_component_call_warnings(analysis_ast, name)
+            self._collect_validation_warnings(analysis_ast, name, filename, source)
             if analysis_ast is not None
             else []
         )
@@ -1560,7 +1605,7 @@ class Environment:
         stored_warnings = list(artifact.compiler_warnings or ())
         all_warnings = validation_warnings + stored_warnings
         template._compile_warnings = all_warnings
-        _emit_template_warnings(all_warnings)
+        self._finalize_template_warnings(all_warnings, name=name, filename=filename, source=source)
         return template
 
     def _compile_ast(
@@ -1680,11 +1725,7 @@ class Environment:
                 exc.args = (exc._format_message(),)
             raise
 
-        validation_warnings = (
-            self._check_duplicate_definitions(ast, name, filename, source)
-            + self._check_orphan_blocks(ast, name)
-            + self._collect_component_call_warnings(ast, name)
-        )
+        validation_warnings = self._collect_validation_warnings(ast, name, filename, source)
 
         # Preserve AST for introspection if enabled
         optimized_ast = ast if self.preserve_ast else None
@@ -1715,7 +1756,7 @@ class Environment:
         tmpl._compile_warnings = validation_warnings + compile_warnings
 
         all_warnings = validation_warnings + compile_warnings
-        _emit_template_warnings(all_warnings)
+        self._finalize_template_warnings(all_warnings, name=name, filename=filename, source=source)
 
         if compile_started:
             log_compile(name, compile_started)

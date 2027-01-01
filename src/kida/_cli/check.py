@@ -22,6 +22,7 @@ def execute(
     a11y: bool,
     typed: bool,
     lint_fragile_paths: bool,
+    strict_warnings: bool,
     output_format: str,
 ) -> int:
     """Collect diagnostics once and present the selected canonical surface."""
@@ -44,6 +45,7 @@ def execute(
                 a11y=a11y,
                 typed=typed,
                 lint_fragile_paths=lint_fragile_paths,
+                strict_warnings=strict_warnings,
             ),
         )
     else:
@@ -59,6 +61,7 @@ def execute(
             a11y=a11y,
             typed=typed,
             lint_fragile_paths=lint_fragile_paths,
+            strict_warnings=strict_warnings,
         )
     match output_format:
         case "text":
@@ -93,5 +96,6 @@ def run(args: argparse.Namespace) -> int:
         a11y=args.a11y,
         typed=args.typed,
         lint_fragile_paths=args.lint_fragile_paths,
+        strict_warnings=args.strict_warnings,
         output_format=args.output_format,
     )

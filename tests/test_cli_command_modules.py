@@ -117,6 +117,7 @@ def test_check_rejects_non_public_format_after_collection(tmp_path: Path) -> Non
             a11y=False,
             typed=False,
             lint_fragile_paths=False,
+            strict_warnings=False,
             output_format="yaml",
         )
 

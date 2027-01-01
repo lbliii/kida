@@ -18,6 +18,33 @@ Kida analyzes compiled templates without rendering. Use for validation, incremen
 | `template_metadata()` | Full analysis including inheritance |
 | `is_cacheable(block_name)` | Whether block can be safely cached |
 
+## Template smells (`kida check`)
+
+`kida check` reports these compile-time warnings by default:
+
+| Code | Smell |
+|------|--------|
+| `K-WARN-003` | Child `{% block %}` overrides nothing in the parent chain |
+| `K-WARN-004` | The same source template is imported more than once in one file |
+| `K-WARN-005` | `{% from %}` / `{% import %}` uses `with context` without `{# kida: allow with context #}` |
+
+`kida check --strict-warnings` reports those `K-WARN-*` findings as errors.
+`--strict` still only requires explicit closers such as `{% endif %}`.
+
+## Render-budget tests
+
+```python
+from kida import render_stats
+
+with render_stats() as stats:
+    html = template.render(**ctx)
+assert stats.imports_requested <= 8
+assert stats.templates_executed <= 20
+assert stats.macro_wrappers_built <= 50
+```
+
+Counters are opt-in and per-render. Unused renders pay a single `None` check.
+
 ## Pre-Render Validation
 
 Catch missing variables before rendering:

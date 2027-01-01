@@ -332,7 +332,7 @@ RATCHETS = {
     "complexity_over_25": 11,
     "public_exports": 73,
     "undocumented_exports": 2,
-    "basic_render_import_modules": 93,
+    "basic_render_import_modules": 95,
     "source_test_ownership_percent": 63.4,
     "critical_coverage_percent": 84.5,
 }
