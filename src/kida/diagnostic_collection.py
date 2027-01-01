@@ -11,13 +11,22 @@ JSON and SARIF renderers one deduplicated set of canonical diagnostics.
 
 from __future__ import annotations
 
+import importlib.resources
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, final
 
-from kida import Environment, FileSystemLoader
+from kida import (
+    ChoiceLoader,
+    DictLoader,
+    Environment,
+    FileSystemLoader,
+    FunctionLoader,
+    PackageLoader,
+    PrefixLoader,
+)
 from kida._diagnostic_adapters import (
     convert_a11y_issue,
     convert_call_validation,
@@ -58,6 +67,7 @@ if TYPE_CHECKING:
 
 
 _TEMPLATE_GLOBS = ("*.html", "*.kida")
+_PACKAGE_ROOT_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*):(.+)$")
 _PHASE_ORDER = {
     "configuration": 0,
     "load": 1,
@@ -539,6 +549,42 @@ def _strict_closing_diagnostic(
     )
 
 
+def _package_template_root(spec: str) -> tuple[str, str] | None:
+    """Return ``(package, path)`` when *spec* uses the ``package:path`` form."""
+    match = _PACKAGE_ROOT_RE.fullmatch(spec)
+    if match is None:
+        return None
+    package_name, package_path = match.group(1), match.group(2)
+    if not package_path or package_path.startswith(("/", "\\")):
+        return None
+    if Path(spec).exists():
+        return None
+    return package_name, package_path
+
+
+def _loader_for_check_roots(
+    root: Path,
+    extra_template_roots: tuple[str, ...],
+) -> FileSystemLoader | ChoiceLoader:
+    """Build a loader that searches *root* first, then extra framework roots."""
+    if not extra_template_roots:
+        return FileSystemLoader(str(root))
+    loaders: list[
+        FileSystemLoader | DictLoader | ChoiceLoader | PrefixLoader | PackageLoader | FunctionLoader
+    ] = [FileSystemLoader(str(root))]
+    for spec in extra_template_roots:
+        package = _package_template_root(spec)
+        if package is not None:
+            importlib.resources.files(package[0])
+            loaders.append(PackageLoader(package[0], package[1]))
+            continue
+        extra = Path(spec)
+        if not extra.is_dir():
+            raise FileNotFoundError(f"template root is not a directory: {extra}")
+        loaders.append(FileSystemLoader(str(extra.resolve())))
+    return ChoiceLoader(loaders)
+
+
 def collect_check_diagnostics(
     template_dir: Path,
     *,
@@ -548,18 +594,43 @@ def collect_check_diagnostics(
     typed: bool,
     lint_fragile_paths: bool,
     strict_warnings: bool = False,
+    extra_template_roots: tuple[str, ...] = (),
+    rendered_blocks: tuple[str, ...] = (),
 ) -> CheckResult:
     """Collect all enabled ``kida check`` findings without rendering a surface."""
     root = template_dir.resolve()
     if not root.is_dir():
         return _invalid_root_result(root)
+    try:
+        loader = _loader_for_check_roots(root, extra_template_roots)
+    except (FileNotFoundError, ModuleNotFoundError, OSError, TypeError, ValueError) as exc:
+        collector = _Collector(root)
+        collector.add(
+            Diagnostic(
+                code=ErrorCode.TEMPLATE_NOT_FOUND.value,
+                category=ErrorCode.TEMPLATE_NOT_FOUND.category,
+                severity=DiagnosticSeverity.ERROR,
+                message=str(exc),
+                span=SourceSpan(path=str(root)),
+                title="Invalid template root",
+                kind="configuration",
+                suggestion="Pass an existing directory or an installed package:path root.",
+                confidence=DiagnosticConfidence.PROVEN,
+                documentation_url=ErrorCode.TEMPLATE_NOT_FOUND.docs_url,
+            ),
+            phase="configuration",
+            text=f"kida check: {exc}",
+        )
+        collector.partial = True
+        return collector.build(exit_code=2)
     # Diagnostics need producer records, which are not serialized in bytecode
     # cache entries. Compile deterministically so cache hits cannot drop
     # TemplateWarning findings between otherwise identical checks.
     env = Environment(
-        loader=FileSystemLoader(str(root)),
+        loader=loader,
         validate_calls=False,
         bytecode_cache=False,
+        rendered_blocks=rendered_blocks or None,
     )
     entries = tuple(
         _CheckEntry(

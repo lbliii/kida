@@ -18,5 +18,12 @@ options:
                         extends / embeds / imports so folder moves stay zero-
                         edit
   --strict-warnings     Treat K-WARN-* template warnings as errors
+  --template-root PATH|PACKAGE:PATH
+                        Extra template search root for parent/include
+                        resolution; repeat as needed. Use PATH for a directory
+                        or PACKAGE:PATH for an installed package
+  --rendered-block NAME
+                        Block name rendered by render_block(); repeat to
+                        register several names
   --format {text,json,sarif}
                         Diagnostic output format (default: text)

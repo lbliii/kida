@@ -1,0 +1,1 @@
+`kida check` accepts repeatable `--template-root PATH|PACKAGE:PATH` so parents from another package resolve, and repeatable `--rendered-block NAME` so checker environments can register blocks rendered by `render_block()`.

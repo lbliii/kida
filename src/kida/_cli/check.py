@@ -24,6 +24,8 @@ def execute(
     lint_fragile_paths: bool,
     strict_warnings: bool,
     output_format: str,
+    extra_template_roots: tuple[str, ...] = (),
+    rendered_blocks: tuple[str, ...] = (),
 ) -> int:
     """Collect diagnostics once and present the selected canonical surface."""
     from kida._diagnostic_renderers import (
@@ -33,6 +35,9 @@ def execute(
     )
 
     if template_roots:
+        if extra_template_roots:
+            write_stderr("kida check: --template-root cannot be combined with --root")
+            return 2
         from kida.diagnostics import DiagnosticOptions
         from kida.inspection import collect_root_check_result
 
@@ -47,6 +52,7 @@ def execute(
                 lint_fragile_paths=lint_fragile_paths,
                 strict_warnings=strict_warnings,
             ),
+            rendered_blocks=rendered_blocks,
         )
     else:
         if template_dir is None:
@@ -62,6 +68,8 @@ def execute(
             typed=typed,
             lint_fragile_paths=lint_fragile_paths,
             strict_warnings=strict_warnings,
+            extra_template_roots=extra_template_roots,
+            rendered_blocks=rendered_blocks,
         )
     match output_format:
         case "text":
@@ -98,4 +106,6 @@ def run(args: argparse.Namespace) -> int:
         lint_fragile_paths=args.lint_fragile_paths,
         strict_warnings=args.strict_warnings,
         output_format=args.output_format,
+        extra_template_roots=tuple(args.extra_template_roots),
+        rendered_blocks=tuple(args.rendered_blocks),
     )

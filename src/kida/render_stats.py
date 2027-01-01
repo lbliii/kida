@@ -23,7 +23,7 @@ from __future__ import annotations
 import threading
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -38,7 +38,10 @@ class RenderStats:
         imports_requested: ``{% import %}`` / ``{% from %}`` statements executed
         imports_cached: Context-free imports served from the per-render cache
         templates_executed: Template bodies run, including includes, extends,
-            and imported templates
+            and imported templates. A repeated include of the same template
+            increments this once per execution.
+        unique_templates_executed: Distinct template names whose bodies ran.
+            Repeated includes of one partial count once here.
         macro_wrappers_built: ``MacroWrapper`` instances constructed
         includes_resolved: Successful ``{% include %}`` / ``{% embed %}`` lookups
     """
@@ -46,8 +49,10 @@ class RenderStats:
     imports_requested: int = 0
     imports_cached: int = 0
     templates_executed: int = 0
+    unique_templates_executed: int = 0
     macro_wrappers_built: int = 0
     includes_resolved: int = 0
+    _executed_template_names: set[str] = field(default_factory=set, repr=False, compare=False)
 
 
 _render_stats: ContextVar[RenderStats | None] = ContextVar(
@@ -68,6 +73,20 @@ def render_stats_active() -> bool:
 def get_render_stats() -> RenderStats | None:
     """Return the active render stats collector, or None when unused."""
     return _render_stats.get()
+
+
+def record_template_execution(name: str | None) -> None:
+    """Count one template-body execution and track distinct names."""
+    if collectors_active == 0:
+        return
+    stats = _render_stats.get()
+    if stats is None:
+        return
+    stats.templates_executed += 1
+    key = name or "<string>"
+    if key not in stats._executed_template_names:
+        stats._executed_template_names.add(key)
+        stats.unique_templates_executed += 1
 
 
 @contextmanager

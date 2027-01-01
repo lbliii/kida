@@ -608,15 +608,11 @@ def make_render_helpers(
                     )
                 try:
                     if blocks is not None and included._render_func is not None:
-                        stats = get_render_stats() if _render_stats_mod.collectors_active else None
-                        if stats is not None:
-                            stats.templates_executed += 1
+                        _render_stats_mod.record_template_execution(included._name)
                         result: str = included._render_func(context, blocks)
                         return result
                     if included._render_func is not None:
-                        stats = get_render_stats() if _render_stats_mod.collectors_active else None
-                        if stats is not None:
-                            stats.templates_executed += 1
+                        _render_stats_mod.record_template_execution(included._name)
                         result = included._render_func(context, None)
                         return str(result) if result is not None else ""
                     return str(included.render(**context))
@@ -644,9 +640,7 @@ def make_render_helpers(
                     suggestion="Ensure the template was compiled via env.get_template() or env.from_string().",
                 )
             blocks_to_use = _wrap_blocks_if_cached(blocks, child_ctx)
-            stats = get_render_stats() if _render_stats_mod.collectors_active else None
-            if stats is not None:
-                stats.templates_executed += 1
+            _render_stats_mod.record_template_execution(parent._name)
             result: str = parent._render_func(context, blocks_to_use)
             return result
         finally:
@@ -665,9 +659,7 @@ def make_render_helpers(
             try:
                 stream_func = included._namespace.get("render_stream")
                 if stream_func is not None:
-                    stats = get_render_stats() if _render_stats_mod.collectors_active else None
-                    if stats is not None:
-                        stats.templates_executed += 1
+                    _render_stats_mod.record_template_execution(included._name)
                     if blocks is not None:
                         yield from stream_func(context, blocks)
                     else:
@@ -696,9 +688,7 @@ def make_render_helpers(
                     suggestion="Ensure the template was compiled with streaming support.",
                 )
             blocks_to_use = _wrap_blocks_if_cached(blocks, child_ctx)
-            stats = get_render_stats() if _render_stats_mod.collectors_active else None
-            if stats is not None:
-                stats.templates_executed += 1
+            _render_stats_mod.record_template_execution(parent._name)
             yield from stream_func(context, blocks_to_use)
         finally:
             reset_render_context(token)
@@ -714,17 +704,13 @@ def make_render_helpers(
             child_ctx, included = _prepare_child_context(template_name, for_extends=False)
             async_func = included._namespace.get("render_stream_async")
             if async_func is not None:
-                stats = get_render_stats() if _render_stats_mod.collectors_active else None
-                if stats is not None:
-                    stats.templates_executed += 1
+                _render_stats_mod.record_template_execution(included._name)
                 async for chunk in _stream_in_context(async_func(context, blocks), child_ctx):
                     yield chunk
             else:
                 sync_func = included._namespace.get("render_stream")
                 if sync_func is not None:
-                    stats = get_render_stats() if _render_stats_mod.collectors_active else None
-                    if stats is not None:
-                        stats.templates_executed += 1
+                    _render_stats_mod.record_template_execution(included._name)
                     for chunk in _sync_chunks_in_context(sync_func(context, blocks), child_ctx):
                         yield chunk
                 else:
@@ -741,9 +727,7 @@ def make_render_helpers(
         blocks_to_use = _wrap_blocks_if_cached(blocks, child_ctx)
         async_func = parent._namespace.get("render_stream_async")
         if async_func is not None:
-            stats = get_render_stats() if _render_stats_mod.collectors_active else None
-            if stats is not None:
-                stats.templates_executed += 1
+            _render_stats_mod.record_template_execution(parent._name)
             async for chunk in _stream_in_context(async_func(context, blocks_to_use), child_ctx):
                 yield chunk
         else:
@@ -755,9 +739,7 @@ def make_render_helpers(
                     code=ErrorCode.NOT_COMPILED,
                     suggestion="Ensure the template was compiled with streaming support.",
                 )
-            stats = get_render_stats() if _render_stats_mod.collectors_active else None
-            if stats is not None:
-                stats.templates_executed += 1
+            _render_stats_mod.record_template_execution(parent._name)
             for chunk in _sync_chunks_in_context(sync_func(context, blocks_to_use), child_ctx):
                 yield chunk
 
@@ -831,9 +813,7 @@ def make_render_helpers(
                 import_ctx = dict(globals_map)
                 if with_context:
                     import_ctx.update(context)
-                stats = get_render_stats() if _render_stats_mod.collectors_active else None
-                if stats is not None:
-                    stats.templates_executed += 1
+                _render_stats_mod.record_template_execution(imported._name or template_name)
                 imported._render_func(import_ctx, None)
                 _require_imported_macros(import_ctx, names, template_name, render_ctx.template_name)
                 source_file = imported._filename if imported else None

@@ -64,7 +64,6 @@ from kida.render_context import (
     reset_render_context,
     set_render_context,
 )
-from kida.render_stats import get_render_stats
 from kida.template.cached_blocks import CachedBlocksDict
 from kida.template.error_enhancement import enhance_template_error
 from kida.template.helpers import (
@@ -604,9 +603,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         try:
             render_ctx.declared_definitions = owner._declared_definitions
             if _render_stats_mod.collectors_active:
-                stats = get_render_stats()
-                if stats is not None:
-                    stats.templates_executed += 1
+                _render_stats_mod.record_template_execution(owner._name)
             # Populate active RenderCapture with template name and context snapshot
             self._populate_render_capture(ctx)
 
@@ -706,9 +703,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         ) as render_ctx:
             render_ctx.declared_definitions = self._declared_definitions
             if _render_stats_mod.collectors_active:
-                stats = get_render_stats()
-                if stats is not None:
-                    stats.templates_executed += 1
+                _render_stats_mod.record_template_execution(self._name)
             self._run_globals_setup_chain(ctx, fragment_chain)
             yield ctx, render_ctx
 
@@ -820,9 +815,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         try:
             render_ctx.declared_definitions = self._declared_definitions
             if _render_stats_mod.collectors_active:
-                stats = get_render_stats()
-                if stats is not None:
-                    stats.templates_executed += 1
+                _render_stats_mod.record_template_execution(self._name)
             self._populate_render_capture(ctx)
             blocks_arg = None
             if render_ctx.cached_blocks:
@@ -1095,9 +1088,7 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
         ) as render_ctx:
             render_ctx.declared_definitions = self._declared_definitions
             if _render_stats_mod.collectors_active:
-                stats = get_render_stats()
-                if stats is not None:
-                    stats.templates_executed += 1
+                _render_stats_mod.record_template_execution(self._name)
             blocks_arg = None
             if render_ctx.cached_blocks:
                 cached_block_names = render_ctx.cached_block_names
