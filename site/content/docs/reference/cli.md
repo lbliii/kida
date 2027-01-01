@@ -74,6 +74,7 @@ kida check --root <namespace>=<directory> [--root ...] [flags]
 | Flag | Description |
 |------|-------------|
 | `--strict` | Fail on bare `{% end %}` closers. Requires explicit `{% endif %}`, `{% endblock %}`, `{% endcall %}`, etc. |
+| `--strict-warnings` | Treat `K-WARN-*` template warnings as errors. `--strict` still only checks unified closers. |
 | `--validate-calls` | Validate macro call sites against `{% def %}` signatures. Reports unknown parameters and missing required parameters. Duplicate keyword arguments are rejected earlier as parser errors. |
 | `--a11y` | Check templates for accessibility issues (missing `alt` attributes, heading order, etc.). |
 | `--typed` | Type-check templates against `{% template %}` declarations. |

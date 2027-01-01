@@ -148,6 +148,7 @@ from kida.render_context import (
     get_render_context_required,
     render_context,
 )
+from kida.render_stats import RenderStats, get_render_stats, render_stats
 from kida.sandbox import SandboxedEnvironment, SandboxPolicy, SecurityError
 from kida.template import AsyncLoopContext, LoopContext, Markup, RenderedTemplate, Template
 from kida.tokens import Token, TokenType
@@ -227,6 +228,7 @@ __all__ = [
     "RenderCapture",
     "RenderContext",
     "RenderManifest",
+    "RenderStats",
     "RenderedTemplate",
     "SandboxPolicy",
     "SandboxedEnvironment",
@@ -259,6 +261,7 @@ __all__ = [
     "get_profile",
     "get_render_context",
     "get_render_context_required",
+    "get_render_stats",
     "html_escape",
     "is_free_threading_enabled",
     "k",
@@ -266,6 +269,7 @@ __all__ = [
     "profiled_render",
     "pure",
     "render_context",
+    "render_stats",
     "should_parallelize",
     "strip_colors",
     "timed_block",

@@ -59,14 +59,14 @@ def test_public_module_exports_and_signatures_are_stable() -> None:
         "(root: 'str | PathLike[str]', *, "
         "options: 'DiagnosticOptions' = DiagnosticOptions(strict=False, "
         "validate_calls=False, a11y=False, typed=False, "
-        "lint_fragile_paths=False)) -> 'DiagnosticReport'"
+        "lint_fragile_paths=False, strict_warnings=False)) -> 'DiagnosticReport'"
     )
     assert str(inspect.signature(diagnose_source)) == (
         "(source: 'str', *, name: 'str' = '<string>', "
         "environment: 'Environment | None' = None, "
         "options: 'DiagnosticOptions' = DiagnosticOptions(strict=False, "
         "validate_calls=False, a11y=False, typed=False, "
-        "lint_fragile_paths=False)) -> 'DiagnosticReport'"
+        "lint_fragile_paths=False, strict_warnings=False)) -> 'DiagnosticReport'"
     )
     assert str(inspect.signature(apply_safe_edits)) == (
         "(source: 'str', diagnostics: 'Iterable[Diagnostic]', *, path: 'str') -> 'str'"
@@ -110,6 +110,7 @@ def test_public_diagnostic_record_shapes_are_stable() -> None:
         "a11y",
         "typed",
         "lint_fragile_paths",
+        "strict_warnings",
     ]
     assert [field.name for field in fields(diagnostics.DiagnosticReport)] == [
         "diagnostics",

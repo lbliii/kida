@@ -17,5 +17,6 @@ options:
   --lint-fragile-paths  Suggest ./ relative paths for same-folder includes /
                         extends / embeds / imports so folder moves stay zero-
                         edit
+  --strict-warnings     Treat K-WARN-* template warnings as errors
   --format {text,json,sarif}
                         Diagnostic output format (default: text)

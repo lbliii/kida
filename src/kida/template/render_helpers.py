@@ -13,7 +13,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, final
 
+import kida.render_stats as _render_stats_mod
 from kida.render_context import get_render_context, reset_render_context, set_render_context
+from kida.render_stats import get_render_stats
 from kida.template.cached_blocks import CachedBlocksDict
 from kida.template.error_enhancement import enhance_template_error
 from kida.template.helpers import UNDEFINED
@@ -285,6 +287,11 @@ def _make_macro_wrapper(
     """Wrap imported macro to push/pop template_stack for error attribution."""
     # Pre-compute whether _outer_ctx injection is needed (avoids inspect.signature per call)
     needs_outer_ctx = _macro_needs_outer_ctx(macro_fn)
+    render_ctx = get_render_context()
+    if render_ctx is not None:
+        stats = get_render_stats() if _render_stats_mod.collectors_active else None
+        if stats is not None:
+            stats.macro_wrappers_built += 1
     return MacroWrapper(
         _fn=macro_fn,
         _defining_namespace=defining_namespace or {},
@@ -447,6 +454,9 @@ def make_render_helpers(
             render_ctx.check_extends_depth(resolved)
         else:
             render_ctx.check_include_depth(resolved)
+            stats = get_render_stats() if _render_stats_mod.collectors_active else None
+            if stats is not None:
+                stats.includes_resolved += 1
             acc = get_accumulator()
             if acc is not None:
                 acc.record_include(resolved)
@@ -495,9 +505,15 @@ def make_render_helpers(
                     )
                 try:
                     if blocks is not None and included._render_func is not None:
+                        stats = get_render_stats() if _render_stats_mod.collectors_active else None
+                        if stats is not None:
+                            stats.templates_executed += 1
                         result: str = included._render_func(context, blocks)
                         return result
                     if included._render_func is not None:
+                        stats = get_render_stats() if _render_stats_mod.collectors_active else None
+                        if stats is not None:
+                            stats.templates_executed += 1
                         result = included._render_func(context, None)
                         return str(result) if result is not None else ""
                     return str(included.render(**context))
@@ -525,6 +541,9 @@ def make_render_helpers(
                     suggestion="Ensure the template was compiled via env.get_template() or env.from_string().",
                 )
             blocks_to_use = _wrap_blocks_if_cached(blocks, child_ctx)
+            stats = get_render_stats() if _render_stats_mod.collectors_active else None
+            if stats is not None:
+                stats.templates_executed += 1
             result: str = parent._render_func(context, blocks_to_use)
             return result
         finally:
@@ -543,6 +562,9 @@ def make_render_helpers(
             try:
                 stream_func = included._namespace.get("render_stream")
                 if stream_func is not None:
+                    stats = get_render_stats() if _render_stats_mod.collectors_active else None
+                    if stats is not None:
+                        stats.templates_executed += 1
                     if blocks is not None:
                         yield from stream_func(context, blocks)
                     else:
@@ -571,6 +593,9 @@ def make_render_helpers(
                     suggestion="Ensure the template was compiled with streaming support.",
                 )
             blocks_to_use = _wrap_blocks_if_cached(blocks, child_ctx)
+            stats = get_render_stats() if _render_stats_mod.collectors_active else None
+            if stats is not None:
+                stats.templates_executed += 1
             yield from stream_func(context, blocks_to_use)
         finally:
             reset_render_context(token)
@@ -586,11 +611,17 @@ def make_render_helpers(
             child_ctx, included = _prepare_child_context(template_name, for_extends=False)
             async_func = included._namespace.get("render_stream_async")
             if async_func is not None:
+                stats = get_render_stats() if _render_stats_mod.collectors_active else None
+                if stats is not None:
+                    stats.templates_executed += 1
                 async for chunk in _stream_in_context(async_func(context, blocks), child_ctx):
                     yield chunk
             else:
                 sync_func = included._namespace.get("render_stream")
                 if sync_func is not None:
+                    stats = get_render_stats() if _render_stats_mod.collectors_active else None
+                    if stats is not None:
+                        stats.templates_executed += 1
                     for chunk in _sync_chunks_in_context(sync_func(context, blocks), child_ctx):
                         yield chunk
                 else:
@@ -607,6 +638,9 @@ def make_render_helpers(
         blocks_to_use = _wrap_blocks_if_cached(blocks, child_ctx)
         async_func = parent._namespace.get("render_stream_async")
         if async_func is not None:
+            stats = get_render_stats() if _render_stats_mod.collectors_active else None
+            if stats is not None:
+                stats.templates_executed += 1
             async for chunk in _stream_in_context(async_func(context, blocks_to_use), child_ctx):
                 yield chunk
         else:
@@ -618,6 +652,9 @@ def make_render_helpers(
                     code=ErrorCode.NOT_COMPILED,
                     suggestion="Ensure the template was compiled with streaming support.",
                 )
+            stats = get_render_stats() if _render_stats_mod.collectors_active else None
+            if stats is not None:
+                stats.templates_executed += 1
             for chunk in _sync_chunks_in_context(sync_func(context, blocks_to_use), child_ctx):
                 yield chunk
 
@@ -655,9 +692,15 @@ def make_render_helpers(
             )
         globals_map = _env.get_filtered_globals()
         cache_key = (id(_env), template_name)
+        stats = get_render_stats() if _render_stats_mod.collectors_active else None
+        if stats is not None:
+            stats.imports_requested += 1
         if not with_context:
             cached = render_ctx._import_cache.get(cache_key)
             if cached is not None:
+                stats = get_render_stats() if _render_stats_mod.collectors_active else None
+                if stats is not None:
+                    stats.imports_cached += 1
                 render_ctx.check_include_depth(template_name)
                 return _materialize_cached_import(
                     cached,
@@ -687,6 +730,9 @@ def make_render_helpers(
                 import_ctx = dict(globals_map)
                 if with_context:
                     import_ctx.update(context)
+                stats = get_render_stats() if _render_stats_mod.collectors_active else None
+                if stats is not None:
+                    stats.templates_executed += 1
                 imported._render_func(import_ctx, None)
                 _require_imported_macros(import_ctx, names, template_name, render_ctx.template_name)
                 source_file = imported._filename if imported else None

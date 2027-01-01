@@ -924,6 +924,9 @@ UserWarning
 | `PrecedenceWarning` | K-WARN-001 | `\|` binds tighter than `??` |
 | `CoercionWarning` | — | Silent type coercion in filters (e.g. `"abc" \| float` → `0.0`) |
 | `MigrationWarning` | K-WARN-002 | Jinja `if`-local `{% set %}` is read after the Kida block or shadows a template-wide binding |
+| `KidaWarning` | K-WARN-003 | Child `{% block %}` overrides nothing in the parent chain |
+| `KidaWarning` | K-WARN-004 | The same source template is imported more than once in one file |
+| `KidaWarning` | K-WARN-005 | Unjustified `with context` import |
 
 Promote only component-contract warnings to errors:
 
@@ -1158,6 +1161,30 @@ token = Token(TokenType.NAME, "user", lineno=1, col_offset=5)
 
 `Token` is a frozen dataclass with `type`, `value`, `lineno`, and
 `col_offset`. `TokenType.display_name` is the text syntax errors show.
+
+## RenderStats
+
+Opt-in per-render counters for cost-budget tests. `render_stats()` records:
+
+- **imports_requested** — `{% import %}` / `{% from %}` statements executed
+- **imports_cached** — context-free imports served from the per-render cache
+- **templates_executed** — template bodies run, including includes, extends, and imports
+- **macro_wrappers_built** — `MacroWrapper` instances constructed
+- **includes_resolved** — successful `{% include %}` / `{% embed %}` lookups
+
+The collector is stored on a `ContextVar`, so concurrent renders stay isolated.
+When unused, render paths only check whether a collector is active.
+`get_render_stats()` returns the active collector, or `None` when unused.
+
+```python
+from kida import render_stats
+
+with render_stats() as stats:
+    html = template.render(page=page)
+
+assert stats.templates_executed <= 20
+assert stats.macro_wrappers_built <= 50
+```
 
 ## See Also
 

@@ -64,6 +64,7 @@ def test_public_contract_is_opt_in_multi_root_and_does_not_expand_check_options(
         "a11y",
         "typed",
         "lint_fragile_paths",
+        "strict_warnings",
     ]
 
 

@@ -60,6 +60,11 @@ def _add_check(parser: argparse.ArgumentParser) -> None:
         ),
     )
     parser.add_argument(
+        "--strict-warnings",
+        action="store_true",
+        help="Treat K-WARN-* template warnings as errors",
+    )
+    parser.add_argument(
         "--format",
         choices=["text", "json", "sarif"],
         default="text",

@@ -270,6 +270,7 @@ def collect_root_check_result(
         a11y=options.a11y,
         typed=options.typed,
         lint_fragile_paths=options.lint_fragile_paths,
+        strict_warnings=options.strict_warnings,
     )
     return result
 

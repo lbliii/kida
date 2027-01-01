@@ -597,6 +597,28 @@ Fix: Rename the block to match the parent, or add it to the parent. Suppress wit
 warnings.filterwarnings("ignore", category=KidaWarning) if a child intentionally
 overrides blocks that only some parents define.
 
+### k-warn-004
+
+**Duplicate template import** — The same source template is imported more than
+once in one file. Each extra `{% from %}` / `{% import %}` repeats work even
+when the per-render import cache serves the later request.
+
+Fix: Import the file once and list every needed name:
+`{% from "components/card.html" import card, card_header %}`.
+
+### k-warn-005
+
+**Unjustified `with context` import** — `{% from %}` / `{% import %}` used
+`with context` without an inline justification. Context-sharing imports
+re-execute on every render and skip the per-render import cache.
+
+Fix: Drop `with context` unless the imported macros need caller variables.
+When they do, add `{# kida: allow with context #}` on the same or previous
+line, or `{# kida: noqa: K-WARN-005 #}`.
+
+`Environment(strict_warnings=True)` and `kida check --strict-warnings` turn
+every `K-WARN-*` finding, including K-WARN-003/004/005, into an error.
+
 ## See Also
 
 - [[docs/usage/error-handling|Error Handling]] — Exception types, format_compact(), SourceSnippet
