@@ -1,1 +1,0 @@
-Apps can catch render-cost regressions with `kida.render_stats()`, treat `K-WARN-*` findings as errors via `Environment(strict_warnings=True)` or `kida check --strict-warnings`, and lint duplicate imports (`K-WARN-004`) plus unjustified `with context` imports (`K-WARN-005`). Dead override blocks remain `K-WARN-003`.
