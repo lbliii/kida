@@ -93,7 +93,10 @@ _PY_VERSION_TAG = f"py{sys.version_info.major}{sys.version_info.minor}{_FREE_THR
 # ships without Kida's ``.dist-info`` directory.
 _KIDA_VERSION_TAG = re.sub(r"[^A-Za-z0-9]+", "_", _kida_version).strip("_")
 # Guarded names and local attribute fallbacks use the updated runtime namespace.
-_CACHE_ABI_TAG = f"{_PY_VERSION_TAG}_kida{_KIDA_VERSION_TAG}_ast2_warn1_guarded_names"
+# Defs capture defining context through a weakref handle so import renders do not cycle.
+_CACHE_ABI_TAG = (
+    f"{_PY_VERSION_TAG}_kida{_KIDA_VERSION_TAG}_ast2_warn1_guarded_names_weak_def_handle"
+)
 
 # Manifest written by Environment.precompile. Sorted template rows, no timestamps.
 PRECOMPILE_SCHEMA = "kida.precompile/1"

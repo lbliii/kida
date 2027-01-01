@@ -184,6 +184,11 @@ class RenderContext:
     # in render_helpers instead.
     _macro_sig_cache: dict[object, tuple[object, bool]] = field(default_factory=dict)
 
+    # Per-render weakref handles for compiled defs. Built-in dicts cannot be
+    # weakly referenced, so each defining context maps to a handle that defs
+    # capture instead of the dict itself. Shared with child contexts.
+    _def_ctx_handles: dict[int, tuple[dict[str, Any], Any]] = field(default_factory=dict)
+
     def get_meta(self, key: str, default: object = None) -> object:
         """Get framework-specific metadata.
 
@@ -350,6 +355,7 @@ class RenderContext:
             _template_cache=self._template_cache,
             _import_cache=self._import_cache,
             _macro_sig_cache=self._macro_sig_cache,
+            _def_ctx_handles=self._def_ctx_handles,
             template_stack=new_stack,  # Pass stack to child
             component_stack=self.component_stack,  # Share component stack with child
             component_call_template=self.component_call_template,
@@ -399,6 +405,7 @@ class RenderContext:
             _template_cache=self._template_cache,
             _import_cache=self._import_cache,
             _macro_sig_cache=self._macro_sig_cache,
+            _def_ctx_handles=self._def_ctx_handles,
             template_stack=new_stack,
             component_stack=self.component_stack,  # Share component stack with parent
             component_call_template=self.component_call_template,
