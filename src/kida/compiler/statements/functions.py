@@ -159,15 +159,25 @@ class FunctionCompilationMixin:
         ]
         return [
             *self._make_callable_preamble(),
-            # Create local context: ctx = {**_outer_ctx, 'arg1': arg1, ...}
+            # Resolve a weak defining-context default before spreading it.
+            ast.Assign(
+                targets=[ast.Name(id="_outer_ctx", ctx=ast.Store())],
+                value=ast.Call(
+                    func=ast.Name(id="_resolve_def_ctx", ctx=ast.Load()),
+                    args=[ast.Name(id="_outer_ctx", ctx=ast.Load())],
+                    keywords=[],
+                ),
+            ),
+            # Create local context: ctx = _def_scope(_outer_ctx, {'arg1': arg1, ...})
             ast.Assign(
                 targets=[ast.Name(id="ctx", ctx=ast.Store())],
-                value=ast.Dict(
-                    keys=[None, None],  # Spread operators
-                    values=[
+                value=ast.Call(
+                    func=ast.Name(id="_def_scope", ctx=ast.Load()),
+                    args=[
                         ast.Name(id="_outer_ctx", ctx=ast.Load()),
                         ast.Dict(keys=ctx_keys, values=ctx_values),
                     ],
+                    keywords=[],
                 ),
             ),
             # if _caller: ctx['caller'] = _caller
@@ -322,7 +332,8 @@ class FunctionCompilationMixin:
         from their enclosing scope, unlike Jinja2 macros.
 
         Generates:
-            def _def_name(arg1, arg2=default, *, _caller=None, _outer_ctx=ctx):
+            def _def_name(arg1, arg2=default, *, _caller=None, _outer_ctx=_weak_def_ctx(ctx)):
+                _outer_ctx = _resolve_def_ctx(_outer_ctx)
                 buf = []
                 ctx = {**_outer_ctx, 'arg1': arg1, 'arg2': arg2}
                 if _caller:
@@ -435,7 +446,11 @@ class FunctionCompilationMixin:
         ]
         kw_defaults: list[ast.expr | None] = [
             ast.Constant(value=None),  # _caller=None
-            ast.Name(id="ctx", ctx=ast.Load()),  # _outer_ctx=ctx
+            ast.Call(  # _outer_ctx=_weak_def_ctx(ctx)
+                func=ast.Name(id="_weak_def_ctx", ctx=ast.Load()),
+                args=[ast.Name(id="ctx", ctx=ast.Load())],
+                keywords=[],
+            ),
         ]
 
         func_def = ast.FunctionDef(
@@ -1006,12 +1021,13 @@ class FunctionCompilationMixin:
         func_body.append(
             ast.Assign(
                 targets=[ast.Name(id="ctx", ctx=ast.Store())],
-                value=ast.Dict(
-                    keys=[None, None],
-                    values=[
+                value=ast.Call(
+                    func=ast.Name(id="_def_scope", ctx=ast.Load()),
+                    args=[
                         ast.Name(id="_outer_ctx", ctx=ast.Load()),
                         ast.Dict(keys=ctx_keys, values=ctx_values),
                     ],
+                    keywords=[],
                 ),
             ),
         )

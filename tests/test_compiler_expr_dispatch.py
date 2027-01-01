@@ -186,7 +186,7 @@ _EXPECTED_AST_HASHES: dict[str, str] = {
     "child": "7866afbc6d92b913",
     "const_and_name": "fcbe869b0bc9b79f",
     "containers": "4cc4818f80564e4e",
-    "def_and_call": "0c7f8bd41d74d81a",
+    "def_and_call": "3e3f012d4ab81499",
     "default_filter": "ffa62bf4f5fefc63",
     "filters": "f032ac515a4ca301",
     "for_loop": "62fb937187a114fd",

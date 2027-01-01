@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `{% from ... import ... %}` and local `{% def %}` calls no longer leave a reference cycle between the render context and compiled component closures. Repeated renders can reclaim that state by refcounting instead of waiting for cyclic GC. Rebuild sealed precompiled template bundles after this change.
+
 ## [0.16.1] - 2026-12-20
 
 ### Fixed

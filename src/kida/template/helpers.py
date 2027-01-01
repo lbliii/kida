@@ -11,6 +11,7 @@ All functions are stateless and safe for concurrent use.
 
 from __future__ import annotations
 
+import weakref
 from collections.abc import Mapping
 from time import perf_counter as _perf_counter
 from typing import TYPE_CHECKING, Any, Never, cast
@@ -476,9 +477,69 @@ def record_macro_usage[T](acc: RenderAccumulator | None, name: str, result: T) -
     return result
 
 
+class ContextDict(dict[str, Any]):
+    """Render context mapping that can be weakly referenced.
+
+    Built-in ``dict`` rejects ``weakref.ref``. Defs capture this subclass so
+    the context and compiled callable can reclaim each other by refcounting.
+    """
+
+
+def def_scope(outer_ctx: dict[str, Any], updates: dict[str, Any]) -> ContextDict:
+    """Build a def/region local context that nested defs can weakref."""
+    ctx = ContextDict(outer_ctx)
+    if updates:
+        ctx.update(updates)
+    return ctx
+
+
+def weak_def_ctx(ctx: dict[str, Any]) -> weakref.ReferenceType[dict[str, Any]]:
+    """Capture a def's defining context without a strong reference cycle.
+
+    Compiled ``{% def %}`` callables used to default ``_outer_ctx=ctx``. The
+    context dict stores the callable, so that default kept both alive until
+    cyclic GC. A weakref lets refcounting reclaim the pair after render.
+    """
+    if not isinstance(ctx, ContextDict):
+        raise TypeError("def context must be a ContextDict")
+    return weakref.ref(ctx)
+
+
+def resolve_def_ctx(outer_ctx: Any) -> dict[str, Any]:
+    """Return the live defining context for a compiled ``{% def %}`` call."""
+    if isinstance(outer_ctx, dict):
+        return outer_ctx
+    resolved = outer_ctx() if callable(outer_ctx) else None
+    if isinstance(resolved, dict):
+        return resolved
+    from kida.exceptions import ErrorCode, TemplateRuntimeError
+
+    raise TemplateRuntimeError(
+        "Component context is no longer available",
+        code=ErrorCode.RUNTIME_ERROR,
+        suggestion="Call components during the render that defined them.",
+    )
+
+
+def rebind_def_ctx(namespace: ContextDict) -> None:
+    """Point compiled defs in *namespace* at that namespace's weakref.
+
+    Imported macros outlive the temporary import context. Rebinding keeps
+    sibling calls working after the import frame returns, without a cycle.
+    """
+    ref = weak_def_ctx(namespace)
+    for value in namespace.values():
+        kwdefaults = getattr(value, "__kwdefaults__", None)
+        if isinstance(kwdefaults, dict) and "_outer_ctx" in kwdefaults:
+            kwdefaults["_outer_ctx"] = ref
+
+
 # Add to STATIC_NAMESPACE after functions are defined
 STATIC_NAMESPACE["_record_filter"] = record_filter_usage
 STATIC_NAMESPACE["_record_macro"] = record_macro_usage
+STATIC_NAMESPACE["_weak_def_ctx"] = weak_def_ctx
+STATIC_NAMESPACE["_resolve_def_ctx"] = resolve_def_ctx
+STATIC_NAMESPACE["_def_scope"] = def_scope
 
 
 def lookup(ctx: dict[str, Any], var_name: str) -> Any:

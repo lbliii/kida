@@ -9,6 +9,7 @@ import pytest
 
 from kida import DictLoader, Environment, ErrorCode
 from kida.sandbox import SandboxedEnvironment, SandboxPolicy, SecurityError
+from kida.template.helpers import ContextDict
 
 
 class CallableValue:
@@ -197,7 +198,7 @@ def test_kida_compiled_function_trust_is_scoped_to_its_environment() -> None:
     """A compiled function cannot carry trust into an unrelated sandbox policy."""
     source_env = SandboxedEnvironment()
     source_template = source_env.from_string("{% def label() %}compiled{% end %}")
-    context = dict(source_env.globals)
+    context = ContextDict(source_env.globals)
     globals_setup = source_template._namespace["_globals_setup"]
     assert callable(globals_setup)
     globals_setup(context)
