@@ -297,13 +297,18 @@ class Markup(str):
         return self.__class__(super().expandtabs(tabsize))
 
     def split(self, sep: str | None = None, maxsplit: SupportsIndex = -1) -> list[Self]:
-        return [self.__class__(s) for s in super().split(sep, maxsplit)]
+        # ``str.split`` already returns plain ``str`` pieces. Construct Markup
+        # with ``str.__new__`` so each word skips ``__html__`` probing.
+        cls = self.__class__
+        return [str.__new__(cls, s) for s in super().split(sep, maxsplit)]
 
     def rsplit(self, sep: str | None = None, maxsplit: SupportsIndex = -1) -> list[Self]:
-        return [self.__class__(s) for s in super().rsplit(sep, maxsplit)]
+        cls = self.__class__
+        return [str.__new__(cls, s) for s in super().rsplit(sep, maxsplit)]
 
     def splitlines(self, keepends: bool = False) -> list[Self]:
-        return [self.__class__(s) for s in super().splitlines(keepends)]
+        cls = self.__class__
+        return [str.__new__(cls, s) for s in super().splitlines(keepends)]
 
     def partition(self, sep: str) -> tuple[Self, Self, Self]:
         a, b, c = super().partition(sep)

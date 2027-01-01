@@ -71,41 +71,37 @@ def fix_missing_locations_fast[T: ast.AST](node: T) -> T:
     recursive ``ast.iter_fields()`` overhead on the compile hot path.
     """
     stack: list[tuple[ast.AST, int, int, int, int]] = [(node, 1, 0, 1, 0)]
+    pop = stack.pop
+    append = stack.append
     while stack:
-        current, lineno, col_offset, end_lineno, end_col_offset = stack.pop()
-        current_any = cast("Any", current)
-        attrs = current._attributes
-        if "lineno" in attrs:
+        current, lineno, col_offset, end_lineno, end_col_offset = pop()
+        if current._attributes:
+            current_any = cast("Any", current)
             if not hasattr(current, "lineno"):
                 current_any.lineno = lineno
             else:
                 lineno = cast("int", current_any.lineno)
-        if "end_lineno" in attrs:
             if getattr(current, "end_lineno", None) is None:
                 current_any.end_lineno = end_lineno
             else:
                 end_lineno = cast("int", current_any.end_lineno)
-        if "col_offset" in attrs:
             if not hasattr(current, "col_offset"):
                 current_any.col_offset = col_offset
             else:
                 col_offset = cast("int", current_any.col_offset)
-        if "end_col_offset" in attrs:
             if getattr(current, "end_col_offset", None) is None:
                 current_any.end_col_offset = end_col_offset
             else:
                 end_col_offset = cast("int", current_any.end_col_offset)
 
-        for field_name in reversed(current._fields):
+        for field_name in current._fields:
             field = getattr(current, field_name, None)
             if isinstance(field, ast.AST):
-                stack.append((field, lineno, col_offset, end_lineno, end_col_offset))
+                append((field, lineno, col_offset, end_lineno, end_col_offset))
             elif isinstance(field, list):
-                stack.extend(
-                    (item, lineno, col_offset, end_lineno, end_col_offset)
-                    for item in reversed(field)
-                    if isinstance(item, ast.AST)
-                )
+                for item in field:
+                    if isinstance(item, ast.AST):
+                        append((item, lineno, col_offset, end_lineno, end_col_offset))
     return node
 
 

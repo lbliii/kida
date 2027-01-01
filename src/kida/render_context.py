@@ -164,6 +164,20 @@ class RenderContext:
     # Frameworks (e.g. Chirp) populate _meta; templates access via get_meta().
     _meta: dict[str, object] = field(default_factory=dict)
 
+    # Per-render template lookup cache for include/extends/import.
+    # Keyed by (id(environment), resolved template name). Shared with child
+    # contexts so a loop of identical includes stats and resolves once.
+    _template_cache: dict[tuple[int, str], Any] = field(default_factory=dict)
+
+    # Per-render cache of context-free macro imports. Keyed by
+    # (id(environment), resolved template name). ``with context`` imports
+    # are never stored here because their namespace depends on caller data.
+    _import_cache: dict[tuple[int, str], dict[str, Any]] = field(default_factory=dict)
+
+    # Per-render cache of inspect.signature results used by MacroWrapper.
+    # Keyed by id(callable) -> whether the callable accepts ``_outer_ctx``.
+    _macro_sig_cache: dict[int, bool] = field(default_factory=dict)
+
     def get_meta(self, key: str, default: object = None) -> object:
         """Get framework-specific metadata.
 
@@ -327,6 +341,9 @@ class RenderContext:
             _stacks=self._stacks,  # Share content stacks with child templates
             _providers=self._providers,  # Share provided values with child templates
             _meta=self._meta,  # Share metadata with child templates
+            _template_cache=self._template_cache,
+            _import_cache=self._import_cache,
+            _macro_sig_cache=self._macro_sig_cache,
             template_stack=new_stack,  # Pass stack to child
             component_stack=self.component_stack,  # Share component stack with child
             component_call_template=self.component_call_template,
@@ -373,6 +390,9 @@ class RenderContext:
             _stacks=self._stacks,  # Share content stacks with parent templates
             _providers=self._providers,  # Share provided values with parent templates
             _meta=self._meta,
+            _template_cache=self._template_cache,
+            _import_cache=self._import_cache,
+            _macro_sig_cache=self._macro_sig_cache,
             template_stack=new_stack,
             component_stack=self.component_stack,  # Share component stack with parent
             component_call_template=self.component_call_template,
