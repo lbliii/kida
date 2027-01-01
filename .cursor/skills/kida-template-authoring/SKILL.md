@@ -211,7 +211,7 @@ All blocks use unified `{% end %}`. Explicit closers (`{% endif %}`, `{% endfor 
 - **Macro vs context variable naming**: Use verb-prefixed names for imported macros (`render_route_tabs`, `format_date`) and noun-like names for context variables (`route_tabs`, `items`). Same-name collisions cause the macro to shadow the variable, leading to "Cannot iterate over macro" when the variable is missing.
 - Prefer one import per component file. `kida check` reports `K-WARN-004` when the same source is imported twice.
 - Avoid `{% from ... import ... with context %}` unless the macros need caller variables. Unjustified `with context` is `K-WARN-005`; justify a real need with `{# kida: allow with context #}`.
-- Dead override blocks are `K-WARN-003`.
+- Child blocks the parent chain does not define are `K-WARN-003`. Register names rendered with `render_block()` via `Environment(rendered_blocks=...)` or `env.register_rendered_block(name)`, or suppress one site with `{# kida: noqa: K-WARN-003 #}`.
 - Ship render-budget tests with the counter API:
 
 ```python

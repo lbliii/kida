@@ -70,6 +70,7 @@ FIRST_RENDER_EXTRA = frozenset(
         "kida.compiler.core",
         "kida.compiler.expressions",
         "kida.compiler.partial_eval",
+        "kida.environment.dead_overrides",
         "kida.environment.duplicate_definitions",
         "kida.environment.import_lint",
         "kida.compiler.partial_eval_constants",

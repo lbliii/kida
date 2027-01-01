@@ -1,0 +1,1 @@
+`Environment(rendered_blocks=...)` and `env.register_rendered_block(name)` record block names that callers render with `render_block()`, so frameworks can mark HTMX out-of-band regions and skip K-WARN-003 for those names.

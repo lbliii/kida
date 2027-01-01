@@ -317,7 +317,7 @@ class TestBlocksThatOverrideNothing:
         assert found.template_name == "c.html"
 
     def test_it_is_emitted_as_a_python_warning_too(self, env: Environment) -> None:
-        with pytest.warns(UserWarning, match="overrides nothing"):
+        with pytest.warns(UserWarning, match="does not override anything"):
             env.get_template("typo.html")
 
     def test_missing_parent_is_left_to_render_time(self, env: Environment) -> None:

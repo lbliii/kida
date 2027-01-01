@@ -24,7 +24,7 @@ Kida analyzes compiled templates without rendering. Use for validation, incremen
 
 | Code | Smell |
 |------|--------|
-| `K-WARN-003` | Child `{% block %}` overrides nothing in the parent chain |
+| `K-WARN-003` | Child `{% block %}` does not override the parent chain; it only renders via `render_block()` by name |
 | `K-WARN-004` | The same source template is imported more than once in one file |
 | `K-WARN-005` | `{% from %}` / `{% import %}` uses `with context` without `{# kida: allow with context #}` |
 
