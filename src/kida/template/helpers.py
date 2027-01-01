@@ -20,6 +20,7 @@ from kida.exceptions import UndefinedError
 from kida.render_accumulator import RenderAccumulator
 from kida.render_accumulator import get_accumulator as _get_accumulator
 from kida.render_capture import get_capture as _get_capture
+from kida.render_context import get_render_context
 from kida.utils.html import Markup
 from kida.utils.html import spaceless as _html_spaceless
 
@@ -477,41 +478,45 @@ def record_macro_usage[T](acc: RenderAccumulator | None, name: str, result: T) -
     return result
 
 
-class ContextDict(dict[str, Any]):
-    """Render context mapping that can be weakly referenced.
+class DefCtxHandle:
+    """Weakref target that keeps a def's defining dict reachable during render."""
 
-    Built-in ``dict`` rejects ``weakref.ref``. Defs capture this subclass so
-    the context and compiled callable can reclaim each other by refcounting.
-    """
+    __slots__ = ("__weakref__", "ctx")
 
-
-def def_scope(outer_ctx: dict[str, Any], updates: dict[str, Any]) -> ContextDict:
-    """Build a def/region local context that nested defs can weakref."""
-    ctx = ContextDict(outer_ctx)
-    if updates:
-        ctx.update(updates)
-    return ctx
+    def __init__(self, ctx: dict[str, Any]) -> None:
+        self.ctx = ctx
 
 
-def weak_def_ctx(ctx: dict[str, Any]) -> weakref.ReferenceType[dict[str, Any]]:
+def weak_def_ctx(ctx: dict[str, Any]) -> weakref.ReferenceType[DefCtxHandle]:
     """Capture a def's defining context without a strong reference cycle.
 
     Compiled ``{% def %}`` callables used to default ``_outer_ctx=ctx``. The
     context dict stores the callable, so that default kept both alive until
-    cyclic GC. A weakref lets refcounting reclaim the pair after render.
+    cyclic GC. Built-in dicts cannot be weakly referenced, so defs capture a
+    per-render handle instead.
     """
-    if not isinstance(ctx, ContextDict):
-        raise TypeError("def context must be a ContextDict")
-    return weakref.ref(ctx)
+    render_ctx = get_render_context()
+    if render_ctx is None:
+        raise RuntimeError("def context capture requires an active render")
+    handles = render_ctx._def_ctx_handles
+    key = id(ctx)
+    entry = handles.get(key)
+    if entry is not None:
+        cached_ctx, handle = entry
+        if cached_ctx is ctx:
+            return weakref.ref(handle)
+    handle = DefCtxHandle(ctx)
+    handles[key] = (ctx, handle)
+    return weakref.ref(handle)
 
 
 def resolve_def_ctx(outer_ctx: Any) -> dict[str, Any]:
     """Return the live defining context for a compiled ``{% def %}`` call."""
     if isinstance(outer_ctx, dict):
         return outer_ctx
-    resolved = outer_ctx() if callable(outer_ctx) else None
-    if isinstance(resolved, dict):
-        return resolved
+    handle = outer_ctx() if callable(outer_ctx) else None
+    if isinstance(handle, DefCtxHandle):
+        return handle.ctx
     from kida.exceptions import ErrorCode, TemplateRuntimeError
 
     raise TemplateRuntimeError(
@@ -521,25 +526,11 @@ def resolve_def_ctx(outer_ctx: Any) -> dict[str, Any]:
     )
 
 
-def rebind_def_ctx(namespace: ContextDict) -> None:
-    """Point compiled defs in *namespace* at that namespace's weakref.
-
-    Imported macros outlive the temporary import context. Rebinding keeps
-    sibling calls working after the import frame returns, without a cycle.
-    """
-    ref = weak_def_ctx(namespace)
-    for value in namespace.values():
-        kwdefaults = getattr(value, "__kwdefaults__", None)
-        if isinstance(kwdefaults, dict) and "_outer_ctx" in kwdefaults:
-            kwdefaults["_outer_ctx"] = ref
-
-
 # Add to STATIC_NAMESPACE after functions are defined
 STATIC_NAMESPACE["_record_filter"] = record_filter_usage
 STATIC_NAMESPACE["_record_macro"] = record_macro_usage
 STATIC_NAMESPACE["_weak_def_ctx"] = weak_def_ctx
 STATIC_NAMESPACE["_resolve_def_ctx"] = resolve_def_ctx
-STATIC_NAMESPACE["_def_scope"] = def_scope
 
 
 def lookup(ctx: dict[str, Any], var_name: str) -> Any:

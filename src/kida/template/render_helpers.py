@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, final
 from kida.render_context import get_render_context, reset_render_context, set_render_context
 from kida.template.cached_blocks import CachedBlocksDict
 from kida.template.error_enhancement import enhance_template_error
-from kida.template.helpers import UNDEFINED, ContextDict, rebind_def_ctx
+from kida.template.helpers import UNDEFINED
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Iterator
@@ -785,7 +785,7 @@ def make_render_helpers(
                         code=ErrorCode.NOT_COMPILED,
                         suggestion="Ensure the template was compiled via env.get_template() or env.from_string().",
                     )
-                import_ctx = ContextDict(globals_map)
+                import_ctx = dict(globals_map)
                 if with_context:
                     import_ctx.update(context)
                 imported._render_func(import_ctx, None)
@@ -793,8 +793,7 @@ def make_render_helpers(
                 source_file = imported._filename if imported else None
                 macro_source = imported._source if imported else None
                 # Snapshot namespace before wrapping so macros see their siblings
-                defining_namespace = ContextDict(import_ctx)
-                rebind_def_ctx(defining_namespace)
+                defining_namespace = dict(import_ctx)
                 wrapped = _wrap_imported_namespace(
                     defining_namespace,
                     names,

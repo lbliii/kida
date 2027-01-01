@@ -67,7 +67,6 @@ from kida.template.cached_blocks import CachedBlocksDict
 from kida.template.error_enhancement import enhance_template_error
 from kida.template.helpers import (
     STATIC_NAMESPACE,
-    ContextDict,
     add_polymorphic,
     coalesce_attr,
     coerce_numeric,
@@ -484,12 +483,12 @@ class Template(TemplateInheritanceMixin, TemplateIntrospectionMixin):
                     f"{method_name}() takes at most 1 positional argument (a dict), got {len(args)}"
                 )
             # Single-pass merge: globals | positional dict | keyword overrides
-            return ContextDict({**self._env.globals, **args[0], **kwargs})
+            return {**self._env.globals, **args[0], **kwargs}
         if kwargs:
-            return ContextDict({**self._env.globals, **kwargs})
+            return {**self._env.globals, **kwargs}
         # Common case: no args, no kwargs — copy globals only
         env_globals = self._env.globals
-        return ContextDict(env_globals) if env_globals else ContextDict()
+        return dict(env_globals) if env_globals else {}
 
     def _run_globals_setup_chain(self, ctx: dict[str, Any], chain: tuple[Template, ...]) -> None:
         """Apply ``_globals_setup`` along the ``{% extends %}`` chain.

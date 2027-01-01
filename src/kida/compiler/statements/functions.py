@@ -160,24 +160,41 @@ class FunctionCompilationMixin:
         return [
             *self._make_callable_preamble(),
             # Resolve a weak defining-context default before spreading it.
-            ast.Assign(
-                targets=[ast.Name(id="_outer_ctx", ctx=ast.Store())],
-                value=ast.Call(
-                    func=ast.Name(id="_resolve_def_ctx", ctx=ast.Load()),
-                    args=[ast.Name(id="_outer_ctx", ctx=ast.Load())],
-                    keywords=[],
+            # Imported calls already pass a dict; only the weakref default
+            # needs a dereference.
+            ast.If(
+                test=ast.UnaryOp(
+                    op=ast.Not(),
+                    operand=ast.Call(
+                        func=ast.Name(id="_isinstance", ctx=ast.Load()),
+                        args=[
+                            ast.Name(id="_outer_ctx", ctx=ast.Load()),
+                            ast.Name(id="_dict", ctx=ast.Load()),
+                        ],
+                        keywords=[],
+                    ),
                 ),
+                body=[
+                    ast.Assign(
+                        targets=[ast.Name(id="_outer_ctx", ctx=ast.Store())],
+                        value=ast.Call(
+                            func=ast.Name(id="_resolve_def_ctx", ctx=ast.Load()),
+                            args=[ast.Name(id="_outer_ctx", ctx=ast.Load())],
+                            keywords=[],
+                        ),
+                    )
+                ],
+                orelse=[],
             ),
-            # Create local context: ctx = _def_scope(_outer_ctx, {'arg1': arg1, ...})
+            # Create local context: ctx = {**_outer_ctx, 'arg1': arg1, ...}
             ast.Assign(
                 targets=[ast.Name(id="ctx", ctx=ast.Store())],
-                value=ast.Call(
-                    func=ast.Name(id="_def_scope", ctx=ast.Load()),
-                    args=[
+                value=ast.Dict(
+                    keys=[None, None],  # Spread operators
+                    values=[
                         ast.Name(id="_outer_ctx", ctx=ast.Load()),
                         ast.Dict(keys=ctx_keys, values=ctx_values),
                     ],
-                    keywords=[],
                 ),
             ),
             # if _caller: ctx['caller'] = _caller
@@ -1021,13 +1038,12 @@ class FunctionCompilationMixin:
         func_body.append(
             ast.Assign(
                 targets=[ast.Name(id="ctx", ctx=ast.Store())],
-                value=ast.Call(
-                    func=ast.Name(id="_def_scope", ctx=ast.Load()),
-                    args=[
+                value=ast.Dict(
+                    keys=[None, None],
+                    values=[
                         ast.Name(id="_outer_ctx", ctx=ast.Load()),
                         ast.Dict(keys=ctx_keys, values=ctx_values),
                     ],
-                    keywords=[],
                 ),
             ),
         )

@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 
 from kida import DictLoader, Environment, ErrorCode
+from kida.render_context import render_context
 from kida.sandbox import SandboxedEnvironment, SandboxPolicy, SecurityError
-from kida.template.helpers import ContextDict
 
 
 class CallableValue:
@@ -198,18 +198,19 @@ def test_kida_compiled_function_trust_is_scoped_to_its_environment() -> None:
     """A compiled function cannot carry trust into an unrelated sandbox policy."""
     source_env = SandboxedEnvironment()
     source_template = source_env.from_string("{% def label() %}compiled{% end %}")
-    context = ContextDict(source_env.globals)
+    context = dict(source_env.globals)
     globals_setup = source_template._namespace["_globals_setup"]
     assert callable(globals_setup)
-    globals_setup(context)
-    compiled_label = context["label"]
-    assert callable(compiled_label)
+    with render_context(template_name="label"):
+        globals_setup(context)
+        compiled_label = context["label"]
+        assert callable(compiled_label)
 
-    same_env_template = source_env.from_string("{{ callback() }}")
-    assert same_env_template.render(callback=compiled_label) == "compiled"
+        same_env_template = source_env.from_string("{{ callback() }}")
+        assert same_env_template.render(callback=compiled_label) == "compiled"
 
-    unrelated_template = SandboxedEnvironment().from_string("{{ callback() }}")
-    _assert_blocked_call(lambda: unrelated_template.render(callback=compiled_label))
+        unrelated_template = SandboxedEnvironment().from_string("{{ callback() }}")
+        _assert_blocked_call(lambda: unrelated_template.render(callback=compiled_label))
 
 
 @pytest.mark.asyncio
