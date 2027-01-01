@@ -7,10 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-31
+
 ### Fixed
 
 - Per-render template lookup and import caches now keep the live environment and check identity on every hit. A garbage-collected environment can no longer leak a cached template or import to a later object that reused the same `id()`.
 - Imported macros no longer call `inspect.signature()` on every render. Kida reads `_outer_ctx` from the stable code object, reuses `MacroWrapper._needs_outer_ctx` when present, and inspects signatures only for non-Python callables.
+- `Template.render()` skips slow-render timing, clock reads, and `KIDA_SLOW_RENDER_MS` lookups until the host configures logging on `kida.render`.
+
+### Changed
+
+- Repeated `{% include %}` lookups and context-free macro imports are cached for the duration of a render. Imported namespaces skip wrapping environment globals, `Markup.split` builds safe pieces without re-probing `__html__`, and compile-time AST location filling walks nodes with less allocation. Rendered output is unchanged.
+- The repository adds persona-based verify-kida skills, principle docs, a SECURITY.md threat model section, and a CI maintenance baseline for contributors and coding agents.
 
 ## [0.16.1] - 2026-12-20
 
