@@ -43,7 +43,52 @@ def test_render_stats_count_imports_cache_hits_wrappers_and_includes() -> None:
     assert stats.imports_cached == 1
     assert stats.includes_resolved == 2
     assert stats.templates_executed >= 3
+    assert stats.unique_templates_executed >= 3
+    assert stats.unique_templates_executed <= stats.templates_executed
     assert stats.macro_wrappers_built >= 2
+
+
+def test_repeated_includes_count_executions_separately_from_unique_templates() -> None:
+    env = Environment(
+        loader=DictLoader(
+            {
+                "partial.html": "P",
+                "page.html": (
+                    "{% include 'partial.html' %}"
+                    "{% include 'partial.html' %}"
+                    "{% include 'partial.html' %}"
+                ),
+            }
+        )
+    )
+    page = env.get_template("page.html")
+    with render_stats() as stats:
+        assert page.render() == "PPP"
+    assert stats.includes_resolved == 3
+    assert stats.templates_executed == 4
+    assert stats.unique_templates_executed == 2
+
+
+def test_cached_import_executes_the_imported_template_once() -> None:
+    env = Environment(
+        loader=DictLoader(
+            {
+                "lib.html": "{% def greet() %}hi{% end %}",
+                "page.html": (
+                    "{% from 'lib.html' import greet %}"
+                    "{% from 'lib.html' import greet as again %}"
+                    "{{ greet() }}{{ again() }}"
+                ),
+            }
+        )
+    )
+    page = env.get_template("page.html")
+    with render_stats() as stats:
+        assert page.render() == "hihi"
+    assert stats.imports_requested == 2
+    assert stats.imports_cached == 1
+    assert stats.templates_executed == 2
+    assert stats.unique_templates_executed == 2
 
 
 def test_render_budget_example_holds_for_a_small_page() -> None:

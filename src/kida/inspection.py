@@ -249,6 +249,7 @@ def collect_root_check_result(
     *,
     environment: Environment | None,
     options: DiagnosticOptions,
+    rendered_blocks: tuple[str, ...] = (),
 ):
     """Return the private event-rich result used by CLI renderers."""
     from kida.environment import Environment
@@ -259,6 +260,8 @@ def collect_root_check_result(
         raise TypeError("options must be a DiagnosticOptions record")
     inventory = _build_inventory(roots)
     env = environment or _default_environment(inventory)
+    for name in rendered_blocks:
+        env.register_rendered_block(name)
 
     from kida.diagnostic_collection import collect_inventory_diagnostics
 

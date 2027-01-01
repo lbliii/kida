@@ -220,6 +220,7 @@ from kida import render_stats
 with render_stats() as stats:
     html = template.render(**ctx)
 assert stats.templates_executed <= 20
+assert stats.unique_templates_executed <= 12
 assert stats.macro_wrappers_built <= 50
 ```
 

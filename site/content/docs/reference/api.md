@@ -1184,7 +1184,8 @@ Opt-in per-render counters for cost-budget tests. `render_stats()` records:
 
 - **imports_requested** — `{% import %}` / `{% from %}` statements executed
 - **imports_cached** — context-free imports served from the per-render cache
-- **templates_executed** — template bodies run, including includes, extends, and imports
+- **templates_executed** — template bodies run, including every include, extends, and uncached import execution. Including the same partial three times adds three executions.
+- **unique_templates_executed** — distinct template names whose bodies ran. Including the same partial three times adds one unique template.
 - **macro_wrappers_built** — `MacroWrapper` instances constructed
 - **includes_resolved** — successful `{% include %}` / `{% embed %}` lookups
 
@@ -1199,6 +1200,7 @@ with render_stats() as stats:
     html = template.render(page=page)
 
 assert stats.templates_executed <= 20
+assert stats.unique_templates_executed <= 12
 assert stats.macro_wrappers_built <= 50
 ```
 

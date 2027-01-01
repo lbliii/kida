@@ -65,6 +65,25 @@ def _add_check(parser: argparse.ArgumentParser) -> None:
         help="Treat K-WARN-* template warnings as errors",
     )
     parser.add_argument(
+        "--template-root",
+        action="append",
+        default=[],
+        dest="extra_template_roots",
+        metavar="PATH|PACKAGE:PATH",
+        help=(
+            "Extra template search root for parent/include resolution; repeat as needed. "
+            "Use PATH for a directory or PACKAGE:PATH for an installed package"
+        ),
+    )
+    parser.add_argument(
+        "--rendered-block",
+        action="append",
+        default=[],
+        dest="rendered_blocks",
+        metavar="NAME",
+        help="Block name rendered by render_block(); repeat to register several names",
+    )
+    parser.add_argument(
         "--format",
         choices=["text", "json", "sarif"],
         default="text",

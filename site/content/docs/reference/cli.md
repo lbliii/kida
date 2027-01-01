@@ -79,6 +79,8 @@ kida check --root <namespace>=<directory> [--root ...] [flags]
 | `--a11y` | Check templates for accessibility issues (missing `alt` attributes, heading order, etc.). |
 | `--typed` | Type-check templates against `{% template %}` declarations. |
 | `--lint-fragile-paths` | Suggest `./` relative paths for same-folder include, extends, embed, and import statements so folder moves stay zero-edit. Programmatic `FragilePathIssue` records expose `K-PATH-001`; CLI text remains unchanged. |
+| `--template-root PATH\|PACKAGE:PATH` | Extra search root used only to resolve parents, includes, and imports. Repeat to add several roots. `PATH` is a directory; `PACKAGE:PATH` loads templates from an installed package. The checked directory stays first, so application templates still win. Cannot be combined with `--root`. |
+| `--rendered-block NAME` | Register a block name that callers render with `render_block()`. Repeat for several names. K-WARN-003 skips those names. |
 | `--format {text,json,sarif}` | Select human text, Kida diagnostics JSON v1, or SARIF 2.1.0 output. Defaults to `text`. |
 | `--root NAMESPACE=PATH` | Inspect an explicitly namespaced root. Repeat for multiple roots; cannot be combined with `template_dir`. |
 
@@ -100,6 +102,16 @@ Full lint pass (all checks enabled):
 
 ```bash
 kida check templates/ --strict --validate-calls --a11y --typed --lint-fragile-paths
+```
+
+Check application pages while resolving a framework parent from another root:
+
+```bash
+kida check src/app/web/pages \
+  --template-root chirp:templates \
+  --rendered-block title_oob \
+  --rendered-block sidebar_oob \
+  --strict-warnings
 ```
 
 Validate explicit framework and application roots:
