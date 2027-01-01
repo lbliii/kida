@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import inspect
 import re
+import types
+import weakref
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, final
@@ -27,6 +29,11 @@ if TYPE_CHECKING:
 
 
 _TTL_DURATION_RE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*([smhdSMHD]?)\s*$")
+
+# Code objects outlive the function objects compiled templates recreate on
+# every render. Weak keys drop entries when a discarded template releases
+# its code. The boolean is a pure property of the code object.
+_code_outer_ctx_cache: weakref.WeakKeyDictionary[types.CodeType, bool] = weakref.WeakKeyDictionary()
 
 
 def _coerce_ttl_seconds(ttl: object) -> float | None:
@@ -252,26 +259,123 @@ class MacroWrapper:
         )
 
 
-def _macro_needs_outer_ctx(macro_fn: Callable[..., object]) -> bool:
-    """Return whether *macro_fn* accepts ``_outer_ctx``, caching per render."""
-    render_ctx = get_render_context()
-    cache = getattr(render_ctx, "_macro_sig_cache", None) if render_ctx is not None else None
-    key = id(macro_fn)
-    if cache is not None:
-        cached = cache.get(key)
-        if cached is not None:
-            return cached
-    needs_outer_ctx = False
+def _inspect_macro_needs_outer_ctx(macro_fn: Callable[..., object]) -> bool:
+    """Return whether *macro_fn* accepts ``_outer_ctx``."""
     try:
         sig = inspect.signature(macro_fn)
-        needs_outer_ctx = "_outer_ctx" in sig.parameters
+        return "_outer_ctx" in sig.parameters
     except ValueError, TypeError:
         # Some builtins and extension callables do not expose signatures.
         # They remain callable; only optional _outer_ctx injection is skipped.
-        needs_outer_ctx = False
-    if cache is not None:
-        cache[key] = needs_outer_ctx
+        return False
+
+
+def _code_needs_outer_ctx(code: types.CodeType) -> bool:
+    """Return whether *code* has a named ``_outer_ctx`` parameter.
+
+    ``**kwargs`` alone does not count: ``inspect.signature`` does not list
+    ``_outer_ctx`` for a var-keyword parameter, and injecting it would
+    change calls that currently leave ``**kwargs`` untouched.
+    """
+    try:
+        return _code_outer_ctx_cache[code]
+    except KeyError:
+        pass
+    param_names = code.co_varnames[: code.co_argcount + code.co_kwonlyargcount]
+    # Read the var-keyword flag so the probe sees the full Python signature
+    # shape. Injection still requires the named parameter.
+    _accepts_var_keywords = bool(code.co_flags & inspect.CO_VARKEYWORDS)
+    needs_outer_ctx = "_outer_ctx" in param_names
+    _code_outer_ctx_cache[code] = needs_outer_ctx
     return needs_outer_ctx
+
+
+def _macro_sig_cache_get(cache: dict[object, tuple[object, bool]], macro_fn: object) -> bool | None:
+    """Return a cached signature flag when *macro_fn* is the same object."""
+    try:
+        entry = cache.get(macro_fn)
+    except TypeError:
+        # Unhashable callables cannot be dict keys; inspect without caching.
+        return None
+    if entry is None:
+        return None
+    cached_fn, needs_outer_ctx = entry
+    if cached_fn is macro_fn:
+        return needs_outer_ctx
+    return None
+
+
+def _macro_sig_cache_set(
+    cache: dict[object, tuple[object, bool]],
+    macro_fn: object,
+    needs_outer_ctx: bool,
+) -> None:
+    """Store a signature flag keyed by the callable when it is hashable."""
+    try:
+        cache[macro_fn] = (macro_fn, needs_outer_ctx)
+    except TypeError:
+        return
+
+
+def _macro_needs_outer_ctx(macro_fn: Callable[..., object]) -> bool:
+    """Return whether *macro_fn* accepts ``_outer_ctx``.
+
+    Already-wrapped macros reuse ``MacroWrapper._needs_outer_ctx``. Python
+    functions are probed from the code object, which is stable across
+    renders. ``inspect.signature`` runs only for non-Python callables.
+    """
+    if isinstance(macro_fn, MacroWrapper):
+        return macro_fn._needs_outer_ctx
+    code = getattr(macro_fn, "__code__", None)
+    if isinstance(code, types.CodeType):
+        return _code_needs_outer_ctx(code)
+    render_ctx = get_render_context()
+    cache = getattr(render_ctx, "_macro_sig_cache", None) if render_ctx is not None else None
+    if cache is not None:
+        cached = _macro_sig_cache_get(cache, macro_fn)
+        if cached is not None:
+            return cached
+    needs_outer_ctx = _inspect_macro_needs_outer_ctx(macro_fn)
+    if cache is not None:
+        _macro_sig_cache_set(cache, macro_fn, needs_outer_ctx)
+    return needs_outer_ctx
+
+
+def _cached_template(render_ctx: RenderContext, env: object, name: str) -> Any:
+    """Return a per-render cached template when the environment identity matches."""
+    entry = render_ctx._template_cache.get((id(env), name))
+    if entry is None:
+        return None
+    cached_env, tmpl = entry
+    if cached_env is env:
+        return tmpl
+    return None
+
+
+def _store_cached_template(render_ctx: RenderContext, env: object, name: str, tmpl: Any) -> None:
+    """Remember *tmpl* for this environment and name for the rest of the render."""
+    render_ctx._template_cache[(id(env), name)] = (env, tmpl)
+
+
+def _cached_import(render_ctx: RenderContext, env: object, name: str) -> dict[str, Any] | None:
+    """Return a per-render cached import namespace when identity matches."""
+    entry = render_ctx._import_cache.get((id(env), name))
+    if entry is None:
+        return None
+    cached_env, payload = entry
+    if cached_env is env:
+        return payload
+    return None
+
+
+def _store_cached_import(
+    render_ctx: RenderContext,
+    env: object,
+    name: str,
+    payload: dict[str, Any],
+) -> None:
+    """Remember a context-free import namespace for the rest of the render."""
+    render_ctx._import_cache[(id(env), name)] = (env, payload)
 
 
 def _make_macro_wrapper(
@@ -451,8 +555,7 @@ def make_render_helpers(
             if acc is not None:
                 acc.record_include(resolved)
         _env = _resolve_env(resolved)
-        cache_key = (id(_env), resolved)
-        tmpl = render_ctx._template_cache.get(cache_key)
+        tmpl = _cached_template(render_ctx, _env, resolved)
         if tmpl is None:
             try:
                 tmpl = _env.get_template(resolved)
@@ -464,7 +567,7 @@ def make_render_helpers(
                         f"{e} (referenced by {{% {tag} %}} in {loc})",
                     ) from e
                 raise
-            render_ctx._template_cache[cache_key] = tmpl
+            _store_cached_template(render_ctx, _env, resolved, tmpl)
         if for_extends:
             child_ctx = render_ctx.child_context_for_extends(resolved, source=tmpl._source)
         else:
@@ -654,9 +757,8 @@ def make_render_helpers(
                 code=ErrorCode.CIRCULAR_IMPORT,
             )
         globals_map = _env.get_filtered_globals()
-        cache_key = (id(_env), template_name)
         if not with_context:
-            cached = render_ctx._import_cache.get(cache_key)
+            cached = _cached_import(render_ctx, _env, template_name)
             if cached is not None:
                 render_ctx.check_include_depth(template_name)
                 return _materialize_cached_import(
@@ -668,11 +770,10 @@ def make_render_helpers(
                 )
         render_ctx.import_stack.append(template_name)
         try:
-            tmpl_key = (id(_env), template_name)
-            imported = render_ctx._template_cache.get(tmpl_key)
+            imported = _cached_template(render_ctx, _env, template_name)
             if imported is None:
                 imported = _env.get_template(template_name)
-                render_ctx._template_cache[tmpl_key] = imported
+                _store_cached_template(render_ctx, _env, template_name, imported)
             child_ctx = render_ctx.child_context(template_name, source=imported._source)
             token = set_render_context(child_ctx)
             try:
@@ -703,12 +804,17 @@ def make_render_helpers(
                 )
                 import_ctx.update(wrapped)
                 if not with_context:
-                    render_ctx._import_cache[cache_key] = {
-                        "namespace": defining_namespace,
-                        "wrapped": wrapped,
-                        "source_file": source_file,
-                        "macro_source": macro_source,
-                    }
+                    _store_cached_import(
+                        render_ctx,
+                        _env,
+                        template_name,
+                        {
+                            "namespace": defining_namespace,
+                            "wrapped": wrapped,
+                            "source_file": source_file,
+                            "macro_source": macro_source,
+                        },
+                    )
                 return import_ctx
             finally:
                 reset_render_context(token)

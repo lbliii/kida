@@ -165,18 +165,24 @@ class RenderContext:
     _meta: dict[str, object] = field(default_factory=dict)
 
     # Per-render template lookup cache for include/extends/import.
-    # Keyed by (id(environment), resolved template name). Shared with child
-    # contexts so a loop of identical includes stats and resolves once.
-    _template_cache: dict[tuple[int, str], Any] = field(default_factory=dict)
+    # Environment is an unhashable dataclass, so entries are keyed by
+    # (id(environment), resolved template name) and store the environment
+    # beside the template. Hits require ``cached_env is environment``.
+    # Shared with child contexts so a loop of identical includes stats
+    # and resolves once.
+    _template_cache: dict[tuple[int, str], tuple[Any, Any]] = field(default_factory=dict)
 
-    # Per-render cache of context-free macro imports. Keyed by
-    # (id(environment), resolved template name). ``with context`` imports
-    # are never stored here because their namespace depends on caller data.
-    _import_cache: dict[tuple[int, str], dict[str, Any]] = field(default_factory=dict)
+    # Per-render cache of context-free macro imports. Same identity-checked
+    # keying as ``_template_cache``. ``with context`` imports are never
+    # stored here because their namespace depends on caller data.
+    _import_cache: dict[tuple[int, str], tuple[Any, dict[str, Any]]] = field(default_factory=dict)
 
-    # Per-render cache of inspect.signature results used by MacroWrapper.
-    # Keyed by id(callable) -> whether the callable accepts ``_outer_ctx``.
-    _macro_sig_cache: dict[int, bool] = field(default_factory=dict)
+    # Per-render cache of inspect.signature results for non-Python
+    # callables wrapped by MacroWrapper. Hashable callables are keyed by
+    # the callable itself; values are (callable, accepts _outer_ctx) and
+    # hits require identity. Python functions use the code-object cache
+    # in render_helpers instead.
+    _macro_sig_cache: dict[object, tuple[object, bool]] = field(default_factory=dict)
 
     def get_meta(self, key: str, default: object = None) -> object:
         """Get framework-specific metadata.
