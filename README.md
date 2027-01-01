@@ -113,7 +113,7 @@ check scope and file lookup first. [Trace a browser or server problem](https://l
 
 ## Project notes
 
-Kida is in beta. Start with the [0.16.1 release notes](https://lbliii.github.io/kida/releases/0.16.1/)
+Kida is in beta. Start with the [0.16.2 release notes](https://lbliii.github.io/kida/releases/0.16.2/)
 when upgrading. The [thread-safety guide](https://lbliii.github.io/kida/docs/about/thread-safety/#whats-safe)
 explains what you can share between renders on free-threaded Python.
 Read the [security model](https://lbliii.github.io/kida/docs/advanced/security/)
