@@ -1,1 +1,0 @@
-Repeated `{% include %}` lookups and context-free macro imports are cached for the duration of a render, imported namespaces skip wrapping environment globals, `Markup.split` builds safe pieces without re-probing `__html__`, and compile-time AST location filling walks nodes with less allocation. Rendered output is unchanged.
