@@ -73,6 +73,9 @@ class TestRenderContext:
         # Shared references
         assert child.cached_blocks is parent.cached_blocks
         assert child.cache_stats is parent.cache_stats
+        assert child._template_cache is parent._template_cache
+        assert child._import_cache is parent._import_cache
+        assert child._macro_sig_cache is parent._macro_sig_cache
         assert child.line == 0  # Reset for child
 
     def test_child_context_inherits_template_name(self):

@@ -252,6 +252,28 @@ class MacroWrapper:
         )
 
 
+def _macro_needs_outer_ctx(macro_fn: Callable[..., object]) -> bool:
+    """Return whether *macro_fn* accepts ``_outer_ctx``, caching per render."""
+    render_ctx = get_render_context()
+    cache = getattr(render_ctx, "_macro_sig_cache", None) if render_ctx is not None else None
+    key = id(macro_fn)
+    if cache is not None:
+        cached = cache.get(key)
+        if cached is not None:
+            return cached
+    needs_outer_ctx = False
+    try:
+        sig = inspect.signature(macro_fn)
+        needs_outer_ctx = "_outer_ctx" in sig.parameters
+    except ValueError, TypeError:
+        # Some builtins and extension callables do not expose signatures.
+        # They remain callable; only optional _outer_ctx injection is skipped.
+        needs_outer_ctx = False
+    if cache is not None:
+        cache[key] = needs_outer_ctx
+    return needs_outer_ctx
+
+
 def _make_macro_wrapper(
     macro_fn: Callable[..., object],
     source_template: str,
@@ -262,14 +284,7 @@ def _make_macro_wrapper(
 ) -> MacroWrapper:
     """Wrap imported macro to push/pop template_stack for error attribution."""
     # Pre-compute whether _outer_ctx injection is needed (avoids inspect.signature per call)
-    needs_outer_ctx = False
-    try:
-        sig = inspect.signature(macro_fn)
-        needs_outer_ctx = "_outer_ctx" in sig.parameters
-    except ValueError, TypeError:
-        # Some builtins and extension callables do not expose signatures.
-        # They remain callable; only optional _outer_ctx injection is skipped.
-        needs_outer_ctx = False
+    needs_outer_ctx = _macro_needs_outer_ctx(macro_fn)
     return MacroWrapper(
         _fn=macro_fn,
         _defining_namespace=defining_namespace or {},
@@ -279,6 +294,88 @@ def _make_macro_wrapper(
         _kida_macro_name=macro_name,
         _needs_outer_ctx=needs_outer_ctx,
     )
+
+
+def _should_wrap_imported(key: str, val: object, globals_map: dict[str, Any]) -> bool:
+    """Wrap template callables, leaving environment globals and types alone."""
+    return callable(val) and not isinstance(val, type) and globals_map.get(key) is not val
+
+
+def _require_imported_macros(
+    namespace: dict[str, Any],
+    names: list[str] | None,
+    template_name: str,
+    caller_name: str | None,
+) -> None:
+    """Raise MACRO_NOT_FOUND when a named import is missing or not callable."""
+    if names is None:
+        return
+    from kida.exceptions import ErrorCode, TemplateRuntimeError
+
+    for name in names:
+        val = namespace.get(name, UNDEFINED)
+        if val is UNDEFINED or not callable(val):
+            raise TemplateRuntimeError(
+                f"Macro '{name}' not found in template '{template_name}'",
+                template_name=caller_name,
+                code=ErrorCode.MACRO_NOT_FOUND,
+                suggestion=(
+                    "Check the imported template defines this macro. Verify name and import path."
+                ),
+            )
+
+
+def _wrap_imported_namespace(
+    defining_namespace: dict[str, Any],
+    names: list[str] | None,
+    template_name: str,
+    source_file: str | None,
+    macro_source: str | None,
+    globals_map: dict[str, Any],
+    wrapped: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Wrap requested imported callables, reusing wrappers already built this render."""
+    if wrapped is None:
+        wrapped = {}
+    exports: Any = defining_namespace if names is None else names
+    for key in exports:
+        if key in wrapped:
+            continue
+        val = defining_namespace[key]
+        if _should_wrap_imported(key, val, globals_map):
+            wrapped[key] = _make_macro_wrapper(
+                val,
+                template_name,
+                source_file,
+                macro_source,
+                macro_name=key,
+                defining_namespace=defining_namespace,
+            )
+    return wrapped
+
+
+def _materialize_cached_import(
+    cached: dict[str, Any],
+    names: list[str] | None,
+    template_name: str,
+    globals_map: dict[str, Any],
+    caller_name: str | None,
+) -> dict[str, Any]:
+    """Rebuild an import namespace from the per-render cache."""
+    namespace = cached["namespace"]
+    _require_imported_macros(namespace, names, template_name, caller_name)
+    wrapped = _wrap_imported_namespace(
+        namespace,
+        names,
+        template_name,
+        cached["source_file"],
+        cached["macro_source"],
+        globals_map,
+        wrapped=cached["wrapped"],
+    )
+    exported = dict(namespace)
+    exported.update(wrapped)
+    return exported
 
 
 def make_render_helpers(
@@ -354,16 +451,20 @@ def make_render_helpers(
             if acc is not None:
                 acc.record_include(resolved)
         _env = _resolve_env(resolved)
-        try:
-            tmpl = _env.get_template(resolved)
-        except TemplateNotFoundError as e:
-            # Enrich with caller context so users know which template triggered it
-            if caller:
-                loc = f"{caller}:{render_ctx.line}" if render_ctx.line else caller
-                raise TemplateNotFoundError(
-                    f"{e} (referenced by {{% {tag} %}} in {loc})",
-                ) from e
-            raise
+        cache_key = (id(_env), resolved)
+        tmpl = render_ctx._template_cache.get(cache_key)
+        if tmpl is None:
+            try:
+                tmpl = _env.get_template(resolved)
+            except TemplateNotFoundError as e:
+                # Enrich with caller context so users know which template triggered it
+                if caller:
+                    loc = f"{caller}:{render_ctx.line}" if render_ctx.line else caller
+                    raise TemplateNotFoundError(
+                        f"{e} (referenced by {{% {tag} %}} in {loc})",
+                    ) from e
+                raise
+            render_ctx._template_cache[cache_key] = tmpl
         if for_extends:
             child_ctx = render_ctx.child_context_for_extends(resolved, source=tmpl._source)
         else:
@@ -552,9 +653,26 @@ def make_render_helpers(
                 template_name=render_ctx.template_name,
                 code=ErrorCode.CIRCULAR_IMPORT,
             )
+        globals_map = _env.get_filtered_globals()
+        cache_key = (id(_env), template_name)
+        if not with_context:
+            cached = render_ctx._import_cache.get(cache_key)
+            if cached is not None:
+                render_ctx.check_include_depth(template_name)
+                return _materialize_cached_import(
+                    cached,
+                    names,
+                    template_name,
+                    globals_map,
+                    render_ctx.template_name,
+                )
         render_ctx.import_stack.append(template_name)
         try:
-            imported = _env.get_template(template_name)
+            tmpl_key = (id(_env), template_name)
+            imported = render_ctx._template_cache.get(tmpl_key)
+            if imported is None:
+                imported = _env.get_template(template_name)
+                render_ctx._template_cache[tmpl_key] = imported
             child_ctx = render_ctx.child_context(template_name, source=imported._source)
             token = set_render_context(child_ctx)
             try:
@@ -566,41 +684,31 @@ def make_render_helpers(
                         code=ErrorCode.NOT_COMPILED,
                         suggestion="Ensure the template was compiled via env.get_template() or env.from_string().",
                     )
-                import_ctx = dict(_env.get_filtered_globals())
+                import_ctx = dict(globals_map)
                 if with_context:
                     import_ctx.update(context)
                 imported._render_func(import_ctx, None)
-                if names is not None:
-                    for name in names:
-                        val = import_ctx.get(name, UNDEFINED)
-                        if val is UNDEFINED or not callable(val):
-                            raise TemplateRuntimeError(
-                                f"Macro '{name}' not found in template '{template_name}'",
-                                template_name=render_ctx.template_name,
-                                code=ErrorCode.MACRO_NOT_FOUND,
-                                suggestion=(
-                                    "Check the imported template defines this macro. "
-                                    "Verify name and import path."
-                                ),
-                            )
+                _require_imported_macros(import_ctx, names, template_name, render_ctx.template_name)
                 source_file = imported._filename if imported else None
                 macro_source = imported._source if imported else None
                 # Snapshot namespace before wrapping so macros see their siblings
                 defining_namespace = dict(import_ctx)
-                # Named imports read only the requested keys. Aliases of the
-                # same name must share a wrapper. Namespace imports expose all keys.
-                exports = defining_namespace if names is None else dict.fromkeys(names)
-                for key in exports:
-                    val = defining_namespace[key]
-                    if callable(val) and not isinstance(val, type):
-                        import_ctx[key] = _make_macro_wrapper(
-                            val,
-                            template_name,
-                            source_file,
-                            macro_source,
-                            macro_name=key,
-                            defining_namespace=defining_namespace,
-                        )
+                wrapped = _wrap_imported_namespace(
+                    defining_namespace,
+                    names,
+                    template_name,
+                    source_file,
+                    macro_source,
+                    globals_map,
+                )
+                import_ctx.update(wrapped)
+                if not with_context:
+                    render_ctx._import_cache[cache_key] = {
+                        "namespace": defining_namespace,
+                        "wrapped": wrapped,
+                        "source_file": source_file,
+                        "macro_source": macro_source,
+                    }
                 return import_ctx
             finally:
                 reset_render_context(token)
