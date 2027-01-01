@@ -358,6 +358,22 @@ Add a global variable.
 env.add_global("site_name", "My Site")
 ```
 
+#### register_rendered_block(name)
+
+Record a block name that callers render with `Template.render_block()`.
+K-WARN-003 skips registered names, including child blocks a parent layout
+does not define. Pass the same names at construction with
+`Environment(rendered_blocks={...})`. Registration is copy-on-write;
+cached templates reload on the next lookup so the warning set stays current.
+
+```python
+env = Environment(
+    loader=FileSystemLoader("templates/"),
+    rendered_blocks={"title_oob", "sidebar_oob"},
+)
+env.register_rendered_block("program_theme_oob")
+```
+
 #### filter() (decorator)
 
 Decorator to register a filter.
@@ -924,7 +940,7 @@ UserWarning
 | `PrecedenceWarning` | K-WARN-001 | `\|` binds tighter than `??` |
 | `CoercionWarning` | — | Silent type coercion in filters (e.g. `"abc" \| float` → `0.0`) |
 | `MigrationWarning` | K-WARN-002 | Jinja `if`-local `{% set %}` is read after the Kida block or shadows a template-wide binding |
-| `KidaWarning` | K-WARN-003 | Child `{% block %}` overrides nothing in the parent chain |
+| `KidaWarning` | K-WARN-003 | Child `{% block %}` does not override the parent chain |
 | `KidaWarning` | K-WARN-004 | The same source template is imported more than once in one file |
 | `KidaWarning` | K-WARN-005 | Unjustified `with context` import |
 

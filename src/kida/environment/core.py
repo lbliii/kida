@@ -258,6 +258,10 @@ class Environment:
         duplicate_definitions: What to do when one template binds the same component
             name twice: "error" (default, K-CMP-003 compile error naming both sites),
             "warn" (template warning, last binding wins) or "ignore" (old behavior)
+        rendered_blocks: Block names a caller renders with ``render_block()``.
+            Child ``{% block %}`` tags with these names skip K-WARN-003 even
+            when the parent chain does not define them. Frameworks that emit
+            HTMX out-of-band swaps register their region names here.
         bytecode_cache: Persistent bytecode cache configuration:
             - None (default): Auto-enabled for FileSystemLoader
             - False: Explicitly disabled
@@ -493,6 +497,10 @@ class Environment:
     # "warn" records a K-CMP-003 template warning; "ignore" keeps the old
     # silent last-binding-wins behavior.
     duplicate_definitions: Literal["error", "warn", "ignore"] = "error"
+    # Appended last so positional Environment(...) calls keep their meaning.
+    # Block names rendered by ``Template.render_block()`` rather than by
+    # inheritance. K-WARN-003 skips these names.
+    rendered_blocks: Iterable[str] | None = None
 
     # Template cache (LRU with size limit)
     _cache: LRUCache[str, Template] = field(init=False)
@@ -619,6 +627,10 @@ class Environment:
             self.globals["_n"] = _identity_ngettext
         self._gettext = self.globals.get("_", _identity_gettext)
         self._ngettext = self.globals.get("_n", _identity_ngettext)
+
+        from kida.environment.dead_overrides import normalize_rendered_blocks
+
+        object.__setattr__(self, "rendered_blocks", normalize_rendered_blocks(self.rendered_blocks))
 
     def _install_size_guards(self, max_size: int) -> None:
         """Swap the stock `range` global and size-taking filters for guarded versions."""
@@ -870,7 +882,7 @@ class Environment:
 
         return (
             self._check_duplicate_definitions(ast, name, filename, source)
-            + self._check_orphan_blocks(ast, name)
+            + self._check_orphan_blocks(ast, name, source)
             + collect_import_lint_warnings(ast, name=name, source=source)
             + self._collect_component_call_warnings(ast, name)
         )
@@ -902,60 +914,40 @@ class Environment:
                     raise err
         _emit_template_warnings(template_warnings)
 
-    def _check_orphan_blocks(self, ast: TemplateNode, name: str | None) -> list[Any]:
-        """Warn about {% block %} overrides that the parent template does not have.
+    def _check_orphan_blocks(
+        self, ast: TemplateNode, name: str | None, source: str | None = None
+    ) -> list[Any]:
+        """Warn about {% block %} tags that the parent chain does not define.
 
-        A child that overrides a block its parent never defines renders nothing
-        for that block, with no error. This is the usual cause of an empty page
-        body after a typo or a rename in a layout. Only a literal
-        {% extends "x" %} is checked, and only when the parent loads.
+        Shared with ``kida check``. A child block the parent never defines only
+        renders when a caller invokes ``render_block()`` with that name. Only a
+        literal {% extends "x" %} is checked, and only when the parent loads.
         """
-        from kida.exceptions import ErrorCode, TemplateWarning
-        from kida.nodes import Block, Const, Extends
+        from kida.environment.dead_overrides import analyze_dead_overrides
 
-        body = getattr(ast, "body", ())
-        extends = next((n for n in body if isinstance(n, Extends)), None)
-        if extends is None or not isinstance(extends.template, Const):
-            return []
-        if not isinstance(extends.template.value, str):
-            return []
-        own = [n for n in body if isinstance(n, Block)]
-        if not own:
-            return []
-        parent_name = extends.template.value
-        if parent_name == name or parent_name in self._collecting_imports:
-            return []
-        if name is not None:
-            self._collecting_imports.add(name)
-        try:
-            try:
-                parent = self.get_template(parent_name)
-                parent_blocks = self._inherited_block_names(parent_name, name)
-            except TemplateError, TemplateNotFoundError:
-                return []
-        finally:
-            if name is not None:
-                self._collecting_imports.discard(name)
-        if parent_blocks is None:
-            return []
-        where = f"'{parent_name}'"
-        if parent.filename:
-            where += f" ({parent.filename})"
-        available = ", ".join(sorted(parent_blocks)) or "none"
-        return [
-            TemplateWarning(
-                code=ErrorCode.BLOCK_NOT_IN_PARENT,
-                message=(
-                    f"Block '{block.name}' overrides nothing: parent {where} has no block with "
-                    f"that name, so its content is never rendered. Parent blocks: {available}."
-                ),
-                template_name=name,
-                lineno=block.lineno,
-                suggestion="Rename the block to match the parent, or add it to the parent template.",
-            )
-            for block in own
-            if block.name not in parent_blocks
-        ]
+        return analyze_dead_overrides(self, ast, name, source)
+
+    def register_rendered_block(self, name: str) -> None:
+        """Record a block name that callers render with ``render_block()``.
+
+        Frameworks use this for regions that are not inherited from a parent
+        layout, such as HTMX out-of-band swaps. Registration is copy-on-write
+        and safe for concurrent readers. Cached templates are dropped so the
+        next load recomputes K-WARN-003 against the updated name set.
+        """
+        from kida.environment.dead_overrides import require_rendered_block_name
+
+        block_name = require_rendered_block_name(name)
+        with self._cache_lock:
+            current = self.rendered_blocks
+            if not isinstance(current, frozenset):
+                from kida.environment.dead_overrides import normalize_rendered_blocks
+
+                current = normalize_rendered_blocks(current)
+            if block_name in current:
+                return
+            object.__setattr__(self, "rendered_blocks", current | {block_name})
+        self.clear_template_cache()
 
     def _collect_component_call_warnings(
         self,

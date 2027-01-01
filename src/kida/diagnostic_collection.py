@@ -41,6 +41,7 @@ from kida.diagnostics import (
 from kida.exceptions import (
     ComponentWarning,
     ErrorCode,
+    KidaWarning,
     MigrationWarning,
     PrecedenceWarning,
     TemplateError,
@@ -701,6 +702,7 @@ def _collect_diagnostics(
 
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", ComponentWarning)
+                warnings.simplefilter("ignore", KidaWarning)
                 warnings.simplefilter("ignore", MigrationWarning)
                 warnings.simplefilter("ignore", PrecedenceWarning)
                 tpl = env.get_template(rel)
@@ -978,8 +980,9 @@ def collect_source_diagnostics(
     from kida.compiler.partial_eval import eliminate_dead_code
 
     compiler = Compiler(env)
+    optimized = eliminate_dead_code(ast)
     try:
-        compiler.compile(eliminate_dead_code(ast), name, None)
+        compiler.compile(optimized, name, None)
     except Exception as exc:
         collector.add(
             exception_diagnostic(exc, name),
@@ -988,12 +991,17 @@ def collect_source_diagnostics(
         )
         collector.partial = True
         return collector.build(exit_code=1)
+    from kida.environment.dead_overrides import analyze_dead_overrides
     from kida.environment.import_lint import collect_import_lint_warnings
 
-    source_warnings = list(compiler.warnings) + collect_import_lint_warnings(
-        ast,
-        name=name,
-        source=source,
+    source_warnings = (
+        list(compiler.warnings)
+        + collect_import_lint_warnings(
+            ast,
+            name=name,
+            source=source,
+        )
+        + analyze_dead_overrides(env, optimized, name, source)
     )
     _collect_compiler_warnings(
         collector,

@@ -180,7 +180,7 @@ Kida emits Python warnings during template compilation for common pitfalls:
 | `PrecedenceWarning` | K-WARN-001 | `x ?? [] \| length` — filter pipe binds tighter than `??` |
 | `CoercionWarning` | — | `"abc" \| float` — silent type coercion to `0.0` |
 | `MigrationWarning` | K-WARN-002 | Jinja `if`-local `{% set %}` flow differs from Kida block scope (default-on; disable via `jinja2_compat_warnings=False`) |
-| `KidaWarning` | K-WARN-003 | Child `{% block %}` overrides nothing in the parent chain |
+| `KidaWarning` | K-WARN-003 | Child `{% block %}` does not override the parent chain; it only renders via `render_block()` by name |
 | `KidaWarning` | K-WARN-004 | The same source template is imported more than once in one file |
 | `KidaWarning` | K-WARN-005 | `{% from %}` / `{% import %}` uses `with context` without `{# kida: allow with context #}` |
 
@@ -253,7 +253,7 @@ that categorize the diagnostic and link to documentation:
 | `K-CMP-002` | Component | Component literal type mismatch |
 | `K-WARN-001` | Warning | Filter precedence warning |
 | `K-WARN-002` | Warning | Jinja2 `set` scoping difference |
-| `K-WARN-003` | Warning | Block overrides nothing in the parent chain |
+| `K-WARN-003` | Warning | Block does not override the parent chain |
 | `K-WARN-004` | Warning | Duplicate import of the same source template |
 | `K-WARN-005` | Warning | Unjustified `with context` import |
 | `K-PRI-001`–`005` | Privacy | Sensitive paths, secret literals, trust boundaries, broad output, dynamic templates |

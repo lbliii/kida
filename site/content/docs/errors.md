@@ -583,19 +583,24 @@ confidence. It is advisory and has no automatic edit.
 
 ### k-warn-003
 
-**Block overrides nothing** — A child template defines a {% block %} that its
-parent chain does not have, so the block's content is never rendered. Jinja2
-ignores this silently too; in Kida it is the usual cause of a page that renders
-with an empty body after a typo or a rename in the layout.
+**Block does not override the parent chain** — A child template defines a
+{% block %} that its parent chain does not have. The block does not fill a
+parent slot, so it only renders when a caller invokes `render_block()` with
+that name. A typo or a rename in the layout is the usual accidental case.
+Frameworks that emit HTMX out-of-band swaps also define child blocks this way
+and render them by name.
 
 Only a literal {% extends "x" %} is checked, and only when the parent template
 loads. Blocks defined anywhere up the inheritance chain count. The warning names
 the parent file and lists the blocks it does have, and is recomputed when the
-parent changes.
+parent changes. Compile-time warnings and `kida check` share this analysis.
 
-Fix: Rename the block to match the parent, or add it to the parent. Suppress with
-warnings.filterwarnings("ignore", category=KidaWarning) if a child intentionally
-overrides blocks that only some parents define.
+Fix: Rename the block to match the parent, or add it to the parent. If a
+framework renders the block by name, register it with
+`Environment(rendered_blocks={"title_oob"})` or
+`env.register_rendered_block("title_oob")`. To suppress one site, put
+`{# kida: noqa: K-WARN-003 #}` on the block tag or the line immediately
+before it.
 
 ### k-warn-004
 

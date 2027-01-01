@@ -203,7 +203,8 @@ EXPECTED_PUBLIC_API = {
         "globals: 'dict[str, Any]' = <factory>, "
         "_filters: 'dict[str, Callable[..., Any]]' = <factory>, "
         "_tests: 'dict[str, Callable[..., bool]]' = <factory>, "
-        "duplicate_definitions: \"Literal['error', 'warn', 'ignore']\" = 'error') -> None"
+        "duplicate_definitions: \"Literal['error', 'warn', 'ignore']\" = 'error', "
+        "rendered_blocks: 'Iterable[str] | None' = None) -> None"
     ),
     "template_methods": {
         "render": "(self, *args: 'Any', **kwargs: 'Any') -> 'str'",

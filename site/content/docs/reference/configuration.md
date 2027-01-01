@@ -356,6 +356,24 @@ This covers K-WARN-001 through K-WARN-005, including dead override blocks,
 duplicate imports, and unjustified `with context` imports. Pair it with
 `kida check --strict-warnings` in CI.
 
+### rendered_blocks
+
+Block names that callers render with `Template.render_block()` rather than
+through inheritance. K-WARN-003 skips these names.
+
+| Type | Default | Description |
+|------|---------|-------------|
+| iterable of `str` or `None` | `None` | Names treated as rendered by name |
+
+```python
+# Framework OOB regions rendered with render_block()
+rendered_blocks={"title_oob", "sidebar_oob"}
+```
+
+Register names after construction with `env.register_rendered_block(name)`.
+A template can also suppress one site with `{# kida: noqa: K-WARN-003 #}`
+on the `{% block %}` tag or the line immediately before it.
+
 ### jinja2_compat_warnings
 
 Emit `MigrationWarning` when an `{% if %}`-local `{% set %}` is read after its Kida block, or shadows a name already bound template-wide — the Jinja2 scoping trap.
