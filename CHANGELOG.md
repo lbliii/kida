@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `{% from ... import ... %}` and local `{% def %}` calls no longer leave a reference cycle between the render context and compiled component closures. Repeated renders can reclaim that state by refcounting instead of waiting for cyclic GC. Rebuild sealed precompiled template bundles after this change.
+- Per-render template lookup and import caches now keep the live environment and check identity on every hit. A garbage-collected environment can no longer leak a cached template or import to a later object that reused the same `id()`.
+- Imported macros no longer call `inspect.signature()` on every render. Kida reads `_outer_ctx` from the stable code object, reuses `MacroWrapper._needs_outer_ctx` when present, and inspects signatures only for non-Python callables.
 
 ## [0.16.1] - 2026-12-20
 
