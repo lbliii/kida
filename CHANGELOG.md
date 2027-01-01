@@ -7,11 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-31
+
+**The bytecode cache ABI tag changed. Rebuild sealed or precompiled template bundles with Kida 0.17.0 before deploying this version.** Old bundles are rejected because they no longer match the runtime.
+
+### Added
+
+- Opt-in `kida.render_stats()` counts render work: `imports_requested`, `imports_cached`, `templates_executed`, `macro_wrappers_built`, and `includes_resolved`. Use it as a context manager to write render-cost budget tests. `kida.get_render_stats()` returns the active collector.
+- New import lint warning `K-WARN-004` reports duplicate imports of the same source template in one file.
+- New import lint warning `K-WARN-005` reports `with context` imports without an inline justification.
+- `Environment(strict_warnings=True)` and `kida check --strict-warnings` treat `K-WARN-*` warnings as errors.
+
+### Fixed
+
+- `{% from ... import ... %}` and local `{% def %}` calls no longer leave a reference cycle between the render context and compiled component closures. Repeated renders can reclaim that state by refcounting instead of waiting for cyclic GC.
+
 ## [0.16.2] - 2026-12-31
 
 ### Fixed
 
-- `{% from ... import ... %}` and local `{% def %}` calls no longer leave a reference cycle between the render context and compiled component closures. Repeated renders can reclaim that state by refcounting instead of waiting for cyclic GC. Rebuild sealed precompiled template bundles after this change.
 - Per-render template lookup and import caches now keep the live environment and check identity on every hit. A garbage-collected environment can no longer leak a cached template or import to a later object that reused the same `id()`.
 - Imported macros no longer call `inspect.signature()` on every render. Kida reads `_outer_ctx` from the stable code object, reuses `MacroWrapper._needs_outer_ctx` when present, and inspects signatures only for non-Python callables.
 - `Template.render()` skips slow-render timing, clock reads, and `KIDA_SLOW_RENDER_MS` lookups until the host configures logging on `kida.render`.
