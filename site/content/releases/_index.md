@@ -38,6 +38,7 @@ pip install --upgrade kida-templates
 
 ## Browse Releases
 
+- [0.17.1](/releases/0.17.1/) · 2027-01-01
 - [0.17.0](/releases/0.17.0/) · 2026-12-31
 - [0.16.2](/releases/0.16.2/) · 2026-12-31
 - [0.16.1](/releases/0.16.1/) · 2026-12-20

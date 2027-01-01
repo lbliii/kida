@@ -1,1 +1,0 @@
-K-WARN-003 no longer treats a child `{% block %}` as dead when a caller renders it by name. Compile-time warnings and `kida check` share one analysis. Register those names with `Environment(rendered_blocks=...)` or `env.register_rendered_block(name)`, or suppress one site with `{# kida: noqa: K-WARN-003 #}`. The warning now says the block only renders via `render_block()`.
