@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.1] - 2027-01-01
+
+### Added
+
+- `Environment(rendered_blocks=...)` and `env.register_rendered_block(name)` record block names that callers render with `render_block()`, so frameworks can mark HTMX out-of-band regions and skip K-WARN-003 for those names.
+- `kida check` accepts repeatable `--template-root PATH|PACKAGE:PATH` so parents from another package resolve, and repeatable `--rendered-block NAME` so checker environments can register blocks rendered by `render_block()`.
+- `render_stats()` now also records `unique_templates_executed`, the count of distinct template names whose bodies ran. `templates_executed` still counts every include, extends, and uncached import execution.
+
+### Fixed
+
+- K-WARN-003 no longer treats a child `{% block %}` as dead when a caller renders it by name. Compile-time warnings and `kida check` share one analysis. Register those names with `Environment(rendered_blocks=...)` or `env.register_rendered_block(name)`, or suppress one site with `{# kida: noqa: K-WARN-003 #}`. The warning now says the block only renders via `render_block()`.
+
+
 ## [0.17.0] - 2026-12-31
 
 **The bytecode cache ABI tag changed. Rebuild sealed or precompiled template bundles with Kida 0.17.0 before deploying this version.** Old bundles are rejected because they no longer match the runtime.

@@ -1,1 +1,0 @@
-`render_stats()` now also records `unique_templates_executed`, the count of distinct template names whose bodies ran. `templates_executed` still counts every include, extends, and uncached import execution.
